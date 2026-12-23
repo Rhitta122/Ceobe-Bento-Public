@@ -44,7 +44,7 @@
 
 ## 素材随附方式
 
-本版两份附件均带有完整图鉴、向导、背景和识别资源，在空目录解压后即可离线使用。共 1,920 个 PNG 路径，按内容去重为 1,475 份。程序和中文启动器还嵌入 16 种尺寸的应用图标。实际文件清单见[配套附件](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.35.1)内的 Bento.Resources.json 和 SHA256SUMS.txt。以下路径以程序根目录或源码的 Desktop 为起点。原有来源文件保留采集时的版本、本地用途与权利提示。
+本版两份附件均带有完整图鉴、向导、背景和识别资源，在空目录解压后即可离线使用。共 1,920 个 PNG 路径，按内容去重为 1,475 份。程序和中文启动器还嵌入 16 种尺寸的应用图标。实际文件清单见[配套附件](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.35.2)内的 Bento.Resources.json 和 SHA256SUMS.txt。以下路径以程序根目录或源码的 Desktop 为起点。原有来源文件保留采集时的版本、本地用途与权利提示。
 
 | 内容 | 来源与说明 |
 | --- | --- |

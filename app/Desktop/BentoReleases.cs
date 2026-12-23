@@ -93,7 +93,7 @@ internal static partial class BentoReleases {
         var c=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){MaxResponseContentBufferSize=2000000};
         c.DefaultRequestHeaders.UserAgent.ParseAdd("CeobeBento/"+Current);return c;
     }
-    internal static async Task<Build?> Check(int channel,string cdk,CancellationToken ct){
+    internal static async Task<Build?> Check(int channel,string cdk,CancellationToken ct,Action<string>? installedNotice=null){
         Ensure(Ready(channel));
         string address=channel switch{
             0=>"",
@@ -101,7 +101,7 @@ internal static partial class BentoReleases {
             _=>DomesticManifest
         };
         using var http=Client();
-        if(channel==0)return await GithubDesktop(http,ct,cdk).ConfigureAwait(false);
+        if(channel==0)return await GithubDesktop(http,ct,cdk,installedNotice).ConfigureAwait(false);
         using var response=await http.GetAsync(address,ct).ConfigureAwait(false);
         string json=await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         if(channel==1&&!response.IsSuccessStatusCode){

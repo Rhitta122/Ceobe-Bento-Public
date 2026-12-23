@@ -180,6 +180,7 @@ public sealed partial class Shell
                 StoryVision.Close().GetAwaiter().GetResult();
                 File.WriteAllLines(Path.Combine(dest,"ui-tests.txt"),report);File.WriteAllLines(Path.Combine(dest,"timings.txt"),timings);return 0;
             }
+            if(args.Contains("statement"))CheckEarlyStatement(dest,Check);
             var sample=args.Where(ExpeditionSkin.Keys.Contains).ToArray();
             foreach(var topic in sample.Length==0?ExpeditionSkin.Keys:sample){
                 Catalog.Set(topic);
@@ -218,6 +219,8 @@ public sealed partial class Shell
                 Button Control(string key)=>All<Button>(root).FirstOrDefault(b=>AutomationProperties.GetName(b)==key)??throw new InvalidOperationException("找不到按钮 "+key);
                 void Tap(string key){root.Measure(new Size(1366,768));root.Arrange(new Rect(0,0,1366,768));root.UpdateLayout();var b=Control(key);Check(b.IsEnabled&&b.ActualWidth>0&&b.ActualHeight>0,"可用入口 "+key);b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
                 Check(skin.Id==topic&&win.OnHome,"启动入口");
+                if(args.Contains("statement")){win.CheckStatement(folder,Check,Paint,Page,Tap);win.Close();continue;}
+                if(args.Contains("notices")){win.CheckNotices(Check,Page,Tap);win.Close();continue;}
                 if(args.Contains("folio")){
                     foreach(var (i,key) in new[]{(HomeIndex,"home"),(1,"stage"),(2,"bag"),(3,"memo"),(4,"records"),(5,"settings")}){
                         win.Nav(i);

@@ -104,6 +104,7 @@ public sealed partial class Shell {
             Track(Signal.Installed);
             updateStatus="v"+slot.Number+(schedule?" 已校验，下次启动时切换。":" 已校验，可立即重启或下次启动启用。");
             knownBuild=null;updateHint="";localPackage=null;
+            QueuePrepared(slot,schedule);
         }catch(Exception e){
             Track(e is OperationCanceledException?Signal.UpdateStopped:e is InvalidDataException?Signal.PackageRejected:Signal.UpdateFailed,e);
             updateStatus=e switch{

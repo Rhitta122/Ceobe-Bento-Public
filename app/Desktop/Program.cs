@@ -32,6 +32,14 @@ public static partial class Entry{
             SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
             if(!test&&!demo&&UpdateSlots.Player.Redirect(args))return 0;
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+            UseTheme(app);
+            if(!test&&!demo){
+                if(!UseStatement.Enter(profiles,choice,ref args)){
+                    UpdateSlots.Player.DeferUnconfirmedLaunch(UpdateSlots.Running);
+                    app.Shutdown();return 0;
+                }
+                sessionOffline=args.Contains("--offline");
+            }
             if(!checkAssets&&!AssetStartup.Prepare(app,AppContext.BaseDirectory,choice,args,w=>w.Show()))return AssetStartup.Incomplete;
             app.ShutdownMode=ShutdownMode.OnMainWindowClose;
             if(!test&&!demo){
@@ -43,7 +51,7 @@ public static partial class Entry{
             }
 
             app.Exit+=(_,_)=>{SupportTrail.Live?.Mark(Signal.Closing);SupportTrail.Live?.Flush();Shell.EndTabSession();};
-            UseTheme(app);
+
             
             Catalog.Set(choice);
             using var db=new Journal(root,demo?Shell.SeedExample:null);

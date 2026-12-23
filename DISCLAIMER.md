@@ -29,7 +29,7 @@ Original code is licensed under [AGPL-3.0-only](LICENSE). Game content, trademar
 
 **小刻提供建议，博士亲自操作。** 这是时夜发起的免费、非官方《明日方舟》集成战略助手。项目独立维护，与鹰角网络、游戏运营方和 MAA 团队没有隶属关系。下列来源与致谢不表示对方参与、授权或推荐本项目。
 
-**玩家和维护者使用同一份 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.1/Ceobe-Bento-v0.35.1-win-x64.zip)。** 四主题界面、地图识别、隐藏节点估计、招募与路线建议、藏品、Tab 浮栏、录像检索和随包模型都在里面。希望核对实现的开发者请取 [同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.1/Ceobe-Bento-v0.35.1-source.zip)。GitHub 自动生成的 Source code 是仓库快照，根目录另有[离线命令行示例](README.md#本地试跑)。
+**玩家和维护者使用同一份 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-win-x64.zip)。** 四主题界面、地图识别、隐藏节点估计、招募与路线建议、藏品、Tab 浮栏、录像检索和随包模型都在里面。希望核对实现的开发者请取 [同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-source.zip)。GitHub 自动生成的 Source code 是仓库快照，根目录另有[离线命令行示例](README.md#本地试跑)。
 
 ### 素材来源和使用范围
 
@@ -50,7 +50,7 @@ Original code is licensed under [AGPL-3.0-only](LICENSE). Game content, trademar
 
 **Ceobe advises. You play.** Ceobe’s Bento is a free, unofficial companion for Arknights Integrated Strategies, maintained by 时夜. It is independent of Hypergryph, the game operators and the MAA team. Acknowledgements do not imply participation, permission or endorsement.
 
-Players and maintainers use the same [Windows package](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.1/Ceobe-Bento-v0.35.1-win-x64.zip). It includes all four themes, map recognition, hidden-node estimates, route and recruitment advice, relic tools, the Tab overlay, replay search and local models. Developers can use the [matching desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.1/Ceobe-Bento-v0.35.1-source.zip). GitHub’s generated Source code archive is a snapshot of this repository, which also contains a separate [offline CLI example](README_EN.md#run-the-examples).
+Players and maintainers use the same [Windows package](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-win-x64.zip). It includes all four themes, map recognition, hidden-node estimates, route and recruitment advice, relic tools, the Tab overlay, replay search and local models. Developers can use the [matching desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-source.zip). GitHub’s generated Source code archive is a snapshot of this repository, which also contains a separate [offline CLI example](README_EN.md#run-the-examples).
 
 ### Materials and terms of use
 
@@ -78,3 +78,9 @@ Special thanks to [里雪りあ](https://www.bilibili.com/video/BV15Eaa6AErJ/) f
 Of the 1,831 reference icons, 1,322 are attributed to PRTS and 509 to ArknightsGameResource. [PRTS distinguishes game artwork](https://prts.wiki/w/MediaWiki:Copyright) from [other wiki contributions](https://prts.wiki/w/PRTS:使用帮助). The [asset repository’s notice](https://github.com/yuanyan3060/ArknightsGameResource/blob/fe13b54b9f7e45a38f4bc523f3ec994c8262998a/README.md) reserves rights in the original game assets to Hypergryph. The [MAA terms at the revision we checked](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/f380458967b54995db4faeb05e99a6c79c1f4914/terms-of-service.md) also address game resources separately. See [Tomimi’s credits](https://tomimi.dev/zh/about) for its references.
 
 Some relic icons also serve as recognition templates. The app checks the included files locally. If files are missing or damaged, check the ZIP against the SHA-256 on the release page, then extract it into a new folder. Optional resource updates in Settings are separate from first launch. The app icon is embedded at build time. Check third-party terms before redistributing either archive.
+
+## 首次使用与公告 · First run and announcements
+
+启动确认只记录声明修订号。便携根目录的「使用声明已读.txt」与「公告偏好.json」供四主题共用。后者可含已缓存的公告文本和免打扰选择。请勿把这些文件、日志、密钥或存档随问题报告公开。严格离线不检查在线公告。
+
+The portable root stores the statement revision in 使用声明已读.txt. 公告偏好.json can contain cached notice text and mute preferences. All four themes share these files. Keep them, logs, credentials and saves out of public reports. Strict offline mode skips online notices.

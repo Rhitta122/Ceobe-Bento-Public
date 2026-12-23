@@ -52,7 +52,7 @@ public sealed partial class Shell
     StackPanel ReviewSettings(){
         var s=TopicReview.Read(Skin.Id);
         if(s==null)return V(WrapText("未读到本主题的核验记录，当前无法列出数据。",14,Sub));
-        var stack=V(Pair(T(Skin.Name,21,Ink,true),T("v0.35.1    /    本局参谋",13,Skin.Accent,true)),
+        var stack=V(Pair(T(Skin.Name,21,Ink,true),T("v0.35.2    /    本局参谋",13,Skin.Accent,true)),
             WrapText("以本局可用队伍、当前资源和券面为准。攻略阵容按作者隔离后遮去一人做对照，无法据此推算实际抓位或胜率。",14,Sub,M(0,7,5)));
         void Line(TopicReview.Line line){
             var headline=Pair(T(line.Title,15,Ink,true),T(line.Figure,14,Skin.Accent,true));

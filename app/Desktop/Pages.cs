@@ -133,6 +133,8 @@ public sealed partial class Shell
         Setting(Catalog.Sami||Catalog.Sui?"本局区域":"本局楼层","用于查关和备忘录。读取新地图时会更新，保留历史记录。",Pick(run.Floor==0?"未设置":Catalog.Names[run.Floor],Catalog.Names.Select((s,i)=>i==0?"未设置":s),i=>{sceneKey="";Change(r=>{if(Catalog.Sui&&r.Floor!=i)GardenFlow.Invalidate(r);r.Floor=i;r.StageId="";r.Log("手动定层 · "+Catalog.Names[i]);});}));
         v=groups[3];
         Setting("严格离线",forceOffline?"本次通过 --offline 启动，所有主题保持离线。正常启动后恢复原设置。":"关闭外站、在线反馈、程序和资源联网更新和 AI 复盘。识图临时文件用完即清理。",B(forceOffline?"本次锁定":offline?"已开启":"已关闭",()=>{if(forceOffline){Say("本次仅离线使用，正常启动后可更改设置。");return;}offline=!offline;if(offline)StopExternal();db.Set("offline",offline?"1":"0");Nav(5);},offline?Slate:Lift,offline?Mint:Sub));
+        Setting("使用声明","查看非官方声明、识图与联网范围、预测风险及素材来源。",
+            Named(B("查看声明",()=>UseStatement.Review(deskWindow??this,Skin.Id)),"设置 · 查看使用声明"));
         Setting("本局档案与笔记",db.Root,B("打开目录",()=>Folder(db.Root)));
         Setting("资源与许可","关卡、物品与地图资源来自 MAA、Tomimi 及国服公开数据。",B("查看来源",()=>Folder(Path.Combine(Catalog.Base,"data"))));
         return OptionsDesk(groups);

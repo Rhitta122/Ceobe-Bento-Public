@@ -56,12 +56,13 @@ public sealed partial class Shell:Window
         var win=H(B("",()=>WindowState=WindowState.Minimized,"Transparent",Sub,32,"\uE921"),B("",()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized,"Transparent",Sub,32,"\uE922"),B("",Close,"Transparent",Ink,32,"\uE8BB"));
         showOnReturn=B("呼出浮栏",AskForHud,Slate,Mint,30,null,10);
         showOnReturn.ToolTip="点击后切回游戏，无需按快捷键即可打开浮栏";
-        state.MaxWidth=146;
+        state.MaxWidth=114;
+        SizeChanged+=(_,e)=>{if(e.WidthChanged)SetWindowLabel();};
         tabLink=Named(B("Tab 没反应？",ShowTabHelp,Slate,Mint,30,null,8),"Tab 没反应？");
         tabLink.Visibility=Visibility.Collapsed;tabLink.Margin=M(7);
         var feedbackLink=Named(B("反馈",FeedbackHome,Slate,Mint,30,null,8),"打开问题反馈中心");
         feedbackLink.ToolTip="填写问题，选择诊断日志和附件";feedbackLink.Margin=M(6,0,0,0);
-        var ctl=H(state,tabLink,feedbackLink,MarginOf(B("选择窗口",SelectTarget,Lift,Ink,30,"\uE8B0",10),M(10,0,5)),MarginOf(showOnReturn,M(0,0,8)),win);
+        var ctl=H(state,tabLink,NoticeButton(),feedbackLink,MarginOf(B("选择窗口",SelectTarget,Lift,Ink,30,"\uE8B0",10),M(10,0,5)),MarginOf(showOnReturn,M(0,0,8)),win);
         showOnReturn.Visibility=example?Visibility.Collapsed:Visibility.Visible;
         WindowChrome.SetIsHitTestVisibleInChrome(ctl,true);
         var top=Boxed(Pair(title,ctl),Skin.Header,0);
@@ -74,7 +75,8 @@ public sealed partial class Shell:Window
         trace=new TraceLight(Skin);
         var stack=new Grid();stack.Children.Add(body);stack.Children.Add(trace);Content=stack;
         RegisterPackageDrop(this,true);
-        PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.OemComma&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;OpenDesk();return;}if(ExpeditionKey(e))return;if(e.Key==System.Windows.Input.Key.Escape&&previewHud){if(!e.IsRepeat)BackFromPreview();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Escape&&floating){Off();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F5){_=Capture(true);e.Handled=true;}};
+        InstallNotices(stack,body);
+        PreviewKeyDown+=(_,e)=>{if(NoticeKey(e))return;if(e.Key==System.Windows.Input.Key.OemComma&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;OpenDesk();return;}if(ExpeditionKey(e))return;if(e.Key==System.Windows.Input.Key.Escape&&previewHud){if(!e.IsRepeat)BackFromPreview();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Escape&&floating){Off();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F5){_=Capture(true);e.Handled=true;}};
         Loaded+=(_,_)=>{if(!testing&&!example){timer.Start();if(target==null)TryAuto();ReadyFood();_ = StartupRelease();_ = CheckFood(automatic:true);}};
         Closed+=(_,_)=>{closed=true;StopExternal();epoch++;_=BlackFrames.Close();lunchSearch.Clear();timer.Stop();PauseKey();Off();capture?.Dispose();if(Skin.Id is "sarkaz" or "sui"||followGame)_=StoryVision.Close();};
         timer.Tick+=(_,_)=>{Tick();ReadyFood();};
@@ -83,7 +85,7 @@ public sealed partial class Shell:Window
     void Say(string s){status.Text=s;status.ToolTip=s;}
     void SetWindowLabel(){
         bool shortLabel=tabLink?.Visibility==Visibility.Visible;
-        state.MaxWidth=shortLabel?83:146;
+        state.MaxWidth=ActualWidth>=1040?(shortLabel?83:146):(shortLabel?58:114);
         state.Text=target==null?"○   等待游戏窗口":(autoScan?"●   已连接":"●   手动读取")+
             (shortLabel?"":"   "+(target.Title.Length>15?target.Title.Substring(0,14)+"…":target.Title));
         if(example)state.Text="●   演示记录";

@@ -136,6 +136,13 @@ internal sealed class UpdateSlots {
         var old=new State(state.Previous!,Message:"切换未完成，已退回原程序。存档仍在原位置。",PauseThrough:state.Active.Number);
         Save(old);return old;
     }
+    // Declining a first-read screen is not a failed upgrade. Do not certify a shell
+    // that never ran, or silently fall back to an older build on the next attempt.
+    internal void DeferUnconfirmedLaunch(string path){
+        if(Read() is not {Trial:true,Previous:{} old} state)return;
+        Require(BentoReleases.Same(Dir(state.Active),path));
+        Save(new State(old,Pending:state.Active,Scheduled:true,PauseThrough:state.PauseThrough));
+    }
     internal void Healthy()=>HealthyAt(Running,BentoReleases.Current);
     internal void HealthyAt(string path,Version number){
         if(Read() is {Trial:true} state){

@@ -36,8 +36,11 @@ public sealed partial class Shell {
         using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(12));
         activeRelease=stop;
         try{
-            var next=await BentoReleases.Check(source,"",stop.Token);
-            if(next!=null&&!stop.IsCancellationRequested&&CanUpdate(source)&&ReleaseChannel==source){
+            string? bulletin=null;
+            var next=await BentoReleases.Check(source,"",stop.Token,s=>bulletin=s);
+            if(stop.IsCancellationRequested||!CanUpdate(source)||ReleaseChannel!=source||!Choice().Notify)return;
+            if(bulletin!=null)ReceiveBulletin(bulletin);
+            if(next!=null){
                 knownBuild=next;updateHint=VersionTip(next);Say(updateHint);
                 if(Choice().AutoDownload&&next.Url!=null&&source==0&&UpdateSlots.Player.AllowAutomatic(next.Version)){
                     activeRelease=null;await PrepareRelease(next.Patch??next,null,Choice().AutoApply);
@@ -46,7 +49,7 @@ public sealed partial class Shell {
         }catch(System.Net.Http.HttpRequestException e){
             if(CanUpdate(source)&&ReleaseChannel==source)updateHint=BentoReleases.NetworkHint(e);Track(Signal.CheckFailed,e);
         }catch(Exception e){if(!stop.IsCancellationRequested)Track(Signal.CheckFailed,e);}
-        finally {activeRelease=null;if(!closed&&!showResources&&optionsSection==7&&localPackage==null&&(currentPage==5||deskWindow!=null)&&(knownBuild!=null||updateHint!=""))Nav(5);}
+        finally {activeRelease=null;OfferReleaseNotice();if(!closed&&!showResources&&optionsSection==7&&localPackage==null&&(currentPage==5||deskWindow!=null)&&(knownBuild!=null||updateHint!=""))Nav(5);}
     }
     bool showResources;
     StackPanel ReleaseSettings(){

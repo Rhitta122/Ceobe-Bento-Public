@@ -1,4 +1,4 @@
-# 小刻的肉鸽便当 v0.35.1
+# 小刻的肉鸽便当 v0.35.2
 
 Windows x64 · 黑流树海、界园、萨卡兹、萨米
 
@@ -11,13 +11,19 @@ Windows x64 · 黑流树海、界园、萨卡兹、萨米
 **For players and contributors**　This build keeps the complete maps, model parameters and replay links. Updates must include the model files and replay indexes. Historical evaluation examples are available for reference and regression tests. They are retired from blind evaluation. The new private evaluation set is excluded from this distribution.
 
 
-**将整个 Windows ZIP 解压到新的可写目录，双击「小刻的肉鸽便当.exe」。** 从 v0.13.0 升级请手动下载。旧更新器只接受 16 MiB 以内的精简版文件，无法安装完整版。保留之前的文件夹和「便当记录」，不要混拷到「我的记录」。
+**从公开版 v0.35.1 升级**，请先备份便携目录，再打开「设置 → 08 版本更新」。可选择匹配的增量包或完整包。校验后继续从原根目录的中文启动器进入，四个主题沿用原档。首次看到使用声明时可以退出，下次从同一入口重开会继续这次升级。不要手动解压增量包。
+
+**首次正常打开**，小刻先展示五项使用声明。请逐项阅读，手动勾选后选择「确认并继续」或「严格离线启动」。后者只影响本次运行，切换主题仍保持离线。退出或按 Esc 不记录已读。四个主题共用声明修订号，声明内容没有实质变化时，常规升级不用重复确认。体验脚本使用演示档，不会替你确认。
+
+**主窗口右上角的「公告」** 可以查看安全警示、使用指南、版本更新和使用声明。「设置 → 数据与隐私 → 查看声明」也能重读。勾选「下次公告更新前不再显示」后，四个主题共用偏好。发现新版和更新就绪仍会单独提醒，可以点「稍后」。小刻不收取下载费用，请核对发布仓库，勿向他人提供密码、验证码或密钥。
+
+**新安装时，将整个 Windows ZIP 解压到新的可写目录，双击「小刻的肉鸽便当.exe」。** 从 v0.13.0 升级请手动下载。旧更新器只接受 16 MiB 以内的精简版文件，无法安装完整版。保留之前的文件夹和「便当记录」，不要混拷到「我的记录」。
 
 - 首页左侧可以换一张小刻，右侧选择主题。先看「预览浮栏」，或点「探索地图」开始。
 - 官方 PC 客户端打开完整地图后，在助手按 F5 读取，也可以拖入截图。回到游戏，按 Tab 开关浮栏。游戏本身也可能响应 Tab。
 - 在「本局参谋 → 路线」切换首选和备选，点格看依据。点「大图」展开，再点「对照」收回。黑流看行动力，界园看票价与烛火，萨卡兹看构想，萨米看抗干扰。
 - 「本局参谋 → 藏品」可比较掉落、商店和本局已招干员，确认获得后才计入背包。「伤害与生存」能对比同一目标的单击和所需击数，假设对方满血、伤害等额且不回复。
-- **首次打开即可离线使用。** 四主题图鉴、小刻形象、识图模板和本地模型已随包提供。启动时在本机核对 1,920 个图片路径、115 项其他资料和 18 个识图脚本，无需旧目录、补图下载或 API 密钥。若要从首次启动就不访问网络，请用「本次严格离线.cmd」。一般启动会按设置检查程序更新。外部 AI 默认未连接。
+- **首次打开即可离线使用。** 四主题图鉴、小刻形象、识图模板和本地模型已随包提供。启动时在本机核对 1,920 个图片路径、115 项其他资料和 18 个识图脚本，无需旧目录、补图下载或 API 密钥。可在首次声明选择严格离线，也可用「本次严格离线.cmd」。一般启动会按设置检查程序更新。外部 AI 默认未连接。
 - 本工具不会代打。请核对地图、资源、敌人阶段和触发条件。隐藏节点为估计，结算以游戏为准。若出现安全告警，停止使用并核实来源，切勿关闭防护。
 
 [使用说明](使用说明.md) · [素材与许可](PROVENANCE.md) · [资源清单](Bento.Resources.json) · [文件摘要](SHA256SUMS.txt)
@@ -151,7 +157,13 @@ Windows x64 · 黑流树海、界园、萨卡兹、萨米
 
 ## Quick start
 
-Extract the entire Windows x64 ZIP into a new writable folder and keep your previous installation and saves. Switch channels manually. The v0.13.0 updater has a 16 MiB limit. Run **小刻的肉鸽便当.exe** or use **本次严格离线.cmd** for offline startup without update checks. All artwork, maps, local recognition models and decision aids are included. No previous installation, image download or API key is required. External AI is disconnected by default.
+**Upgrading from public v0.35.1?** Back up your portable folder. In Settings → 08 版本更新, choose the matching delta or the full package, then use the launcher in the original root. Closing the first-run statement pauses activation. The same launcher resumes it next time. Never extract a delta over your files.
+
+**First launch.** Read the five statements and tick the box yourself. Choose 确认并继续 to continue with your settings or 严格离线启动 for one offline session across all four themes. Esc and closing the window leave the statement unread. The revision is shared across themes. Demo runs do not acknowledge it.
+
+**Announcements.** Open 公告 at the top right for safety tips, help, release information and the statement. You can also reopen the statement under 设置 → 数据与隐私 → 查看声明. Muting the current notice preserves version alerts. You can defer them with 稍后. The download is free. Verify the repository and keep passwords, codes and API keys private.
+
+For a new installation, extract the entire Windows x64 ZIP into a new writable folder and keep your previous installation and saves. Switch channels manually. The v0.13.0 updater has a 16 MiB limit. Run **小刻的肉鸽便当.exe** or use **本次严格离线.cmd** for offline startup without update checks. All artwork, maps, local recognition models and decision aids are included. No previous installation, image download or API key is required. External AI is disconnected by default.
 
 Ceobe’s Bento is free, unofficial and independent. No endorsement is implied. [Sources, licensing and corrections](PROVENANCE.md) cover the desktop app, game materials and third-party components separately.
 
@@ -257,7 +269,7 @@ Confirm the current ticket price in 本局参谋 → 招募 to compare recruitin
 
 ### Settings 08 / Version updates
 
-Install v0.35.1 manually and keep the previous folder. Never unpack a delta over an existing installation.
+Use the in-app updater for v0.35.1. When switching channels, install the full package separately and keep the previous folder. Never unpack a delta over an existing installation.
 
 A fresh folder starts a separate profile. Launch the old version from its original root if you need to continue a saved run. New and old profiles are not merged automatically.
 

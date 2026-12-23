@@ -65,7 +65,7 @@ internal static partial class BentoReleases {
         }
         return best==Current?null:Parse(chosen.GetRawText(),0,Repository);
     }
-    static async Task<Build?> GithubDesktop(HttpClient http,CancellationToken ct,string token=""){
+    static async Task<Build?> GithubDesktop(HttpClient http,CancellationToken ct,string token="",Action<string>? installedNotice=null){
         Build? best=null;
         for(int page=1;page<=5;page++){
             var address=$"https://api.github.com/repos/{Repository}/releases?per_page=30&page={page}";
@@ -73,7 +73,9 @@ internal static partial class BentoReleases {
             Authorize(query,token);
             using var response=await http.SendAsync(query,ct).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            var next=DesktopFeed(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false),out int count);
+            var json=await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            var next=DesktopFeed(json,out int count);
+            if(installedNotice!=null&&InstalledBulletin(json) is {} text)installedNotice(text);
             if(next!=null&&(best==null||next.Version>best.Version))best=next;
             if(count<30)break;
         }

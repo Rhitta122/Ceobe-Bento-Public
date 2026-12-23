@@ -364,6 +364,9 @@
 !/app/Desktop/MotionPreview.cs
 !/app/Desktop/NodeKernel.cs
 !/app/Desktop/NodeSight.cs
+!/app/Desktop/NoticeBoard.cs
+!/app/Desktop/NoticeChecks.cs
+!/app/Desktop/NoticeView.cs
 !/app/Desktop/OfferChecks.cs
 !/app/Desktop/OpeningChecks.cs
 !/app/Desktop/OpeningLine.cs
@@ -474,6 +477,7 @@
 !/app/Desktop/SquadGrid.cs
 !/app/Desktop/SquadLabels.cs
 !/app/Desktop/StallReader.cs
+!/app/Desktop/StatementChecks.cs
 !/app/Desktop/StoryBag.cs
 !/app/Desktop/StoryBalanceCheck.cs
 !/app/Desktop/StoryBalanceTrial.cs
@@ -564,6 +568,7 @@
 !/app/Desktop/UpdateActions.cs
 !/app/Desktop/UpdateSlots.cs
 !/app/Desktop/UpdateTransfer.cs
+!/app/Desktop/UseStatement.cs
 !/app/Desktop/V2.cs
 !/app/Desktop/VariantAir.cs
 !/app/Desktop/VariantChecks.cs
@@ -2681,12 +2686,16 @@
 !/docs/cases/案例说明.md
 !/docs/current/blackflow-cute-home.png
 !/docs/current/blackflow-map.png
+!/docs/current/blackflow-notices.png
 !/docs/current/sami-cute-home.png
 !/docs/current/sami-map.png
+!/docs/current/sami-statement.png
 !/docs/current/sarkaz-cute-home.png
 !/docs/current/sarkaz-map.png
+!/docs/current/sarkaz-notices.png
 !/docs/current/sui-cute-home.png
 !/docs/current/sui-map.png
+!/docs/current/sui-statement.png
 !/docs/images/blackflow-hire.png
 !/docs/images/blackflow-home.png
 !/docs/images/ceobe-bento.png

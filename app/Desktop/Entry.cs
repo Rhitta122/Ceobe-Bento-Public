@@ -53,6 +53,7 @@ public static partial class Entry {
         catch(Exception e){File.WriteAllText(args[2],e.ToString());return 1;}
     }
     if(args.Length==2&&args[0]=="--probe-game"){
+        if(!UseStatement.Accepted(UpdateSlots.Home))return 25;
         string summary;int result=0;
         try{
             var t=WindowsList.Auto()??throw new InvalidOperationException("当前没有可用的官服窗口");

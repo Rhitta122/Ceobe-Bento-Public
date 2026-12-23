@@ -1,6 +1,6 @@
 # 安全反馈 · Security
 
-**桌面版** 请从[对应发布页](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.35.1)取得 Windows ZIP 并核对整个文件的 SHA-256。若出现安全告警，请停止运行并核实来源，勿关闭防护。报告问题时只提供版本、主题和最小复现步骤，不要粘贴密钥、截图、私有链接、完整日志或存档。
+**桌面版** 请从[对应发布页](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.35.2)取得 Windows ZIP 并核对整个文件的 SHA-256。若出现安全告警，请停止运行并核实来源，勿关闭防护。报告问题时只提供版本、主题和最小复现步骤，不要粘贴密钥、截图、私有链接、完整日志或存档。
 
 命令行工具按行解析 UTF-8 JSON，适合本地可信的小规模输入。不要直接面向互联网开放此程序，也不要用它处理未知来源的海量数据。
 
@@ -19,3 +19,9 @@ For Windows, use the named ZIP and SHA-256 in the corresponding release. Stop on
 Use the CLI with small, trusted inputs. Keep it isolated from untrusted traffic. For a security issue, use GitHub’s private reporting option if available. Otherwise request a private contact channel in an issue without posting exploit details, screenshots, credentials or personal records.
 
 The checksum list can detect changed files within a source snapshot. It does not authenticate the publisher. No external security certification is claimed.
+
+## 首次使用与公告 · First run and announcements
+
+启动确认只记录声明修订号。便携根目录的「使用声明已读.txt」与「公告偏好.json」供四主题共用。后者可含已缓存的公告文本和免打扰选择。请勿把这些文件、日志、密钥或存档随问题报告公开。严格离线不检查在线公告。
+
+The portable root stores the statement revision in 使用声明已读.txt. 公告偏好.json can contain cached notice text and mute preferences. All four themes share these files. Keep them, logs, credentials and saves out of public reports. Strict offline mode skips online notices.
