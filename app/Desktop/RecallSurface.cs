@@ -1,0 +1,115 @@
+using System.Windows.Automation;
+using static Tide.V2;
+namespace Tide;
+
+// Independent per-window camera. Rendering or moving it cannot change a live board.
+internal sealed class RecallCursor {
+    internal readonly Run Owner;
+    internal readonly string Topic=Catalog.Topic;
+    internal Board Selected;
+    internal int SelectedStep;
+    internal double Zoom=1, X=.5, Y=.5;
+    internal bool Joined=true,Initial=true;
+    internal WeakReference<RecallSurface>? Current;
+    internal RecallCursor(Run owner,Board selected){
+        Owner=owner;Selected=selected;
+        SelectedStep=owner.Steps.FindLastIndex(s=>ReferenceEquals(s.board,selected));
+    }
+    internal void Reset(){Zoom=1;X=Y=.5;Initial=true;}
+}
+internal sealed class RecallSurface:Canvas {
+    readonly RecallCursor lens;
+    readonly FrameworkElement drawing;
+    readonly Action<int> step;
+    readonly TextBlock scale;
+    readonly double span;
+    readonly TextBlock help;
+    readonly bool previous,next;
+    const string Instructions="左键拖动 · 滚轮缩放 · 双击全图　｜　未放大时在边缘右拖看上一张，左拖看下一张";
+    readonly MatrixTransform transform=new();
+    Point? down;
+    double startX,startY,overshoot;
+    internal double WidthOfMap=>Math.Max(1,ActualWidth*span);
+    internal double HeightOfMap=>Math.Max(1,ActualHeight);
+    internal RecallSurface(RecallCursor lens,FrameworkElement drawing,double span,double focus,Action<int> step,TextBlock scale,TextBlock help,bool previous,bool next){
+        this.help=help;help.Text=Instructions;this.previous=previous;this.next=next;
+        lens.Current=new WeakReference<RecallSurface>(this);
+        this.lens=lens;this.drawing=drawing;this.span=span;this.step=step;this.scale=scale;
+        Background=C(Bg);ClipToBounds=true;Cursor=Cursors.Hand;
+        AutomationProperties.SetName(this,"本局地图回看，拖动平移，滚轮缩放");
+        drawing.IsHitTestVisible=false;drawing.Focusable=false;drawing.RenderTransform=transform;
+        Children.Add(drawing);
+        if(lens.Initial){lens.X=focus;lens.Initial=false;}
+        lens.Zoom=Math.Clamp(lens.Zoom,1/span,4);
+        SizeChanged+=(_,_)=>Resize();
+        MouseLeftButtonDown+=(_,e)=>{
+            if(e.ClickCount==2){Fit();e.Handled=true;return;}
+            if(CaptureMouse()){Begin(e.GetPosition(this));e.Handled=true;}
+        };
+        MouseMove+=(_,e)=>{
+            if(down==null)return;
+            if(e.LeftButton!=MouseButtonState.Pressed){Cancel();return;}
+            MoveTo(e.GetPosition(this));e.Handled=true;
+        };
+        MouseLeftButtonUp+=(_,e)=>{if(down!=null){End(e.GetPosition(this));e.Handled=true;}};
+        LostMouseCapture+=(_,_)=>{if(down!=null)Cancel();};
+        Unloaded+=(_,_)=>Cancel();
+        PreviewMouseWheel+=(_,e)=>{
+            if(down==null&&e.Delta!=0)ZoomAt(e.GetPosition(this),Math.Pow(1.25,e.Delta/120d));
+            e.Handled=true;
+        };
+    }
+    void Resize(){
+        drawing.Width=WidthOfMap;drawing.Height=HeightOfMap;
+        Paint();
+    }
+    void Paint(){
+        var z=lens.Zoom;
+        double w=WidthOfMap*z,h=HeightOfMap*z;
+        double a=Math.Min(.5,ActualWidth/(2*w)),b=Math.Min(.5,ActualHeight/(2*h));
+        lens.X=Math.Clamp(lens.X,a,1-a);lens.Y=Math.Clamp(lens.Y,b,1-b);
+        transform.Matrix=new Matrix(z,0,0,z,ActualWidth*.5-lens.X*w,ActualHeight*.5-lens.Y*h);
+        scale.Text=z.ToString("P0");
+    }
+    internal void ZoomAt(Point p,double factor){
+        double before=lens.Zoom;
+        lens.Zoom=Math.Clamp(before*factor,1/span,4);
+        lens.X+=(p.X-ActualWidth*.5)/WidthOfMap*(1/before-1/lens.Zoom);
+        lens.Y+=(p.Y-ActualHeight*.5)/HeightOfMap*(1/before-1/lens.Zoom);
+        Paint();
+    }
+    internal void Zoom(double factor)=>ZoomAt(new Point(ActualWidth/2,ActualHeight/2),factor);
+    internal void Fit(){lens.Zoom=1/span;lens.X=lens.Y=.5;Paint();}
+    internal void Begin(Point p){down=p;startX=lens.X;startY=lens.Y;overshoot=0;Cursor=Cursors.SizeAll;}
+    internal void MoveTo(Point p){
+        if(down is not Point origin)return;
+        var delta=p-origin;
+        var x=startX-delta.X/(WidthOfMap*lens.Zoom);
+        lens.X=x;lens.Y=startY-delta.Y/(HeightOfMap*lens.Zoom);
+        Paint();
+        overshoot=(x-lens.X)*WidthOfMap*lens.Zoom;
+        help.Text=Instructions;
+        if(lens.Zoom<=1.0001&&Math.Abs(overshoot)>6&&Math.Abs(delta.X)>Math.Abs(delta.Y)*1.35){
+            bool back=overshoot<0,possible=back?previous:next;
+            var m=transform.Matrix;
+            m.OffsetX-=Math.Clamp(overshoot*(possible ? .54 : .16),-ActualWidth*.13,ActualWidth*.13);
+            transform.Matrix=m;
+            help.Text=possible?(Math.Abs(overshoot)>Threshold?"松开查看":"继续拖动查看")+(back?"上一张":"下一张"):
+                back?"已到本局第一张":"已到本局最新一张";
+        }
+    }
+    double Threshold=>Math.Max(65,ActualWidth*.095);
+    internal void End(Point p){
+        if(down is not Point origin)return;
+        MoveTo(p);
+        int direction=lens.Zoom<=1.0001&&Math.Abs(overshoot)>Threshold
+            &&Math.Abs(p.X-origin.X)>Math.Abs(p.Y-origin.Y)*1.35?Math.Sign(overshoot):0;
+        Cancel();
+        if(direction<0&&previous||direction>0&&next)step(direction);
+    }
+    void Cancel(){
+        if(down==null)return;
+        down=null;Cursor=Cursors.Hand;help.Text=Instructions;Paint();
+        if(IsMouseCaptured)ReleaseMouseCapture();
+    }
+}

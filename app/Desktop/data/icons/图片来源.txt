@@ -1,0 +1,22 @@
+潮迹 · 黑流树海查询图片来源（2026-12-12）
+
+本目录仅作本机个人资料查询。图片和游戏数据权利归原权利人所有。资料站与代码仓库的许可不自动涵盖游戏美术。未对外发布。请勿将本目录按通用开源素材包分发。
+
+物品与实托邦
+对应 ../items.json 的全部 357 项。290 条收藏品（含支援道具）和 44 条零件按国服表的 iconId 与 PRTS 图鉴核对。带 α、β、γ 后缀的 13 组各与图鉴中该系列的基础条目共用一张图，具体名称与效果仍独立保留。23 项实托邦条目由同名图鉴条目对应。以上合计 318 个不同来源文件。
+https://prts.wiki/w/沉沦者的黑流树海/拟造物质编目
+https://prts.wiki/w/沉沦者的黑流树海
+https://prts.wiki/w/沉沦者的黑流树海/黑流数据库
+https://github.com/Kengxxiao/ArknightsGameData/blob/9aeb1e8b025ba6719a299dd915161b92a989af3e/zh_CN/gamedata/excel/roguelike_topic_table.json
+
+敌人
+对应 ../stages.json 的 351 个不同敌人 ID。其中 323 个按原 ID，另 28 个特殊形态按 Tomimi 同一关卡中该敌人的 prefabKey 对应。共 325 个来源文件，逐个核对原 Git 对象 SHA。多个形态共用头像不代表敌方能力和数量一致。
+https://github.com/yuanyan3060/ArknightsGameResource/tree/fe13b54b9f7e45a38f4bc523f3ec994c8262998a/enemy
+https://github.com/tanch-p/tomimi-dev/tree/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/lib/data/stages/ro_stage_data/ro6
+
+事件
+events.json 中的 21 个中文名与 ../routes/observations.json 一致。国服 choiceScenes 的 title 和 background 与 PRTS 事件一览交叉核对后，采用黑流数据库对应的 128 像素宽预览图。
+https://prts.wiki/w/沉沦者的黑流树海/事件一览
+https://prts.wiki/w/沉沦者的黑流树海/黑流数据库
+
+图标来源.tsv 逐行记录文件名、原始 PNG 地址与 SHA-256。图片均保留原文件字节。文件显示尺寸由应用界面控制。

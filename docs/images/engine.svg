@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="402" height="26" viewBox="0 0 402 26" role="img" aria-label="C# .NET 10, offline CLI, AGPL-3.0-only">
+  <g fill="#28343f">
+    <rect width="105" height="26" rx="5"/>
+    <rect x="114" width="105" height="26" rx="5"/>
+    <rect x="228" width="174" height="26" rx="5"/>
+  </g>
+  <path fill="#7255b6" d="M34 0h66a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H34Z"/>
+  <path fill="#137365" d="M153 0h61a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-61Z"/>
+  <path fill="#925325" d="M292 0h105a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H292Z"/>
+  <g fill="#ffffff" font-size="13" font-family="Segoe UI, Arial, sans-serif" font-weight="600" text-anchor="middle">
+    <text x="17" y="18">C#</text><text x="69.5" y="18">.NET 10</text>
+    <text x="133.5" y="18">CLI</text><text x="186" y="18">Offline</text>
+    <text x="260" y="18">License</text><text x="347" y="18">AGPL-3.0-only</text>
+  </g>
+</svg>

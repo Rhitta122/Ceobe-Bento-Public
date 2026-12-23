@@ -1,0 +1,27 @@
+黑流树海关卡索引  ·  2026-12-12  ·  本地个人使用
+
+关卡 ID、名称、地图路径、关卡代码取自 MAA 收录的 Arknights-Tile-Pos 数据。
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/6178a74fc5471538b90c66d40d211475b1eeca2c/resource/Arknights-Tile-Pos/overview.json
+主仓代码许可证为 AGPL-3.0-only。游戏资料权属与项目说明另见
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/6178a74fc5471538b90c66d40d211475b1eeca2c/terms-of-service.md
+
+静态敌方构成、楼层与紧急变化按 Tomimi 公开关卡配置整理。
+https://github.com/tanch-p/tomimi-dev/tree/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/lib/data/stages/ro_stage_data/ro6
+敌名按敌方 prefabKey 查取。
+https://github.com/tanch-p/tomimi-dev/blob/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/lib/data/enemy/enemy_database.json
+跳转按中文站关名索引及分享状态格式构造。
+https://github.com/tanch-p/tomimi-dev/blob/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/lib/data/stages/stage_name_lookup_table.json
+https://github.com/tanch-p/tomimi-dev/blob/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/lib/functions/userRunStateHelpers.ts
+
+收录 127 个关卡 ID，包含普通与紧急等不同版本，对应 77 个名称。只按名称检索时请核对变体。
+敌方条目按普通或紧急配置中的单种敌人最小值与最大值列出，最大值为零时不列。范围可变时不写固定次数。
+不同敌人的变化可能互相制约。不能将各自最大值相加推算总数，也不能推算出现概率。
+部分单位不计入击杀，部分随机奖励、增援、召唤物、特殊机制和版本变更不在静态清单内。配置存在多种首领形态时以索引对应的基础配置为准。
+普通链接使用 Tomimi 中文关卡页。紧急与另选配置链接可携带模式参数。带入本局时，浏览器将把所选难度、楼层、源石锭、可编码收藏品、实托邦及关卡配置发送给 Tomimi，可能覆盖该网站当前选择。链接不包含截图、个人笔记或账户信息。
+目前分享格式只收录 15 项收藏品和 3 项区域效果。难度范围 0–16，楼层 1–6。探测先锋支持 1–6 层。同一链接只允许一种区域效果。未映射的零件及其他物品不参与网站计算。
+
+藏品、零件与实托邦效果取自国服公开表格中的 details.rogue_6 和 modules.rogue_6。SHA-256 为 091ddd66954b7dbb51b9306c8a13c86810544041d03841c202ae7cda8ffcf79c。
+https://github.com/Kengxxiao/ArknightsGameData/blob/9aeb1e8b025ba6719a299dd915161b92a989af3e/zh_CN/gamedata/excel/roguelike_topic_table.json
+收藏品列表包含 284 项物品记录（不同后缀分别列出）及归入该图鉴的 6 件支援道具。零件有 44 种。实托邦按名称合并早中晚三个阶段，含 10 个主效果、4 项方针和 9 项变化效果。稀有度 N、R、SR 分别对应普通、稀有、超级稀有。
+已按相同国服表格核对当前收录的 127 项关卡名称、地图标识和紧急模式。另有 57 项同名特殊及 DLC 记录不在所用 MAA 索引内，不将其视为已验证版本。
+本地整理只用于个人查询。游戏内容由相应权利人所有。以上资料来源只用于说明来源和校验依据，重新发布前需单独核对许可。

@@ -1,0 +1,26 @@
+小刻的肉鸽便当    /    CEOBE'S BENTO
+
+bento 目录的四张透明 PNG 为同人绘制，含白鸽便当、小尺寸图标底稿、通关烤火鸡与失败空饭盒。结算表情沿用白帽、双辫、两只红手套及爪印便当盒，使用图像生成工具绘制。
+
+四张 guide-*.png 为 1086 × 1448 像素的透明竖版同人立绘。按用户提供的第三张原画重绘人物比例、白色渔夫帽和黑色工装，延续四个主题的表情与动作。使用了图像生成工具。角色刻俄柏、原作服饰设计和相关商标归相应权利人。项目未获得官方背书。程序代码的许可不自动覆盖本目录的角色美术。公开分发前请单独核对素材使用范围。
+
+可爱小刻
+
+ceobe 目录的同人立绘均由图像生成工具绘制，源自用户选定的白帽工装四宫格和鹰角网络《123罗德岛！？》画格。主题款沿用四宫格的圆眼小刻。alt- 开头的是星光款，界园饼干图参照黑流树海的肩线、前臂与袖口重新绘制。
+
+另有 23 张按「篇号-页码-分格」命名的白帽工装漫画重绘，保留原分格对应的动作和神态，部分被遮住的姿势与道具做了合理补画。它们属于非官方同人作品。此处收录此前在 11 篇中确认的 23 格，未包含 4 格待核内容，无法保证所有路过背景的角色都被找到。
+
+参考篇目与原作页面
+跃跃  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/0202
+菲莱  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/0290
+乌有  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/1563
+松桐  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/2867
+锡人  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/3166
+蓝毒  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/5740
+THRM-EX  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/6313
+刻俄柏  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/7494
+泡泡  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/8629
+古米  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/8647
+火神  https://comic.hypergryph.com/terra-historicus/comic/6253/episode/9022
+
+程序仅读取本地透明 PNG，无需连网或调用模型。未收录漫画整页和服装原画。公开分发前需另行核实授权。

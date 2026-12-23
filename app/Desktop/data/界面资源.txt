@@ -1,0 +1,8 @@
+潮迹 0.2  ·  个人本机核对
+
+nodes 文件夹内的节点和缩放模板取自 MAA 黑流树海资源。版本、上游路径和许可见 ../vision/SOURCES.txt、MAA-LICENSE.txt 和 MAA-terms.md（程序内位于 vision 目录）。这些模板尺寸有限，放大可能发虚。
+tomimi.png 取自 Tomimi 站点图标，用于外链按钮。https://tomimi.dev/zh 及 https://github.com/tanch-p/tomimi-dev
+example.json 仅包含本地识别公开测试样图得到的结构化节点与连线。样图来源 https://github.com/kamisamax9/arknights-blacksea-route/blob/main/tools/examples/scene-L3-real.png
+藏品、零件、敌人和事件图的来源与校验信息详见 icons 文件夹。步数表与事件统计见 routes 文件夹。
+布局参考 https://www.bilibili.com/video/BV15Eaa6AErJ/ 。快捷栏、几何图标、背景绘制与窗口交互由本项目编写。未包含视频帧或用户游戏画面。
+原图、商标和游戏资料的权利归相应权利人所有。

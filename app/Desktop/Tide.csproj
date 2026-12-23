@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <RollForward>Major</RollForward>
+    <AssemblyName>Tide</AssemblyName>
+    <AssemblyTitle>小刻的肉鸽便当</AssemblyTitle>
+    <Product>小刻的肉鸽便当</Product>
+    <Version>0.35.1</Version>
+    <InformationalVersion>0.35.1</InformationalVersion>
+    <ApplicationIcon>tide.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>Tide</RootNamespace>
+    <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/src/Tide</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="TabHelper/**/*.cs" />
+    <Compile Remove="Launcher/**/*.cs" />
+    <None Include="$(IntermediateOutputPath)小刻的肉鸽便当.exe" TargetPath="小刻的肉鸽便当.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)Tide.Tab.exe" LogicalName="Tide.Tab.exe" />
+    <None Include="$(IntermediateOutputPath)Tide.Tab.exe" TargetPath="Tide.Tab.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="6.0.36" />
+    <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.10" />
+    <EmbeddedResource Include="../Bento.Resources.json" LogicalName="Tide.FirstAssets.v1.json" />
+    <EmbeddedResource Include="../BuildInputs.json" LogicalName="Tide.FirstAssets.inputs.json" />
+    <None Update="data/**/*;vision/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildTideTab" BeforeTargets="PrepareForBuild" Inputs="TabHelper\TideTab.cs;TabGate.cs;$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)Tide.Tab.exe">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="&quot;$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /target:winexe /platform:x64 /optimize+ /warnaserror+ /codepage:65001 /out:&quot;$(IntermediateOutputPath)Tide.Tab.exe&quot; TabHelper\TideTab.cs TabGate.cs" />
+  </Target>
+  <Target Name="BuildBentoLauncher" BeforeTargets="PrepareForBuild" Inputs="Launcher\BentoStart.cs;tide.ico;$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)小刻的肉鸽便当.exe">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="&quot;$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /target:winexe /platform:x64 /optimize+ /warnaserror+ /codepage:65001 /win32icon:tide.ico /reference:System.Windows.Forms.dll /out:&quot;$(IntermediateOutputPath)小刻的肉鸽便当.exe&quot; Launcher\BentoStart.cs" />
+  </Target>
+</Project>

@@ -1,0 +1,47 @@
+[
+ {
+  "Area": 9,
+  "Type": 1,
+  "Count": 6,
+  "Hit": 2,
+  "Miss": 41,
+  "Unseen": 0,
+  "Sources": 4
+ },
+ {
+  "Area": 9,
+  "Type": 2,
+  "Count": 11,
+  "Hit": 7,
+  "Miss": 24,
+  "Unseen": 1,
+  "Sources": 7
+ },
+ {
+  "Area": 9,
+  "Type": 4,
+  "Count": 27,
+  "Hit": 27,
+  "Miss": 2,
+  "Unseen": 4,
+  "Sources": 8
+ },
+ {
+  "Area": 10,
+  "Type": 1,
+  "Count": 32,
+  "Hit": 25,
+  "Miss": 21,
+  "Unseen": 2,
+  "Sources": 8
+ },
+ {
+  "Area": 10,
+  "Type": 2,
+  "Count": 73,
+  "Hit": 42,
+  "Miss": 15,
+  "Unseen": 2,
+  "Sources": 9
+ }
+]

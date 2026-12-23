@@ -1,0 +1,1059 @@
+{
+ "Min": 1,
+ "Max": 15,
+ "Cards": [
+  {
+   "Id": "pioneer",
+   "Name": "先锋招募券",
+   "Group": "普通",
+   "Jobs": [
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "warrior",
+   "Name": "近卫招募券",
+   "Group": "普通",
+   "Jobs": [
+    "近卫"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "tank",
+   "Name": "重装招募券",
+   "Group": "普通",
+   "Jobs": [
+    "重装"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "sniper",
+   "Name": "狙击招募券",
+   "Group": "普通",
+   "Jobs": [
+    "狙击"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-狙击"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "caster",
+   "Name": "术师招募券",
+   "Group": "普通",
+   "Jobs": [
+    "术师"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "support",
+   "Name": "辅助招募券",
+   "Group": "普通",
+   "Jobs": [
+    "辅助"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "medic",
+   "Name": "医疗招募券",
+   "Group": "普通",
+   "Jobs": [
+    "医疗"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-后勤"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "special",
+   "Name": "特种招募券",
+   "Group": "普通",
+   "Jobs": [
+    "特种"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "pioneer_sp",
+   "Name": "高级先锋招募券",
+   "Group": "高级",
+   "Jobs": [
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "warrior_sp",
+   "Name": "高级近卫招募券",
+   "Group": "高级",
+   "Jobs": [
+    "近卫"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "tank_sp",
+   "Name": "高级重装招募券",
+   "Group": "高级",
+   "Jobs": [
+    "重装"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "sniper_sp",
+   "Name": "高级狙击招募券",
+   "Group": "高级",
+   "Jobs": [
+    "狙击"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-狙击"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "caster_sp",
+   "Name": "高级术师招募券",
+   "Group": "高级",
+   "Jobs": [
+    "术师"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "support_sp",
+   "Name": "高级辅助招募券",
+   "Group": "高级",
+   "Jobs": [
+    "辅助"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "medic_sp",
+   "Name": "高级医疗招募券",
+   "Group": "高级",
+   "Jobs": [
+    "医疗"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-后勤"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "special_sp",
+   "Name": "高级特种招募券",
+   "Group": "高级",
+   "Jobs": [
+    "特种"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    4
+   ],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "pioneer_vip",
+   "Name": "精锐先锋招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "warrior_vip",
+   "Name": "精锐近卫招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "近卫"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "tank_vip",
+   "Name": "精锐重装招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "重装"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "sniper_vip",
+   "Name": "精锐狙击招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "狙击"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-狙击"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "caster_vip",
+   "Name": "精锐术师招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "术师"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "support_vip",
+   "Name": "精锐辅助招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "辅助"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "medic_vip",
+   "Name": "精锐医疗招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "医疗"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-后勤"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "special_vip",
+   "Name": "精锐特种招募券",
+   "Group": "精锐",
+   "Jobs": [
+    "特种"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [
+    5
+   ],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "double_1",
+   "Name": "突击协议招募券",
+   "Group": "双职",
+   "Jobs": [
+    "近卫",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "double_2",
+   "Name": "堡垒协议招募券",
+   "Group": "双职",
+   "Jobs": [
+    "重装",
+    "辅助"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-重装",
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "double_3",
+   "Name": "远程协议招募券",
+   "Group": "双职",
+   "Jobs": [
+    "狙击",
+    "医疗"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-后勤",
+    "预备干员-狙击"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "double_4",
+   "Name": "破坏协议招募券",
+   "Group": "双职",
+   "Jobs": [
+    "术师",
+    "特种"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "double_1_vip",
+   "Name": "精英突击招募券",
+   "Group": "双职",
+   "Jobs": [
+    "近卫",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战"
+   ],
+   "Random": false,
+   "Direct": true
+  },
+  {
+   "Id": "double_2_vip",
+   "Name": "精英堡垒招募券",
+   "Group": "双职",
+   "Jobs": [
+    "重装",
+    "辅助"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-重装",
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": true
+  },
+  {
+   "Id": "double_3_vip",
+   "Name": "精英远程招募券",
+   "Group": "双职",
+   "Jobs": [
+    "狙击",
+    "医疗"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-后勤",
+    "预备干员-狙击"
+   ],
+   "Random": false,
+   "Direct": true
+  },
+  {
+   "Id": "double_4_vip",
+   "Name": "精英破坏招募券",
+   "Group": "双职",
+   "Jobs": [
+    "术师",
+    "特种"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-术师"
+   ],
+   "Random": false,
+   "Direct": true
+  },
+  {
+   "Id": "quad_melee",
+   "Name": "前线统合招募券",
+   "Group": "四职",
+   "Jobs": [
+    "近卫",
+    "重装",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "quad_ranged",
+   "Name": "后方协调招募券",
+   "Group": "四职",
+   "Jobs": [
+    "狙击",
+    "医疗",
+    "辅助",
+    "术师"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-术师",
+    "预备干员-后勤",
+    "预备干员-狙击"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "all",
+   "Name": "高级人事调度函",
+   "Group": "通用",
+   "Jobs": [
+    "近卫",
+    "狙击",
+    "重装",
+    "医疗",
+    "辅助",
+    "术师",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-狙击",
+    "预备干员-术师",
+    "预备干员-后勤",
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "5star",
+   "Name": "人事调度函",
+   "Group": "通用",
+   "Jobs": [
+    "近卫",
+    "狙击",
+    "重装",
+    "医疗",
+    "辅助",
+    "术师",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-狙击",
+    "预备干员-术师",
+    "预备干员-后勤",
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "all_premium",
+   "Name": "特别人事调度函",
+   "Group": "通用",
+   "Jobs": [
+    "近卫",
+    "狙击",
+    "重装",
+    "医疗",
+    "辅助",
+    "术师",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-狙击",
+    "预备干员-术师",
+    "预备干员-后勤",
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "quad_melee_discount",
+   "Name": "前线统合资深招募券",
+   "Group": "四职",
+   "Jobs": [
+    "近卫",
+    "重装",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "quad_ranged_discount",
+   "Name": "后方协调资深招募券",
+   "Group": "四职",
+   "Jobs": [
+    "狙击",
+    "医疗",
+    "辅助",
+    "术师"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-术师",
+    "预备干员-后勤",
+    "预备干员-狙击"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "all_discount",
+   "Name": "高级人事资深招募券",
+   "Group": "通用",
+   "Jobs": [
+    "近卫",
+    "狙击",
+    "重装",
+    "医疗",
+    "辅助",
+    "术师",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "Free": [],
+   "Extra": [
+    "预备干员-近战",
+    "预备干员-狙击",
+    "预备干员-术师",
+    "预备干员-后勤",
+    "预备干员-重装"
+   ],
+   "Random": false,
+   "Direct": false
+  },
+  {
+   "Id": "temp_5_up",
+   "Name": "5星随机直升临时招募券",
+   "Group": "随机",
+   "Jobs": [
+    "近卫",
+    "狙击",
+    "重装",
+    "医疗",
+    "辅助",
+    "术师",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    5
+   ],
+   "Free": [],
+   "Extra": [],
+   "Random": true,
+   "Direct": true
+  },
+  {
+   "Id": "temp_6_up",
+   "Name": "6星随机直升临时招募券",
+   "Group": "随机",
+   "Jobs": [
+    "近卫",
+    "狙击",
+    "重装",
+    "医疗",
+    "辅助",
+    "术师",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    6
+   ],
+   "Free": [],
+   "Extra": [],
+   "Random": true,
+   "Direct": true
+  },
+  {
+   "Id": "temp_6",
+   "Name": "高级资深干员招募券",
+   "Group": "随机",
+   "Jobs": [
+    "近卫",
+    "狙击",
+    "重装",
+    "医疗",
+    "辅助",
+    "术师",
+    "特种",
+    "先锋"
+   ],
+   "Stars": [
+    6
+   ],
+   "Free": [],
+   "Extra": [],
+   "Random": true,
+   "Direct": false
+  }
+ ]
+}

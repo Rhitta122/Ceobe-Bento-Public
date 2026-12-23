@@ -1,0 +1,46 @@
+萨米路线图可见文字识别 · 本机验证 2026-12-12
+
+一、游戏国服表
+https://github.com/Kengxxiao/ArknightsGameData/blob/9aeb1e8b025ba6719a299dd915161b92a989af3e/zh_CN/gamedata/excel/roguelike_topic_table.json
+SHA-256 091ddd66954b7dbb51b9306c8a13c86810544041d03841c202ae7cda8ffcf79c
+
+topics.rogue_3.name 为「探索者的银凇止境」。details.rogue_3.zones 中普通层排序为初霜湖泽、密静林地、昧明冻土、积冰岩骸、无瑕花园。远见之构、永恒之尘、深埋迷境为隐藏区域。节点名参照 details.rogue_3.nodeTypeData。抗干扰指数的设备状态见 modules.rogue_3.vision.visionDatas。
+永恒之尘可以从第五层直接进入，也可以在远见之构之后进入。区域名比固定层数更准确。
+https://prts.wiki/w/探索者的银凇止境
+
+二、MAA 信号小图
+MaaAssistantArknights 6178a74fc5471538b90c66d40d211475b1eeca2c
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/tree/6178a74fc5471538b90c66d40d211475b1eeca2c/resource/template/Roguelike/Sami
+data/sami/signal 下的 0.png 至 7.png 分别源自上列目录中的 Sami@Roguelike@OnStage_0.png 至 Sami@Roguelike@OnStage_7.png，保留原始字节。用顶部微型温标初筛地图界面，再结合中文区域名复核。来源及版本按 SHA-256 如下。
+0.png AC475F89D831EA1D523670A2FD7BCA2414DCA74029AF86121723978CD43DD833
+1.png FAE7579B3224BFA0898AA8F61DDC4CE85B5BBA74707D3A045B465A52769F1F92
+2.png DF24D657A497C80C2A44FE4E4DDF1824C2EB86D181FB80F17F8A8AAC9FA180CC
+3.png 233F14D9A64B5390AE37E62B9B32FCC46B2A763A51D4DAAC211CCB4FF54A9138
+4.png D9E98EBB7C363B0C9A6D722EEF2558BA3FD1A0CD6464210B96D9944024F87434
+5.png 1C10929A80BEC26E4B0129682DF4469B65E2EB44B6621C745D6B522EE3C8852E
+6.png ABA35E91229644C21129C71929814470BC47957C6E91DDC794B7977EDCAD1457
+7.png 7A5B161D234FC4359DEAA54B9B803565155CD3EE0E2044EFA77F838B706B8DA3
+
+上游仅取模板和配置事实。MAA 主仓代码标注 AGPL-3.0-only，许可和上游条款见本程序 vision/MAA-LICENSE.txt、vision/MAA-terms.md。游戏图像及数据的权利归相应权利人。仅供个人本地测试。
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/6178a74fc5471538b90c66d40d211475b1eeca2c/resource/tasks/Roguelike/Sami.json
+CheckCollapsalParadigmsOnStage 给出温标在 1280×720 基准下的检测区域；StagesChaosZero 备注指抗干扰为零，不能凭任务英文名当作坍缩值。
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/6178a74fc5471538b90c66d40d211475b1eeca2c/src/MaaCore/Task/Roguelike/Map/RoguelikeRoutingTaskPlugin.cpp
+该版本通用路线插件的主题判断仅接受 Sarkaz 与 JieGarden。未调用该插件进行萨米路径分析，也未套用黑流的构型、模型或频率数据。
+
+三、公开样本和原图哈希
+#16591 原尺寸 1280×720，积冰岩骸，可见凶戾的预感两处、紧急作战、不期而遇。补读源石锭 22。
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/issues/16591
+https://github.com/user-attachments/assets/056f7c90-db7e-4caf-a44a-d2a76f59df1a
+16591-0.png  0CC63ABE91F46C11D03C014E36BDF8FFF60A2DF108185654F9A710CBA9742F07
+
+#18405 原尺寸 898×505，积冰岩骸，可见作战、凶戾的预感和先行一步。原始图中源石锭为 16，数字无法稳定确认，返回缺失。
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/issues/18405
+https://github.com/user-attachments/assets/9f648f7c-20a9-48d4-8d06-d44c60c98afd
+18405-0.png  4B04D1BAD1818F06B9987D6199DF97E723AE8F69E681D4AA1693E6710E3F2BB4
+
+负例 l3.png 为黑流树海三层公开样本。
+https://github.com/kamisamax9/arknights-blacksea-route/blob/main/tools/examples/scene-L3-real.png
+
+四、验证与限制
+同层的两张真实公开图片与一张黑流负例仅用于开发。缩放版本为同图重采样，不代表实际 PC 客户端覆盖，也没有验证其他区域。WPF 对图像按比例还原后，运行自写的模板相关和文字聚类，再用系统中文 OCR 对不同阈值的局部文字复核。源石锭只保留两个以上结果一致且无数字冲突的读数。提示只描述画面可读内容，不能确认节点之间的连线、当前站位、隐藏内容或完整路线。视窗两端截断文字可能丢失。独立探针结果见 checks.txt。
+如需复测，把三张公开原图放在同一工作目录并按上述文件名保存，在源码根目录执行 dotnet run --project sami-route/Probe.csproj -c Release -- 16591-0.png 18405-0.png l3.png。要求 Windows x64、本地 .NET 桌面运行时、SDK 和中文 OCR。

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="348" viewBox="0 0 1000 348" role="img" aria-labelledby="title desc">
+<title id="title">行动力少一点，第一步就不同</title>
+<desc id="desc">从 0 出发。3 点走商店 4、休整 5、出口 3。2 点先走羽瞰点 1 回复 1 点，再走作战 2、出口 3。两条路线抵达时刚好用完行动力。</desc>
+<rect width="1000" height="348" rx="16" fill="#12232c"/>
+<path d="M0 203H1000M0 63H1000" stroke="#304650" stroke-width="1.5"/>
+<g font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Arial, sans-serif">
+<text x="31" y="41" font-size="22" font-weight="500" text-anchor="start" fill="#b8cbd0">出发时的行动力</text>
+<text x="211" y="41" font-size="22" font-weight="500" text-anchor="start" fill="#b8cbd0">从 0 出发</text>
+<text x="962" y="41" font-size="22" font-weight="500" text-anchor="end" fill="#b8cbd0">每走一步消耗 1 点</text>
+<path d="M31 154l10 -42h16l-10 42Z" fill="#ffcc72"/>
+<path d="M53 154l10 -42h16l-10 42Z" fill="#ffcc72"/>
+<path d="M75 154l10 -42h16l-10 42Z" fill="#ffcc72"/>
+<text x="138" y="149" font-size="47" font-weight="700" text-anchor="middle" fill="#ffcc72">3</text>
+<rect x="214" y="93" width="54" height="54" rx="9" fill="#ffcc72"/>
+<text x="241" y="131" font-size="30" font-weight="700" text-anchor="middle" fill="#12232c">4</text>
+<text x="282" y="130" font-size="28" font-weight="600" text-anchor="start" fill="#f3f9fa">商店</text>
+<text x="215" y="177" font-size="22" font-weight="500" text-anchor="start" fill="#ffcc72">余 2 点</text>
+<path d="M392 121h58m-12 -11l12 11 -12 11" fill="none" stroke="#ffcc72" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="482" y="93" width="54" height="54" rx="9" fill="#ffcc72"/>
+<text x="509" y="131" font-size="30" font-weight="700" text-anchor="middle" fill="#12232c">5</text>
+<text x="550" y="130" font-size="28" font-weight="600" text-anchor="start" fill="#f3f9fa">休整</text>
+<text x="483" y="177" font-size="22" font-weight="500" text-anchor="start" fill="#ffcc72">余 1 点</text>
+<path d="M660 121h58m-12 -11l12 11 -12 11" fill="none" stroke="#ffcc72" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="750" y="93" width="54" height="54" rx="9" fill="#ffcc72"/>
+<text x="777" y="131" font-size="30" font-weight="700" text-anchor="middle" fill="#12232c">3</text>
+<text x="818" y="130" font-size="28" font-weight="600" text-anchor="start" fill="#f3f9fa">出口</text>
+<text x="751" y="177" font-size="22" font-weight="500" text-anchor="start" fill="#ffcc72">余 0 点</text>
+<path d="M31 295l10 -42h16l-10 42Z" fill="#73e5d7"/>
+<path d="M53 295l10 -42h16l-10 42Z" fill="#73e5d7"/>
+<path d="M75 295l10 -42h16l-10 42Z" fill="#3e555d"/>
+<text x="138" y="290" font-size="47" font-weight="700" text-anchor="middle" fill="#73e5d7">2</text>
+<rect x="214" y="234" width="54" height="54" rx="9" fill="#73e5d7"/>
+<text x="241" y="272" font-size="30" font-weight="700" text-anchor="middle" fill="#12232c">1</text>
+<text x="282" y="271" font-size="28" font-weight="600" text-anchor="start" fill="#f3f9fa">羽瞰点</text>
+<text x="215" y="318" font-size="22" font-weight="500" text-anchor="start" fill="#73e5d7">回补 1  ·  余 2</text>
+<path d="M392 262h58m-12 -11l12 11 -12 11" fill="none" stroke="#73e5d7" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="482" y="234" width="54" height="54" rx="9" fill="#73e5d7"/>
+<text x="509" y="272" font-size="30" font-weight="700" text-anchor="middle" fill="#12232c">2</text>
+<text x="550" y="271" font-size="28" font-weight="600" text-anchor="start" fill="#f3f9fa">作战</text>
+<text x="483" y="318" font-size="22" font-weight="500" text-anchor="start" fill="#73e5d7">余 1 点</text>
+<path d="M660 262h58m-12 -11l12 11 -12 11" fill="none" stroke="#73e5d7" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="750" y="234" width="54" height="54" rx="9" fill="#73e5d7"/>
+<text x="777" y="272" font-size="30" font-weight="700" text-anchor="middle" fill="#12232c">3</text>
+<text x="818" y="271" font-size="28" font-weight="600" text-anchor="start" fill="#f3f9fa">出口</text>
+<text x="751" y="318" font-size="22" font-weight="500" text-anchor="start" fill="#73e5d7">余 0 点</text>
+</g>
+</svg>

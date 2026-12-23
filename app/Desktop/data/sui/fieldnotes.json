@@ -1,0 +1,56 @@
+{
+ "Edition": 1,
+ "Complete": true,
+ "Author": "丶明久",
+ "Fit": 30,
+ "Select": 10,
+ "Test": 10,
+ "Parts": 53,
+ "Seconds": 499896,
+ "Zones": [
+  {
+   "Zone": 9,
+   "Train": 628,
+   "Boards": 29,
+   "Live": false,
+   "Kinds": [],
+   "Correct": 36,
+   "Rated": 44,
+   "Skipped": 5,
+   "Uploads": 8,
+   "Visible": 167,
+   "AtSame": 5,
+   "Budget": 9,
+   "BudgetRated": 47,
+   "Total": 49
+  },
+  {
+   "Zone": 10,
+   "Train": 395,
+   "Boards": 25,
+   "Live": true,
+   "Kinds": [
+    1,
+    2
+   ],
+   "Correct": 67,
+   "Rated": 105,
+   "Skipped": 4,
+   "Uploads": 9,
+   "Visible": 129,
+   "AtSame": 48,
+   "Budget": 44,
+   "BudgetRated": 102,
+   "Total": 109
+  }
+ ],
+ "Team": {
+  "Rule": "party",
+  "Rows": 776,
+  "Uploads": 10,
+  "First": 604,
+  "Three": 736,
+  "Base": 598,
+  "BaseThree": 735
+ }
+}

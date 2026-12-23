@@ -1,0 +1,21 @@
+萨米 · 探索者的银凇止境
+潮迹本机资料，2026-12-12。以下索引均按固定快照生成。资料及美术权利归原权利人所有，未对外发布。
+
+一、覆盖范围
+国服 rogue_3 的全部 99 个关卡 ID，与 MAA 关卡索引按关名、代码、levelId 逐条核对。63 个名称中有 36 对普通与紧急，另有 14 个首领、4 个鸭爵与雇员关卡、7 个特殊挑战和 2 个坎诺特的挑战。
+https://github.com/Kengxxiao/ArknightsGameData/blob/9aeb1e8b025ba6719a299dd915161b92a989af3e/zh_CN/gamedata/excel/roguelike_topic_table.json
+SHA-256 091ddd66954b7dbb51b9306c8a13c86810544041d03841c202ae7cda8ffcf79c
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/6178a74fc5471538b90c66d40d211475b1eeca2c/resource/Arknights-Tile-Pos/overview.json
+特殊挑战分类参考 https://prts.wiki/w/探索者的银凇止境 。上游 MAA 许可和声明见程序 vision 目录。
+
+二、敌人与楼层
+Tomimi 公开配置提供可出现楼层、静态敌方编组、紧急说明及总数选项。7 为该表中的额外楼层编号。不同楼层、特殊规则及实际战斗进度可能影响结果。
+https://github.com/tanch-p/tomimi-dev/tree/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/lib/data/stages/ro_stage_data/ro3
+https://github.com/tanch-p/tomimi-dev/blob/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/lib/data/enemy/enemy_database.json
+共 520 行敌人配置。普通读取 min_count 与 max_count，紧急读取 elite_min_count 与 elite_max_count。最大值为 0 的敌人不展示。区间不代表概率，敌人组合之间可能互斥，不能把各项上限相加当作本关总数。总数选项来自 n_count 或 e_count，部分配置没有单独的总数。召唤、特殊增援和战斗内动态数值可能未收录。
+按 code 和中文名匹配 stage_name_lookup_table.json 并核对实际关名与 levelId。呼吸的中日文同名，使用同一键。萨米页面默认 eliteMode 关闭，使用普通关卡名称直链，紧急需手动切换，不附加黑流的分享参数。
+https://github.com/tanch-p/tomimi-dev/tree/caef12ff68ec7e4825c258748dda07db3ec9bca3/src/routes/%5Blang%3Dlang%5D/stages/(is)/%5Bname%3Dsami_maps%5D
+
+三、头像
+234 个敌人 ID，76 个复用公共 icons 目录文件，新增 158 个。234 个文件均通过 WPF PNG 解码（158 × 158）、上游 Git blob SHA-1 和本地 SHA-256 校验。敌人 enemy_1303_mhshep_b 与 enemy_2054_smdeer_b 使用 Tomimi 指定 prefabKey 的基础头像，故对应 232 张不同原图。具体文件见 enemy-art.tsv。
+https://github.com/yuanyan3060/ArknightsGameResource/tree/fe13b54b9f7e45a38f4bc523f3ec994c8262998a/enemy

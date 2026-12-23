@@ -1,0 +1,14 @@
+国服集成战略结算标题参考图。原始 PNG，仅供本机识别，未引入上游自动操作。
+MaaAssistantArknights / MAA Team and all contributors
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/tree/fac60e6c635a93c4dcf21e74ef0dc6535648eaec
+参见上一级 MAA-LICENSE.txt、MAA-LICENSE.spdx、MAA-terms.md。游戏画面及其他素材的权利归其权利人。公开分发前需另行核对授权。
+GamePass 为通关，MissionFailedFlag2 为整局失败。参考 resource/tasks/Roguelike/base.json 和同目录各主题任务定义。
+
+sami-clear.png    resource/template/Roguelike/Sami/Sami@Roguelike@GamePass.png    F7565CBD7893759E93736F9264E9BE8DB7345026DFD65CBC1DE5342DE4A4484D
+sami-loss.png    resource/template/Roguelike/Sami/Sami@Roguelike@MissionFailedFlag2.png    E931974AE7C2804AD7472C225DCCE708A8354CC0F7381C743A6A8E56574AE6D2
+sarkaz-clear.png    resource/template/Roguelike/Sarkaz/Sarkaz@Roguelike@GamePass.png    9E7F17A0774A69DE44794C23A96234740A84D564C3BC25FB8D07A17AC255116A
+sarkaz-loss.png    resource/template/Roguelike/Sarkaz/Sarkaz@Roguelike@MissionFailedFlag2.png    6C0A04C54D8434AA8F27C15453E0F26058252041CE675A0D519E879E5EF33572
+blackflow-clear.png    resource/template/Roguelike/BlackFlow/BlackFlow@Roguelike@GamePass.png    79B66C5BC9105A3530ECA44F34E64903F355E9F76AC96F9A59E0899B89F8C93F
+blackflow-loss.png    resource/template/Roguelike/BlackFlow/BlackFlow@Roguelike@MissionFailedFlag2.png    8BA8544D870FFE58019EB3084218298B75822FCB06252EFB02FB0A1FF9A229DA
+sui-clear.png    resource/template/Roguelike/JieGarden/JieGarden@Roguelike@GamePass.png    2A158B66669870A12EA69281170AA6C7D5578E8878EFD84CE09372ED6414BAEF
+sui-loss.png    resource/template/Roguelike/JieGarden/JieGarden@Roguelike@MissionFailedFlag2.png    B9F7F5EB9C5B8184D6B2F289410A0B11400E07AA2ED61870CDB252114B4B945B

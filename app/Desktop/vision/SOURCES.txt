@@ -1,0 +1,26 @@
+黑流树海地图识别组件 · 2026-12-12
+
+此组件供玩家在本机分析自己窗口或本地图片，仅输出结构化结果。无网络请求、无游戏输入、无内存读取。本包不代表 MAA 或鹰角网络，未与上游建立合作关系。
+
+资源与来源
+MaaAssistantArknights（MAA Team and all contributors）
+https://github.com/MaaAssistantArknights/MaaAssistantArknights/tree/6178a74fc5471538b90c66d40d211475b1eeca2c
+上游软件标注 AGPL-3.0-only，见同目录 MAA-LICENSE.txt、MAA-LICENSE.spdx、MAA-terms.md。游戏数据及图像的相关权利归原权利人所有。本地使用前请留意上游协议。未经核对相关授权，请勿公开分发。
+
+maps.json 为 resource/roguelike/BlackFlow/map_templates.json（未改动的 43 份构型）。
+corridor.onnx 为 resource/onnx/BlackFlow_corridor_net.onnx（原始 ONNX，SHA256 864655B11FEF3080839A86E6EF6976364924064AFB439DE6A83CE3288809A9AA）。
+detectors.npz 是 resource/template/Roguelike/BlackFlow 下用于匹配的灰度矩阵，由 resource/roguelike/BlackFlow/map_perception/templates/manifest.json 的条目（排除 node_marker）及 MapZoomIn、MapZoomOut 两个模板经 OpenCV 灰度转换后压缩保存。labels.json 保存对应中文名称和缩放状态。
+scan.py 是为本项目编写的 Python 识别实现，输入变换采用 resource/roguelike/BlackFlow/map_perception/corridor_net.runtime.json 的数值约定，参考上游 EdgeDetector.cpp。此实现不等同于 MaaCore，未调用其自动任务。保留所有源文件，以便在个人本地核查和调整。
+
+运行时
+本地 x64 Python 3.12.14、NumPy 2.3.5、opencv-python-headless 4.11.0.86。许可分别见 runtime/LICENSE.txt、runtime/numpy-2.3.5.dist-info/LICENSE.txt、runtime/OpenCV-LICENSE.txt 与 runtime/OpenCV-LICENSE-3RD-PARTY.txt。
+程序自带独立运行环境，无需另装 Python。从应用根目录执行 runtime/python.exe -B vision/scan.py <本地截图> <楼层 0..5> [OCR词框文件]，0 代表自动。可选词框 JSON 为数组，每项提供 text、x、y、w、h（原图像素和左上角坐标）。输出 UTF-8 JSON，row、col 使用左上起始的零基索引，x、y 为各自相对原图宽高的比例，edges 为节点数组索引对。auto 是模式判定，markerScore 与 zoomScore 是模板匹配分数，都不表示游戏事件概率。
+
+适用范围
+首测 16∶9 显示、游戏 UI 100%、完整缩小后的全图、1 至 5 层。有遮挡或人物标记无法辨认时可能拒绝。识别只保留能判定的连线，未按构型强行补线。若有额外右侧区域，构型编号只确认左侧主区域。未识别出节点类型时保留“未知”，不会根据统计编造实际节点。
+开发对照图片来自 https://github.com/kamisamax9/arknights-blacksea-route/blob/main/tools/examples/scene-L3-real.png ，仅用于离线单样本测试，未随程序分发。
+
+0.12 更新
+主程序在黑流主题通过 frame_bridge.py 的本地匿名管道传递本帧像素与 Windows OCR 文字。read_map.py 也保留原文件命令行用法。scan.py 分离像素输入与文件读取，保持原构型、模型、RGB 采样、2.2421875 判定线及回退算法。wide.py 以可见节点、人物、缩放标记与实际连线复核宽屏和放大图，不能确证时保留未知。field_values.py 的数字只作候选。主程序有余额核对与地图变化检查。
+Windows 支持时使用系统 Windows ML 的 CPU 路径。线程上限为 4，不启用空转。不能加载时使用原 OpenCV 推理。连线分数接近 0 或判定线的格子用原路径复核。匿名管道不使用网络，不保存窗口图片。暂停接收一分钟后释放空闲识图进程。兼容接口说明见 https://learn.microsoft.com/en-us/windows/ai/windows-ml/native-apis/intraopnumthreads 和 https://github.com/microsoft/onnxruntime/blob/cb88c1a811639d20ad8c353a253c7a1cc8438aae/winml/api/windows.ai.machinelearning.native.idl 。
+开发时另使用 https://github.com/ega0123/hlsh-helper/tree/b81965ba78918d8d6effb0e5006dc3c9b2e617c9/tests/fixtures 的技术样例与 MAA 公开 issue 的画面对照，不附带这些截图。上游模型接口参考 https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/98ab62be141ccaf25495f1ad6c50c9056af6542e/resource/roguelike/BlackFlow/map_perception/corridor_net.runtime.json 。

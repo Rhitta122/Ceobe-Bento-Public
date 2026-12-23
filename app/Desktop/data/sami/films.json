@@ -1,0 +1,215 @@
+[
+  {
+    "bv": "BV1Uvm5BrE93",
+    "opening": "新约能天使",
+    "seconds": 5826,
+    "team": "永恒狩猎",
+    "columns": [
+      {
+        "floor": 2,
+        "before": 381,
+        "after": 583,
+        "shape": "??战",
+        "vertical": "11",
+        "left": "211",
+        "right": "211",
+        "answers": [
+          "树篱之途",
+          "先行一步",
+          ""
+        ],
+        "note": "上格接两条来路，两条去路。进树洞前可读中格先行。"
+      },
+      {
+        "floor": 4,
+        "before": 2131,
+        "after": 2160,
+        "shape": "???",
+        "vertical": "?1",
+        "left": "121",
+        "right": "112",
+        "answers": [
+          "不期而遇",
+          "不期而遇",
+          "树篱之途"
+        ],
+        "note": "走首列遭遇后，三格显示两次遭遇和树篱。保留两枚非重点作对照。"
+      },
+      {
+        "floor": 4,
+        "before": 2160,
+        "after": 2174,
+        "shape": "战战战?",
+        "vertical": "1??",
+        "left": "1111",
+        "right": "1111",
+        "answers": [
+          "",
+          "",
+          "",
+          "先行一步"
+        ],
+        "note": "从树篱延出的最下格。后续密文板画面不参与标注。"
+      }
+    ],
+    "seen": []
+  },
+  {
+    "bv": "BV1xjCtz7ECW",
+    "opening": "锏",
+    "seconds": 6583,
+    "team": "科学主义",
+    "columns": [
+      {
+        "floor": 1,
+        "before": 378,
+        "after": 380,
+        "shape": "??",
+        "vertical": "?",
+        "left": "2?",
+        "right": "??",
+        "answers": [
+          "诡意行商",
+          ""
+        ],
+        "note": "上格选中后直接进入商店，按进入界面核实。未进入的下格不填。"
+      },
+      {
+        "floor": 2,
+        "before": 433,
+        "after": 441,
+        "shape": "??",
+        "vertical": "1",
+        "left": "11",
+        "right": "21",
+        "answers": [
+          "先行一步",
+          "树篱之途"
+        ],
+        "note": "两条独立来路，上格分叉。与新约能天使局上下顺序相反。"
+      }
+    ],
+    "seen": [
+      {
+        "floor": 4,
+        "time": 2366,
+        "labels": [
+          "失与得",
+          "树篱之途",
+          "先行一步"
+        ]
+      },
+      {
+        "floor": 6,
+        "time": 4648,
+        "labels": [
+          "诡意行商"
+        ]
+      }
+    ]
+  },
+  {
+    "bv": "BV11Z42177HR",
+    "opening": "维什戴尔",
+    "seconds": 7393,
+    "team": "科学主义",
+    "columns": [
+      {
+        "floor": 3,
+        "before": 1431,
+        "after": 1955,
+        "shape": "???",
+        "vertical": "11",
+        "left": "211",
+        "right": "111",
+        "answers": [
+          "安全的角落",
+          "失与得",
+          "先行一步"
+        ],
+        "note": "三条线汇入首领。32分35秒已见中格失与得，35分01秒再核，后续密文效果不计。"
+      }
+    ],
+    "seen": [
+      {
+        "floor": 3,
+        "time": 1426,
+        "labels": [
+          "树篱之途"
+        ]
+      },
+      {
+        "floor": 4,
+        "time": 2397,
+        "labels": [
+          "先行一步"
+        ]
+      },
+      {
+        "floor": 5,
+        "time": 3092,
+        "labels": [
+          "树篱之途"
+        ]
+      }
+    ]
+  },
+  {
+    "bv": "BV1LBCtzPEir",
+    "opening": "莫菲丝",
+    "seconds": 4769,
+    "team": "科学主义",
+    "columns": [],
+    "seen": [
+      {
+        "floor": 3,
+        "time": 688,
+        "labels": [
+          "先行一步",
+          "树篱之途"
+        ]
+      },
+      {
+        "floor": 4,
+        "time": 1622,
+        "labels": [
+          "失与得"
+        ]
+      },
+      {
+        "floor": 5,
+        "time": 2467,
+        "labels": [
+          "失与得",
+          "树篱之途"
+        ]
+      }
+    ]
+  },
+  {
+    "bv": "BV1481EByEst",
+    "opening": "圣聆初雪",
+    "seconds": 459,
+    "team": "术特",
+    "columns": [
+      {
+        "floor": 2,
+        "before": 0,
+        "after": 7,
+        "shape": "?战?",
+        "vertical": "1?",
+        "left": "111",
+        "right": "111",
+        "answers": [
+          "树篱之途",
+          "",
+          ""
+        ],
+        "note": "P2 上格揭晓为树篱之途，下格变灰，不录其类型。中间隔着战斗格，不能把两格当作相邻问号。"
+      }
+    ],
+    "seen": [],
+    "part": 2,
+    "author": "赭青Hozonri"
+  }
+]

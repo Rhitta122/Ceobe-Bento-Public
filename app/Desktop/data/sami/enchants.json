@@ -1,0 +1,6 @@
+[
+{"id":"rogue_3_totem_enchant_1","name":"延续","desc":"首次宣告时不消耗","pos":"LOCATION"},
+{"id":"rogue_3_totem_enchant_2","name":"自足","desc":"触发协语恢复25%目标生命","pos":"EFFECT"},
+{"id":"rogue_3_totem_enchant_3","name":"循环","desc":"触发协语降低1坍缩值","pos":"EFFECT"},
+{"id":"rogue_3_totem_enchant_4","name":"广阔","desc":"额外对随机一处节点生效","pos":"LOCATION"}
+]

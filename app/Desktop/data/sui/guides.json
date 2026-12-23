@@ -1,0 +1,2580 @@
+[
+ {
+  "Id": 1,
+  "Map": "ro5_b_4",
+  "Name": "破岁阵祀",
+  "Url": "https://arkrog.com/relic-free/ro5_b_4",
+  "Emergency": false,
+  "Bv": "BV1LqbAzdEhp",
+  "Level": 15,
+  "Credit": "云天口赛高",
+  "Date": "2025-08-09",
+  "Crew": [
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   },
+   {
+    "Name": "电弧",
+    "Number": 2,
+    "Skill": "环形鳞地",
+    "Rank": 1,
+    "Module": "SO-A"
+   }
+  ],
+  "Warn": "作者用拼接演示较难组合，开局火炉、右路易、后段平剑客与盛怒并见。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "先把易留在左上边缘，再把更多召唤物留给右路密集的一波。按作者说明，这样能绕开梁对控制的干扰。留出下一轮补控再切换目标。",
+    "Conditions": "这是火炉开局与另一局后段拼接的条件示例。左右出怪一变就要重算轮转次数，别照抄秒数或沿用前段耐久。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 4,
+      "Observation": "投入页左下显示 N15，场上有额外效果。"
+     },
+     {
+      "At": 108,
+      "Observation": "开局计数 6/39，正在左侧接敌区选召唤位。"
+     },
+     {
+      "At": 350,
+      "Observation": "镜头在左上，计数仍是 21/39。"
+     },
+     {
+      "At": 355,
+      "Observation": "转场后分母变为 52，耐久也变化。"
+     },
+     {
+      "At": 374,
+      "Observation": "左上留有接敌单位，红色敌人在右上聚集。"
+     },
+     {
+      "At": 566,
+      "Observation": "46/52，右侧贴着敌群补召唤物。"
+     },
+     {
+      "At": 627,
+      "Observation": "52/52，出现任务完成。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 2,
+  "Map": "ro5_b_4_b",
+  "Name": "天数将易",
+  "Url": "https://arkrog.com/relic-free/ro5_b_4_b",
+  "Emergency": false,
+  "Bv": "BV18ZybBGEte",
+  "Level": 15,
+  "Credit": "黑蓑影卫攻略组",
+  "Date": "2025-10-29",
+  "Crew": [
+   {
+    "Name": "维什戴尔",
+    "Number": 2,
+    "Skill": "饱和复仇",
+    "Rank": 1,
+    "Module": "BOM-X"
+   },
+   {
+    "Name": "艾拉",
+    "Number": 3,
+    "Skill": "“博萨克风暴”",
+    "Rank": 2,
+    "Module": "TRP-D"
+   },
+   {
+    "Name": "电弧",
+    "Number": 1,
+    "Skill": "律动线",
+    "Rank": 0,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   },
+   {
+    "Name": "阿斯卡纶",
+    "Number": 2,
+    "Skill": "恩赐",
+    "Rank": 1,
+    "Module": "AMB-X"
+   }
+  ],
+  "Warn": "示例按新涛、矛头开局，易走右路，二阶段含似兽。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "左侧集中部署。第一阶段先给艾拉和地雷留位，等右路敌群成列，再沿行进线分次补雷。作者把阿斯卡纶留给后半段。",
+    "Conditions": "这局为右路易、后段似兽。参考艾拉的潜能与模组，换中路或不同波次需重算第一阶段的控制和费用。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 4,
+      "Observation": "关名天数将易，左下可见难度 15。"
+     },
+     {
+      "At": 128,
+      "Observation": "8/59，选中雷鸣地雷并查看中间可放格。"
+     },
+     {
+      "At": 296,
+      "Observation": "28/59，选中艾拉，技能面板有停止键。"
+     },
+     {
+      "At": 318,
+      "Observation": "右下入口已有一长列敌人，中间展示电弧召唤物戴乌的选位。"
+     },
+     {
+      "At": 365,
+      "Observation": "33/59，右侧敌群进入多列，正在选地雷位置。"
+     },
+     {
+      "At": 495,
+      "Observation": "47/59，仍在给右侧的残余敌人布雷。"
+     },
+     {
+      "At": 630,
+      "Observation": "结尾为 59/59，左侧撤去多名干员。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 3,
+  "Map": "ro5_b_5",
+  "Name": "昔字如烟",
+  "Url": "https://arkrog.com/relic-free/ro5_b_5",
+  "Emergency": false,
+  "Bv": "BV16DQUBPEsV",
+  "Level": 18,
+  "Credit": "Klein_yi",
+  "Date": "2026-03-25",
+  "Crew": [
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   },
+   {
+    "Name": "阿斯卡纶",
+    "Number": 2,
+    "Skill": "恩赐",
+    "Rank": 1,
+    "Module": "AMB-X"
+   },
+   {
+    "Name": "赤刃明霄陈",
+    "Number": 3,
+    "Skill": "赤霄·天喟",
+    "Rank": 2,
+    "Module": "AFT-X"
+   },
+   {
+    "Name": "琳琅诗怀雅",
+    "Number": 3,
+    "Skill": "千金一掷",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "凛御银灰",
+    "Number": 3,
+    "Skill": "变革已至",
+    "Rank": 2,
+    "Module": ""
+   },
+   {
+    "Name": "望",
+    "Number": 3,
+    "Skill": "天下劫",
+    "Rank": 2,
+    "Module": "TRP-X"
+   }
+  ],
+  "Warn": "琳琅诗怀雅按 60 费条件演示。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "把左右两边分成两组。右侧由赤刃明霄陈、凛御银灰轮换，左侧在敌人靠近出口前补琳琅诗怀雅。中后段给望的棋子和临时补位预留位置，别先把部署位铺满。",
+    "Conditions": "目录按琳琅诗怀雅可用 60 费折算，画面多次暂停调向。作者自述有一次未开锁血和棋子失误，别复刻这两处消耗。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 1,
+      "Observation": "编队页为六人，队伍上限八。"
+     },
+     {
+      "At": 36,
+      "Observation": "选中赤刃明霄陈，查看三技能。"
+     },
+     {
+      "At": 127,
+      "Observation": "15/70，右侧交战时选中琳琅诗怀雅。"
+     },
+     {
+      "At": 203,
+      "Observation": "19/70，查看望的可用高台。"
+     },
+     {
+      "At": 312,
+      "Observation": "44/70，在左下接敌路上调整琳琅诗怀雅朝向。"
+     },
+     {
+      "At": 323,
+      "Observation": "左边三名干员接敌，剩余部署位为零。"
+     },
+     {
+      "At": 347,
+      "Observation": "54/70，右侧仍有敌人，选取凛御银灰部署位。"
+     },
+     {
+      "At": 406,
+      "Observation": "67/70，再次查看棋子可放位置。"
+     },
+     {
+      "At": 441,
+      "Observation": "70/70，任务完成。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 4,
+  "Map": "ro5_b_5",
+  "Name": "昔字如烟",
+  "Url": "https://arkrog.com/relic-free/ro5_b_5",
+  "Emergency": false,
+  "Bv": "BV1L6bqzQE5g",
+  "Level": 15,
+  "Credit": "星海攻略组",
+  "Date": "2025-08-13",
+  "Crew": [
+   {
+    "Name": "安洁莉娜",
+    "Number": 3,
+    "Skill": "秘杖·反重力模式",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "麒麟R夜刀",
+    "Number": 2,
+    "Skill": "乱舞",
+    "Rank": 1,
+    "Module": "EXE-X"
+   },
+   {
+    "Name": "新约能天使",
+    "Number": 2,
+    "Skill": "开火成瘾症",
+    "Rank": 1,
+    "Module": "GEE-X"
+   },
+   {
+    "Name": "电弧",
+    "Number": 2,
+    "Skill": "环形鳞地",
+    "Rank": 1,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "艾拉",
+    "Number": 3,
+    "Skill": "“博萨克风暴”",
+    "Rank": 2,
+    "Module": "TRP-D"
+   }
+  ],
+  "Warn": "原稿利用电弧一模再部署异常，旧版操作不保证可复现。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "先处理分散来敌，后段单独留主目标。两侧预留可放召唤物的位置，手中的地雷和麒麟R夜刀分批补控制和伤害。",
+    "Conditions": "作者明确提到电弧再部署和首领减伤的当时异常。54/55 的长尾尤其依赖该条件，只看站位和分工，不能照搬五人配置。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 2,
+      "Observation": "左下角为 N15，打开结局条件。"
+     },
+     {
+      "At": 260,
+      "Observation": "15/55，在中央调整赛柯方向。"
+     },
+     {
+      "At": 450,
+      "Observation": "31/55，选中安洁莉娜，在左侧调部署朝向。"
+     },
+     {
+      "At": 656,
+      "Observation": "45/55，右区交接时查看地雷位置。"
+     },
+     {
+      "At": 743,
+      "Observation": "54/55，选择电弧二技能，计数已有一段时间不变。"
+     },
+     {
+      "At": 961,
+      "Observation": "仍为 54/55，选择麒麟R夜刀。"
+     },
+     {
+      "At": 977,
+      "Observation": "红色目标靠近中间，选中赛柯。"
+     },
+     {
+      "At": 988,
+      "Observation": "55/55，剩余耐久 20。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 5,
+  "Map": "ro5_b_5_b",
+  "Name": "往昔难忆",
+  "Url": "https://arkrog.com/relic-free/ro5_b_5_b",
+  "Emergency": false,
+  "Bv": "BV1WKUnBSEuT",
+  "Level": 15,
+  "Credit": "黑蓑影卫攻略组",
+  "Date": "2025-11-21",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 1,
+    "Skill": "律动线",
+    "Rank": 0,
+    "Module": "SO-B"
+   },
+   {
+    "Name": "阿斯卡纶",
+    "Number": 2,
+    "Skill": "恩赐",
+    "Rank": 1,
+    "Module": "AMB-Y"
+   },
+   {
+    "Name": "蕾缪安",
+    "Number": 3,
+    "Skill": "礼炮·强制追思",
+    "Rank": 2,
+    "Module": "DEA-Y"
+   },
+   {
+    "Name": "新约能天使",
+    "Number": 2,
+    "Skill": "开火成瘾症",
+    "Rank": 1,
+    "Module": "GEE-X"
+   },
+   {
+    "Name": "艾拉",
+    "Number": 3,
+    "Skill": "“博萨克风暴”",
+    "Rank": 2,
+    "Module": "TRP-D"
+   }
+  ],
+  "Warn": "备注称用电弧一模再部署异常，模组栏另有标记。按历史展示处理。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "先给右侧高台留输出位。首领压住格子时看龙爪抬起与地块恢复，再用戴乌接下一波。主目标退场后仍有超过半数敌人，右侧要保留接敌和清杂能力。",
+    "Conditions": "开头剪入失败画面。龙爪的拍数来自原稿字幕，实战看格子恢复。目录和备注的电弧模组条件不同，别按这里的冷却做固定排程。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 27,
+      "Observation": "片头出现作战失败字样。"
+     },
+     {
+      "At": 58,
+      "Observation": "实战段 1/75，右侧艾拉技能正在运行。"
+     },
+     {
+      "At": 120,
+      "Observation": "8/75，选中戴乌查看左右可部署格。"
+     },
+     {
+      "At": 291,
+      "Observation": "23/75，作者字幕提示龙爪抬起后地块恢复的时机。"
+     },
+     {
+      "At": 688,
+      "Observation": "24/75，上方首领条消失，场地已清空一轮。"
+     },
+     {
+      "At": 1068,
+      "Observation": "69/75，右路有一群敌人，费用只剩 4，正在选戴乌。"
+     },
+     {
+      "At": 1078,
+      "Observation": "计数到 75/75，耐久 15。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 6,
+  "Map": "ro5_b_6",
+  "Name": "谋岁者",
+  "Url": "https://arkrog.com/relic-free/ro5_b_6",
+  "Emergency": false,
+  "Bv": "BV1S2rfBnE4K",
+  "Level": 15,
+  "Credit": "Mujica攻略组",
+  "Date": "2026-01-14",
+  "Crew": [
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   },
+   {
+    "Name": "水月",
+    "Number": 2,
+    "Skill": "囚徒困境",
+    "Rank": 1,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "安洁莉娜",
+    "Number": 3,
+    "Skill": "秘杖·反重力模式",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "遥",
+    "Number": 2,
+    "Skill": "幽隙栖萤",
+    "Rank": 1,
+    "Module": "BLS-Y"
+   },
+   {
+    "Name": "阿斯卡纶",
+    "Number": 2,
+    "Skill": "恩赐",
+    "Rank": 1,
+    "Module": "AMB-X"
+   },
+   {
+    "Name": "伊内丝",
+    "Number": 3,
+    "Skill": "独影归途",
+    "Rank": 2,
+    "Module": "AGE-Y"
+   },
+   {
+    "Name": "圣聆初雪",
+    "Number": 3,
+    "Skill": "群山俯首",
+    "Rank": 2,
+    "Module": "PLX-Y"
+   }
+  ],
+  "Warn": "含初始技力加成，作者按二级藏品折算。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "右侧纵向布阵，右上拦截第一批，右下保留正面阻挡和支援。清完小怪后把火力移到右下，用控制和回复轮流撑到下一轮，不要在清杂时把保命技能全开完。",
+    "Conditions": "先核七人是否都具备伺烛客资格。目录记有初始技力加成，首轮技能不能直接照搬秒数。后段长时间停在最后一名敌人，需要连续续航。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 7,
+      "Observation": "N15，选中谋岁者。"
+     },
+     {
+      "At": 18,
+      "Observation": "七人编队，能看见斩业星熊、圣聆初雪与水月。"
+     },
+     {
+      "At": 93,
+      "Observation": "13/57，在右侧下方接敌时查看干扰地雷。"
+     },
+     {
+      "At": 166,
+      "Observation": "28/57，右上接敌，下方仍留阻挡和支援。"
+     },
+     {
+      "At": 250,
+      "Observation": "40/57，选中水月，技能处于就绪状态。"
+     },
+     {
+      "At": 415,
+      "Observation": "56/57，主战场转到右下，右上已腾空。"
+     },
+     {
+      "At": 607,
+      "Observation": "计数仍为 56/57，多个单位仍在右下坚守。"
+     },
+     {
+      "At": 645,
+      "Observation": "57/57，任务完成。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 7,
+  "Map": "ro5_b_7",
+  "Name": "末狩",
+  "Url": "https://arkrog.com/relic-free/ro5_b_7",
+  "Emergency": false,
+  "Bv": "BV18nBxBEExq",
+  "Level": 15,
+  "Credit": "Mujica攻略组",
+  "Date": "2025-12-22",
+  "Crew": [
+   {
+    "Name": "丰川祥子",
+    "Number": 3,
+    "Skill": "残月的余响",
+    "Rank": 2,
+    "Module": "LOR-Y"
+   },
+   {
+    "Name": "Mon3tr",
+    "Number": 3,
+    "Skill": "策略：熔毁",
+    "Rank": 2,
+    "Module": "XAH-X"
+   },
+   {
+    "Name": "空弦",
+    "Number": 3,
+    "Skill": "箭矢·暴风",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "银灰",
+    "Number": 1,
+    "Skill": "强力击·γ型",
+    "Rank": 0,
+    "Module": "LOR-X"
+   },
+   {
+    "Name": "凛御银灰",
+    "Number": 2,
+    "Skill": "御敌的锋锐",
+    "Rank": 1,
+    "Module": ""
+   },
+   {
+    "Name": "圣聆初雪",
+    "Number": 2,
+    "Skill": "霜涛覆岭",
+    "Rank": 1,
+    "Module": "PLX-Y"
+   },
+   {
+    "Name": "酒神",
+    "Number": 1,
+    "Skill": "暗夜回声",
+    "Rank": 0,
+    "Module": "RIT-X"
+   },
+   {
+    "Name": "灵知",
+    "Number": 2,
+    "Skill": "零度爆发",
+    "Rank": 1,
+    "Module": "ISW-A"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "前段从左侧接第一轮，再转到上方两侧。末狩要先核对入卷名单和回转，主要接敌点随场地变化迁移。后段只看如何收缩到左上。",
+    "Conditions": "约 04:42 画面切换，击杀同为 43/45，耐久由 1 变为 19，后段出现初始八人表外的砾。不能把前后当一局八人通关或沿用费用冷却。",
+    "Matched": false,
+    "Points": [
+     {
+      "At": 16,
+      "Observation": "末狩入口，左下角显示 N15。"
+     },
+     {
+      "At": 19,
+      "Observation": "出发编队为八人，上限十人。"
+     },
+     {
+      "At": 57,
+      "Observation": "大部分部署位集中在左侧，留两处空位。"
+     },
+     {
+      "At": 187,
+      "Observation": "30/45，右侧多路出现敌人。"
+     },
+     {
+      "At": 279,
+      "Observation": "43/45，耐久 1，费用 86。"
+     },
+     {
+      "At": 282,
+      "Observation": "画面出现明显的横向转场。"
+     },
+     {
+      "At": 284,
+      "Observation": "仍为 43/45，耐久 19，打开砾的面板。"
+     },
+     {
+      "At": 612,
+      "Observation": "44/45，左上已有多名干员，右边空出。"
+     }
+    ]
+   }
+  ],
+  "Difference": "后段有阵表外的砾，不能合算一局。",
+  "Partial": true
+ },
+ {
+  "Id": 8,
+  "Map": "ro5_b_8",
+  "Name": "录忆",
+  "Url": "https://arkrog.com/relic-free/ro5_b_8",
+  "Emergency": false,
+  "Bv": "BV1Pqf2BDEtQ",
+  "Level": 15,
+  "Credit": "云天口赛高",
+  "Date": "2026-02-24",
+  "Crew": [
+   {
+    "Name": "艾拉",
+    "Number": 3,
+    "Skill": "“博萨克风暴”",
+    "Rank": 2,
+    "Module": "TRP-D"
+   },
+   {
+    "Name": "新约能天使",
+    "Number": 3,
+    "Skill": "使命必达！",
+    "Rank": 2,
+    "Module": "GEE-X"
+   },
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   },
+   {
+    "Name": "伊内丝",
+    "Number": 3,
+    "Skill": "独影归途",
+    "Rank": 2,
+    "Module": "AGE-Y"
+   },
+   {
+    "Name": "酒神",
+    "Number": 3,
+    "Skill": "空剧场",
+    "Rank": 2,
+    "Module": "RIT-X"
+   }
+  ],
+  "TitleLevel": 18,
+  "Warn": "三层。原稿利用朔壳选中牢笼时未放剑的异常，另有敌攻减免 5%。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "开场中左接敌，把火力覆盖到来兵密集的上下横排。30/64 的间歇阶段保留伊内丝与地雷的周转，后段转向下路。",
+    "Conditions": "目录 N15，原稿 00:03 左下徽记清晰为 N18，与标题相符。三层样例借助作者说明的牢笼异常，另有敌方攻击削减。不匹配同难推荐。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 0,
+      "Observation": "选中录忆，左下难度徽记为 18。"
+     },
+     {
+      "At": 3,
+      "Observation": "展开战术道具，难度 18 可再次核对。"
+     },
+     {
+      "At": 7,
+      "Observation": "五人编队，与目录五名人选一致。"
+     },
+     {
+      "At": 53,
+      "Observation": "两条横排挤满敌人，主要阻挡在中央偏左。"
+     },
+     {
+      "At": 172,
+      "Observation": "18/64，选中艾拉，技能面板有停止键。"
+     },
+     {
+      "At": 352,
+      "Observation": "30/64，敌人在中间接触，右上有新约能天使。"
+     },
+     {
+      "At": 394,
+      "Observation": "仍为 30/64，右上已空，伊内丝在手。"
+     },
+     {
+      "At": 649,
+      "Observation": "60/64，接敌点落在下路。"
+     },
+     {
+      "At": 656,
+      "Observation": "64/64，耐久 17，任务完成。"
+     }
+    ]
+   }
+  ],
+  "FrameLevel": 18,
+  "FrameAt": 3
+ },
+ {
+  "Id": 9,
+  "Map": "ro5_b_9_a",
+  "Name": "止变",
+  "Url": "https://arkrog.com/relic-free/ro5_b_9_a",
+  "Emergency": false,
+  "Bv": "BV1EBP8zCETE",
+  "Level": 0,
+  "Credit": "神入攻略组",
+  "Date": "2026-03-06",
+  "Crew": [
+   {
+    "Name": "银灰",
+    "Number": 3,
+    "Skill": "真银斩",
+    "Rank": 2,
+    "Module": "LOR-X"
+   },
+   {
+    "Name": "灵知",
+    "Number": 2,
+    "Skill": "零度爆发",
+    "Rank": 1,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "麒麟R夜刀",
+    "Number": 3,
+    "Skill": "空中回旋乱舞",
+    "Rank": 2,
+    "Module": "EXE-X"
+   },
+   {
+    "Name": "凛御银灰",
+    "Number": 3,
+    "Skill": "变革已至",
+    "Rank": 2,
+    "Module": ""
+   },
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   },
+   {
+    "Name": "遥",
+    "Number": 2,
+    "Skill": "幽隙栖萤",
+    "Rank": 1,
+    "Module": "BLS-Y"
+   },
+   {
+    "Name": "望",
+    "Number": 3,
+    "Skill": "天下劫",
+    "Rank": 2,
+    "Module": "TRP-X"
+   }
+  ],
+  "Warn": "仅化镇抚分支，N0。两个剪辑版本来自同一原稿。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "前半程围左侧出口布防，清杂时留棋子和快速再部署。计数到 209/209 仍要处理右上目标，先等主力转好，分轮把输出从左边移过去。",
+    "Conditions": "作者标注 N0 化镇抚，七人阵容。关卡分支不同要重新看敌人和出口。末段连续撤换，照搬到高难前先核费用和再部署。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 4,
+      "Observation": "入口牌显示止变。"
+     },
+     {
+      "At": 118,
+      "Observation": "45/209，左边两路同时接敌，右上另有干员。"
+     },
+     {
+      "At": 426,
+      "Observation": "184/209，正在看望的棋子可用格。"
+     },
+     {
+      "At": 627,
+      "Observation": "208/209，左路仍有阻挡，剩余部署位四。"
+     },
+     {
+      "At": 651,
+      "Observation": "已到 209/209，仍在调整麒麟R夜刀方向。"
+     },
+     {
+      "At": 679,
+      "Observation": "攻击集中到右上的大型目标，左侧已腾空。"
+     },
+     {
+      "At": 725,
+      "Observation": "场上部署位回到七个，手里多人还在冷却。"
+     },
+     {
+      "At": 754,
+      "Observation": "再次从右上近身接敌。"
+     }
+    ]
+   },
+   {
+    "Part": 2,
+    "Action": "倍速版便于看换边顺序。杂兵还在时守左侧，到 209/209 后再从上边过渡到右侧。场上短时无人，下一轮仍靠再部署接上。",
+    "Conditions": "与 P1 同源，按击杀数和部署位对照，播放秒数不能换成开技倒计时。关卡分支为 N0 化镇抚。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 9,
+      "Observation": "止变开场，0/209。"
+     },
+     {
+      "At": 95,
+      "Observation": "右侧纵向出现连续攻击，左侧仍有人守点。"
+     },
+     {
+      "At": 239,
+      "Observation": "191/209，输出交汇在左侧。"
+     },
+     {
+      "At": 383,
+      "Observation": "209/209，部署仍以左侧为主。"
+     },
+     {
+      "At": 410,
+      "Observation": "右侧开始对大型目标接敌。"
+     },
+     {
+      "At": 454,
+      "Observation": "剩余部署位变为七，多个头像还在冷却。"
+     },
+     {
+      "At": 537,
+      "Observation": "右边重新布阵，目标仍在。"
+     },
+     {
+      "At": 548,
+      "Observation": "进入结算，时间和 P1 对应。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 10,
+  "Map": "ro5_b_10",
+  "Name": "定乾坤",
+  "Url": "https://arkrog.com/relic-free/ro5_b_10",
+  "Emergency": false,
+  "Bv": "BV1Ahc3zREgL",
+  "Level": 0,
+  "Credit": "Mujica攻略组",
+  "Date": "2026-02-12",
+  "Crew": [
+   {
+    "Name": "新约能天使",
+    "Number": 3,
+    "Skill": "使命必达！",
+    "Rank": 2,
+    "Module": "GEE-X"
+   },
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   },
+   {
+    "Name": "圣聆初雪",
+    "Number": 2,
+    "Skill": "霜涛覆岭",
+    "Rank": 1,
+    "Module": "PLX-Y"
+   },
+   {
+    "Name": "凛御银灰",
+    "Number": 3,
+    "Skill": "变革已至",
+    "Rank": 2,
+    "Module": ""
+   }
+  ],
+  "Warn": "仅 N0 记录，不能据此估算高难数值。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "前半把接敌点放在左上与中线。右边的大型目标出现后，先清完左侧最后一波，再把近战和支援移到右半。两次贴身接敌之间收回主力等再部署。",
+    "Conditions": "仅为 N0 的四人范例。122/122 之后仍需输出，别把它当作战结束，也别把两次换人的费用和生存时间套到高难。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 13,
+      "Observation": "四人编队，可见两位输出、斩业星熊和圣聆初雪。"
+     },
+     {
+      "At": 22,
+      "Observation": "开场字幕显示定乾坤。"
+     },
+     {
+      "At": 224,
+      "Observation": "47/122，前排守上路，中线有支援位。"
+     },
+     {
+      "At": 403,
+      "Observation": "77/122，视野右边出现大型目标和首领条。"
+     },
+     {
+      "At": 483,
+      "Observation": "119/122，左侧仍在交战。"
+     },
+     {
+      "At": 535,
+      "Observation": "122/122，干员转向右边接敌。"
+     },
+     {
+      "At": 653,
+      "Observation": "短暂清场，剩余部署位七。"
+     },
+     {
+      "At": 665,
+      "Observation": "在右侧再次贴近目标攻击。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 11,
+  "Map": "ro5_e_6_2",
+  "Name": "人镇",
+  "Url": "https://arkrog.com/relic-free/ro5_n_6_2",
+  "Emergency": true,
+  "Bv": "BV17EH7zSE2i",
+  "Level": 15,
+  "Credit": "黑蓑影卫攻略组",
+  "Date": "2025-09-30",
+  "Crew": [
+   {
+    "Name": "酒神",
+    "Number": 3,
+    "Skill": "空剧场",
+    "Rank": 2,
+    "Module": "RIT-X"
+   },
+   {
+    "Name": "安洁莉娜",
+    "Number": 3,
+    "Skill": "秘杖·反重力模式",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "温蒂",
+    "Number": 1,
+    "Skill": "炮管敲击",
+    "Rank": 0,
+    "Module": "PUS-Y"
+   },
+   {
+    "Name": "阿斯卡纶",
+    "Number": 2,
+    "Skill": "恩赐",
+    "Rank": 1,
+    "Module": "AMB-X"
+   }
+  ],
+  "Warn": "召唤物攻击 +100，开局多 5 费，另漏过 1 个雕伥。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "左中留减速和近身输出，右侧留温蒂和工程蓄水炮的落点。敌人靠近中线时先看推向，尽量让它们多停在酒神与安洁莉娜的覆盖区。",
+    "Conditions": "这是紧急版，作者提到水炮有额外攻击。开局费用有加成，目录另记漏过雕伥。没有多出的费用时，先解决第一波承伤。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 9,
+      "Observation": "关卡标题为人镇。"
+     },
+     {
+      "At": 39,
+      "Observation": "1/40，选中工程蓄水炮，剩余费用 11。"
+     },
+     {
+      "At": 143,
+      "Observation": "11/40，右下拖动水炮调整方向。"
+     },
+     {
+      "At": 173,
+      "Observation": "13/40，敌人在左中交会，上方另有一排来敌。"
+     },
+     {
+      "At": 208,
+      "Observation": "选中阿斯卡纶，技能已就绪。"
+     },
+     {
+      "At": 307,
+      "Observation": "29/40，再次查看右下的推人位。"
+     },
+     {
+      "At": 375,
+      "Observation": "成功通过，结算页目标生命显示 4/14。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 12,
+  "Map": "ro5_e_7_1",
+  "Name": "越山海",
+  "Url": "https://arkrog.com/relic-free/ro5_n_7_1",
+  "Emergency": true,
+  "Bv": "BV1k3zkBpEBt",
+  "Level": 15,
+  "Credit": "桃金娘攻略组",
+  "Date": "2026-01-23",
+  "Crew": [
+   {
+    "Name": "伊内丝",
+    "Number": 2,
+    "Skill": "暗夜无明",
+    "Rank": 1,
+    "Module": "AGE-Y"
+   },
+   {
+    "Name": "傀影",
+    "Number": 3,
+    "Skill": "夜幕突袭",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "安洁莉娜",
+    "Number": 3,
+    "Skill": "秘杖·反重力模式",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "莱伊",
+    "Number": 3,
+    "Skill": "“得见光芒”",
+    "Rank": 2,
+    "Module": "HUN-Y"
+   },
+   {
+    "Name": "温蒂",
+    "Number": 3,
+    "Skill": "液氮大炮",
+    "Rank": 2,
+    "Module": "PUS-Y"
+   }
+  ],
+  "Warn": "多段拼接，含多项生存加成，不能按同一局的血量复制。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "把上路车队看成几轮接敌。右边留温蒂和水炮，中段先用伊内丝接，等车辆重叠再控。下一个控制点不稳时另备眩晕，别把耐久消耗当作正常轮转。",
+    "Conditions": "原作明确拼接。编队有十二人和目录外单位，字幕又写过用血量代替傀影眩晕的尝试。仅保留局部站位，不据此确认单局五人通过。",
+    "Matched": false,
+    "Points": [
+     {
+      "At": 18,
+      "Observation": "显示 12/12 编队，包括 U-Official 等表外成员。"
+     },
+     {
+      "At": 48,
+      "Observation": "上路调伊内丝朝向，耐久显示 177。"
+     },
+     {
+      "At": 125,
+      "Observation": "9/87，选中工程蓄水炮。"
+     },
+     {
+      "At": 232,
+      "Observation": "字幕提到傀影的第二次眩晕要求和以血量代替。"
+     },
+     {
+      "At": 345,
+      "Observation": "35/87，车队沿上路挤到接敌点，正在选沙地兽。"
+     },
+     {
+      "At": 485,
+      "Observation": "38/87，画面耐久仍为 177。"
+     },
+     {
+      "At": 523,
+      "Observation": "42/87，耐久变为 34，正在看莱伊技能。"
+     },
+     {
+      "At": 721,
+      "Observation": "87/87，右侧仍有远程与推人位。"
+     }
+    ]
+   }
+  ],
+  "Difference": "拼接稿，实际编队多于阵表所列五人。",
+  "Partial": true
+ },
+ {
+  "Id": 13,
+  "Map": "ro5_n_5_1",
+  "Name": "青山不语",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_1",
+  "Emergency": false,
+  "Bv": "BV1cGWuzzEtc",
+  "Level": 15,
+  "Credit": "倾风攻略组",
+  "Date": "2025-09-18",
+  "Crew": [
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   },
+   {
+    "Name": "琳琅诗怀雅",
+    "Number": 1,
+    "Skill": "仗义疏财",
+    "Rank": 0,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "水月",
+    "Number": 2,
+    "Skill": "囚徒困境",
+    "Rank": 1,
+    "Module": "ISW-A"
+   }
+  ],
+  "Warn": "琳琅诗怀雅按 60 费，含相当于 1 费潜能的差异。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "普通版分三次换点。先守中央，把第一波清掉再撤，重心转到左出口。86/90 以后留意右侧最后两只，给阻挡和补伤害的人留好再部署。",
+    "Conditions": "目录的琳琅诗怀雅按 60 费折算，开局有一费差异。第一次补位后仅余一费，券面费用不同要优先保中央，紧急版另看。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 7,
+      "Observation": "地图选择普通作战青山不语，难度 15。"
+     },
+     {
+      "At": 36,
+      "Observation": "2/90，斩业星熊在中间，费用 3。"
+     },
+     {
+      "At": 53,
+      "Observation": "6/90，中路追加一人，余 1 费。"
+     },
+     {
+      "At": 96,
+      "Observation": "32/90，中间让空，左路接敌。"
+     },
+     {
+      "At": 151,
+      "Observation": "46/90，左下出口前出现范围攻击效果。"
+     },
+     {
+      "At": 235,
+      "Observation": "86/90，主力仍在左侧。"
+     },
+     {
+      "At": 313,
+      "Observation": "88/90，接敌点已转至右侧出口前。"
+     },
+     {
+      "At": 316,
+      "Observation": "90/90，任务完成。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 14,
+  "Map": "ro5_e_5_1",
+  "Name": "青山不语",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_1",
+  "Emergency": true,
+  "Bv": "BV1oEWEzxEJC",
+  "Level": 15,
+  "Credit": "倾风攻略组",
+  "Date": "2025-10-17",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 1,
+    "Skill": "律动线",
+    "Rank": 0,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   },
+   {
+    "Name": "新约能天使",
+    "Number": 3,
+    "Skill": "使命必达！",
+    "Rank": 2,
+    "Module": "GEE-X"
+   },
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   }
+  ],
+  "Warn": "含相当于 2 费潜能的差异。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "紧急版把斩业星熊放在左上，输出和召唤物分担中央两侧。在 88/90 的长间隔留好星熊循环与左侧火力，不能按普通版的最后两只直接换去右侧。",
+    "Conditions": "标题为四人，编队页另带德克萨斯。镜头选中她不能证明部署。目录另计两费差异，作者字幕说子武让星熊提前开技，首轮要按本局重新看。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 5,
+      "Observation": "红色紧急作战青山不语，难度 15。"
+     },
+     {
+      "At": 7,
+      "Observation": "编队 5/10，另有德克萨斯。"
+     },
+     {
+      "At": 28,
+      "Observation": "星熊在左上，字幕标注子武效果导致提前开技。"
+     },
+     {
+      "At": 247,
+      "Observation": "查看酒神的召唤位置，中右有可用落点。"
+     },
+     {
+      "At": 453,
+      "Observation": "84/90，左侧星熊技能面板有停止键。"
+     },
+     {
+      "At": 517,
+      "Observation": "打开德克萨斯面板，头像仍在手中。"
+     },
+     {
+      "At": 574,
+      "Observation": "88/90，作战重心在左侧。"
+     },
+     {
+      "At": 698,
+      "Observation": "仍是 88/90，左侧继续输出。"
+     },
+     {
+      "At": 701,
+      "Observation": "90/90，任务完成。"
+     }
+    ]
+   }
+  ],
+  "Difference": "编队另有德克萨斯，单看选中画面不能确认部署。",
+  "Partial": false
+ },
+ {
+  "Id": 15,
+  "Map": "ro5_n_5_2",
+  "Name": "离域检查",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_2",
+  "Emergency": false,
+  "Bv": "BV1cqbRzmENF",
+  "Level": 15,
+  "Credit": "小呱不会再",
+  "Date": "2025-07-25",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 1,
+    "Skill": "律动线",
+    "Rank": 0,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "两个核心放在上方出口的左侧高台，用戴乌守出口前一格。下路密集敌群移动时，先让召唤物分批接敌，等中线靠拢再续控制，把位置留给最后的重敌。",
+    "Conditions": "标题双人，实际编队有九人，不能据此断言整场只用两人。作者提醒岁时、随机出怪及葫芦占格都会影响这套站位。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 2,
+      "Observation": "N15，关名离域检查，展示所持道具。"
+     },
+     {
+      "At": 6,
+      "Observation": "编队为 9/9，电弧、酒神在左列靠上。"
+     },
+     {
+      "At": 30,
+      "Observation": "开局在上方取戴乌朝向。"
+     },
+     {
+      "At": 44,
+      "Observation": "出口前已有阻挡，下面一排重敌还在场。"
+     },
+     {
+      "At": 141,
+      "Observation": "两名核心在出口左侧，上方两路汇入中间。"
+     },
+     {
+      "At": 245,
+      "Observation": "29/54，下方仍有一队敌人，出口前继续接敌。"
+     },
+     {
+      "At": 377,
+      "Observation": "53/54，耐久 26，最后仍靠上路处理。"
+     }
+    ]
+   }
+  ],
+  "Difference": "目录列双核心，原稿编队共九人。",
+  "Partial": false
+ },
+ {
+  "Id": 16,
+  "Map": "ro5_n_5_3",
+  "Name": "薄礼一份",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_3",
+  "Emergency": false,
+  "Bv": "BV172ZLBJE4c",
+  "Level": 18,
+  "Credit": "星海攻略组",
+  "Date": "2026-02-14",
+  "Crew": [
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   },
+   {
+    "Name": "望",
+    "Number": 3,
+    "Skill": "天下劫",
+    "Rank": 2,
+    "Module": "TRP-X"
+   },
+   {
+    "Name": "安洁莉娜",
+    "Number": 3,
+    "Skill": "秘杖·反重力模式",
+    "Rank": 2,
+    "Module": "ISW-A"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "三人集中在左侧，望守出口上方，酒神覆盖下面一排。右侧车队动起来时再往中路补棋子和召唤物，让移动目标多停一轮。",
+    "Conditions": "开局第一波放完人只余少量费用。先核对望三技能、安洁莉娜三技能与模组，棋子的库存和回转看本局。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 2,
+      "Observation": "编队页恰有望、安洁莉娜和酒神三人。"
+     },
+     {
+      "At": 45,
+      "Observation": "两个方向已有来敌，三人都在左半场，费用 3。"
+     },
+     {
+      "At": 104,
+      "Observation": "车队接近左上出口一侧，正在查看棋子可放格。"
+     },
+     {
+      "At": 158,
+      "Observation": "切换为本能的召唤选位。"
+     },
+     {
+      "At": 189,
+      "Observation": "上路车过中段，下路另有一车。"
+     },
+     {
+      "At": 257,
+      "Observation": "32/38，棋子效果出现在左中交叉处。"
+     },
+     {
+      "At": 282,
+      "Observation": "38/38，耐久 20，任务完成。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 17,
+  "Map": "ro5_n_5_4",
+  "Name": "往事喑哑",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_4",
+  "Emergency": false,
+  "Bv": "BV1B1PCzLEPj",
+  "Level": 18,
+  "Credit": "星海攻略组",
+  "Date": "2026-03-05",
+  "Crew": [
+   {
+    "Name": "望",
+    "Number": 3,
+    "Skill": "天下劫",
+    "Rank": 2,
+    "Module": "TRP-X"
+   },
+   {
+    "Name": "电弧",
+    "Number": 1,
+    "Skill": "律动线",
+    "Rank": 0,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "凛御银灰",
+    "Number": 3,
+    "Skill": "变革已至",
+    "Rank": 2,
+    "Module": ""
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "凛御银灰先在右下吸引炮车，再把承伤交给戴乌。最后一枚棋子等左门两个小兵出来再下，给后排穿刺手留伤害。炮车开始喷火后，银灰主攻，棋子补伤。",
+    "Conditions": "按原稿字幕，例子在 17 费下银灰，回到 6 费撤。召唤物落地晚会让望吃到攻击。实际看费用、炮车目标和棋子数，失去承伤位就先保望。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 12,
+      "Observation": "标题为往事喑哑，字幕说明 N18 出怪变化。"
+     },
+     {
+      "At": 26,
+      "Observation": "字幕提示凛御银灰在右下诱导炮车技能。"
+     },
+     {
+      "At": 45,
+      "Observation": "打开凛御银灰面板，字幕提示回费后撤退。"
+     },
+     {
+      "At": 59,
+      "Observation": "查看戴乌部署格，字幕要求用它接炮车普攻。"
+     },
+     {
+      "At": 126,
+      "Observation": "字幕给出最后一枚棋子的信号，红门两名小兵出现。"
+     },
+     {
+      "At": 131,
+      "Observation": "字幕解释要让后排穿刺手吃到棋子伤害。"
+     },
+     {
+      "At": 202,
+      "Observation": "字幕提示抓喷火期的输出时间，凛御银灰和棋子同时补伤。"
+     },
+     {
+      "At": 602,
+      "Observation": "70/89，右下继续用望，棋子还有储备。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 18,
+  "Map": "ro5_n_5_5",
+  "Name": "邙山镇地方志",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_5",
+  "Emergency": false,
+  "Bv": "BV1XKFZzeEC6",
+  "Level": 18,
+  "Credit": "星海攻略组",
+  "Date": "2026-02-07",
+  "Crew": [
+   {
+    "Name": "维什戴尔",
+    "Number": 2,
+    "Skill": "饱和复仇",
+    "Rank": 1,
+    "Module": "BOM-X"
+   },
+   {
+    "Name": "安洁莉娜",
+    "Number": 3,
+    "Skill": "秘杖·反重力模式",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "灵知",
+    "Number": 2,
+    "Skill": "零度爆发",
+    "Rank": 1,
+    "Module": "ISW-A"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "安洁莉娜先站出口右上侧，灵知放在中线左侧靠下，维什戴尔补右下。等上下敌群靠近中线再交范围控制和二技能输出，覆盖出口前的最后一段。",
+    "Conditions": "原作者强调低甲群与反复控制。这里核对站位、技能覆盖和敌群通过时机，标题里的血量与常规对空能力不能直接套到其他难度。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 5,
+      "Observation": "编队只带三人。"
+     },
+     {
+      "At": 28,
+      "Observation": "安洁莉娜在中间通道右侧向左攻击。"
+     },
+     {
+      "At": 35,
+      "Observation": "预览灵知二技能范围，位置在通道左下。"
+     },
+     {
+      "At": 39,
+      "Observation": "作者字幕点出低甲敌群与饱和复仇。"
+     },
+     {
+      "At": 55,
+      "Observation": "维什戴尔在右下，饱和复仇显示 24/25。"
+     },
+     {
+      "At": 61,
+      "Observation": "灵知二技能处于可用状态。"
+     },
+     {
+      "At": 70,
+      "Observation": "上下目标聚到中间，两条路线都有蓝色控制效果。"
+     },
+     {
+      "At": 227,
+      "Observation": "结算显示成功通过。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 19,
+  "Map": "ro5_n_5_6",
+  "Name": "不成烟火",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_6",
+  "Emergency": false,
+  "Bv": "BV1AH6CBbERz",
+  "Level": 18,
+  "Credit": "星海攻略组",
+  "Date": "2026-01-30",
+  "Crew": [
+   {
+    "Name": "水月",
+    "Number": 2,
+    "Skill": "囚徒困境",
+    "Rank": 1,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "电弧",
+    "Number": 1,
+    "Skill": "律动线",
+    "Rank": 0,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "安洁莉娜",
+    "Number": 3,
+    "Skill": "秘杖·反重力模式",
+    "Rank": 2,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "维什戴尔",
+    "Number": 2,
+    "Skill": "饱和复仇",
+    "Rank": 1,
+    "Module": "BOM-X"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "水月守在出口上方，右边集中远程输出。招财停住后给戴乌留一格，在它重新起步前先下戴乌吃币，保护安洁莉娜。水月二技能留给靠近出口的敌群。",
+    "Conditions": "原稿字幕给出原地约 10 秒、提前 1 秒下戴乌的参考。按本局动画与落点核对。标题是四核心，实际编队还带德克萨斯和麒麟R夜刀。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 3,
+      "Observation": "编队 6/8，左列是目录的四人。"
+     },
+     {
+      "At": 22,
+      "Observation": "0/46，上方出口旁已部署水月。"
+     },
+     {
+      "At": 87,
+      "Observation": "11/46，右侧输出成组，召唤物靠近下路。"
+     },
+     {
+      "At": 96,
+      "Observation": "画面选中水月，字幕说明招财起步前下戴乌的时机。"
+     },
+     {
+      "At": 104,
+      "Observation": "下路出现攻击效果，右侧两名远程继续输出。"
+     },
+     {
+      "At": 224,
+      "Observation": "35/46，再次查看水月二技能。"
+     },
+     {
+      "At": 272,
+      "Observation": "45/46，右侧干员和上路水月仍在原位。"
+     }
+    ]
+   }
+  ],
+  "Difference": "编队另有德克萨斯和麒麟R夜刀，需重算费用。",
+  "Partial": false
+ },
+ {
+  "Id": 20,
+  "Map": "ro5_e_5_7",
+  "Name": "砺锋",
+  "Url": "https://arkrog.com/relic-free/ro5_n_5_7",
+  "Emergency": true,
+  "Bv": "BV1J8b26gE4G",
+  "Level": 18,
+  "Credit": "弥星攻略组",
+  "Date": "2026-08-15",
+  "Crew": [
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   },
+   {
+    "Name": "阿斯卡纶",
+    "Number": 2,
+    "Skill": "恩赐",
+    "Rank": 1,
+    "Module": "AMB-X"
+   },
+   {
+    "Name": "安洁莉娜",
+    "Number": 2,
+    "Skill": "秘杖·微粒模式",
+    "Rank": 1,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "望",
+    "Number": 3,
+    "Skill": "天下劫",
+    "Rank": 2,
+    "Module": "TRP-X"
+   },
+   {
+    "Name": "温蒂",
+    "Number": 3,
+    "Skill": "液氮大炮",
+    "Rank": 2,
+    "Module": "PUS-Y"
+   },
+   {
+    "Name": "水月",
+    "Number": 2,
+    "Skill": "囚徒困境",
+    "Rank": 1,
+    "Module": "ISW-A"
+   }
+  ],
+  "Warn": "精剪、粗剪出自同一原稿。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "先把右侧出怪口和左上单独控制。到最后一只时，给望的棋子、减速和推开分别留时间，不要把控制都交在同一段。",
+    "Conditions": "精剪做了分屏和变速，不能把分屏里的几次操作当作同时触发。具体换位看同稿第二段。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 41,
+      "Observation": "左上已有大型敌人，右侧上下两点正在接敌。"
+     },
+     {
+      "At": 63,
+      "Observation": "右下入口敌人集中，此时可用费用为零。"
+     },
+     {
+      "At": 74,
+      "Observation": "画面切成四格，分别展示两边动作。"
+     },
+     {
+      "At": 167,
+      "Observation": "45/46，右边近身接敌，场上还留有三个位。"
+     },
+     {
+      "At": 199,
+      "Observation": "最后一只靠近上方通道，正在选择棋子。"
+     },
+     {
+      "At": 243,
+      "Observation": "计数 46/46，场地腾空。"
+     }
+    ]
+   },
+   {
+    "Part": 2,
+    "Action": "45/46 后先收回清杂的人。熊绕到右下时暂缓补人，等它从下方再出现、走回上半场，再从两边集中布置减速和推力。给后续棋子留出费用。",
+    "Conditions": "同源粗剪。换场时有一段地图全空，击杀数没变。留意进出口、再部署和这一轮几乎花光的费用，不能见空场就当作打完。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 16,
+      "Observation": "关名砺锋。"
+     },
+     {
+      "At": 112,
+      "Observation": "1/46，右侧敌群很密，左上同时有大敌。"
+     },
+     {
+      "At": 367,
+      "Observation": "45/46，右上还在接敌，已有三人冷却。"
+     },
+     {
+      "At": 473,
+      "Observation": "最后一只接近右下入口，余费 99。"
+     },
+     {
+      "At": 478,
+      "Observation": "场地短时为空，击杀数没有增加。"
+     },
+     {
+      "At": 491,
+      "Observation": "同一计数下，下方再次出现大型敌人。"
+     },
+     {
+      "At": 497,
+      "Observation": "敌人单独走到中间，余费仍为 99。"
+     },
+     {
+      "At": 501,
+      "Observation": "左右两侧开始补人，余费只剩 2。"
+     },
+     {
+      "At": 523,
+      "Observation": "目标停留在上方通道，手中已有棋子。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 21,
+  "Map": "ro5_n_4_1",
+  "Name": "山海必争",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_1",
+  "Emergency": false,
+  "Bv": "BV1aVgqzvEZ1",
+  "Level": 15,
+  "Credit": "稚生生生生",
+  "Date": "2025-07-20",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 2,
+    "Skill": "环形鳞地",
+    "Rank": 1,
+    "Module": "SO-A"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "电弧居中靠下，飞碟先压左竖排，再沿脚下横排和蓝门左上补位。末波右上和左下同时出兵，提前留人接右下拐角。",
+    "Conditions": "作者特别说明回收有随机性。手头飞碟不足就补副手，别把单人无漏当保底。",
+    "Matched": false,
+    "Points": [
+     {
+      "At": 9,
+      "Observation": "仅电弧一人入队"
+     },
+     {
+      "At": 38,
+      "Observation": "2/28，左边纵列三处发亮"
+     },
+     {
+      "At": 118,
+      "Observation": "17/28 点开电弧，三技能「手牵手」显示 39/40"
+     },
+     {
+      "At": 151,
+      "Observation": "20/28 右上和左下两波同时在场"
+     },
+     {
+      "At": 185,
+      "Observation": "22/28 右下近身，拖出飞碟选格"
+     },
+     {
+      "At": 218,
+      "Observation": "27/28 最后一只贴近蓝门左侧"
+     }
+    ]
+   }
+  ],
+  "Difference": "目录填电弧 S2。原稿 01:58 是 S3 手牵手（39/40），03:05 选用桑特拉。实操按三技能，需精二。",
+  "Partial": true
+ },
+ {
+  "Id": 22,
+  "Map": "ro5_n_4_2",
+  "Name": "贪饵",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_2",
+  "Emergency": false,
+  "Bv": "BV1o7RvBFE9C",
+  "Level": 18,
+  "Credit": "Nero小黑",
+  "Date": "2026-05-04",
+  "Crew": [
+   {
+    "Name": "望",
+    "Number": 3,
+    "Skill": "天下劫",
+    "Rank": 2,
+    "Module": "TRP-X"
+   },
+   {
+    "Name": "斩业星熊",
+    "Number": 3,
+    "Skill": "地狱变相",
+    "Rank": 2,
+    "Module": "AST-X"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "望站中下，用棋子轮换压住左侧来路。斩业星熊第一轮上前清右上，退场后看再部署，尾波改到左下接敌。",
+    "Conditions": "编队 7 人，按两名核心对照，不能确认全程只有两人落地。留足第二轮费用，星熊回转没好时不要照搬空档。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 6,
+      "Observation": "编队页有七人"
+     },
+     {
+      "At": 45,
+      "Observation": "望在中下，向左侧落子"
+     },
+     {
+      "At": 85,
+      "Observation": "出现第二个在场位置，右上交火"
+     },
+     {
+      "At": 109,
+      "Observation": "5/27 右上有斩业星熊，左侧拖棋子"
+     },
+     {
+      "At": 123,
+      "Observation": "13/27 星熊离场，栏底显示再部署 69.5"
+     },
+     {
+      "At": 193,
+      "Observation": "21/27 左下出敌，再部署还剩约五秒"
+     },
+     {
+      "At": 208,
+      "Observation": "点开左下斩业星熊，技能亮起"
+     },
+     {
+      "At": 240,
+      "Observation": "27/27 任务完成"
+     }
+    ]
+   }
+  ],
+  "Difference": "目录列双核心，原稿编队七人。双核心的技能条件只用于对照。",
+  "Partial": false
+ },
+ {
+  "Id": 23,
+  "Map": "ro5_e_4_3",
+  "Name": "识文",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_3",
+  "Emergency": true,
+  "Bv": "BV1Vfg8zDEmn",
+  "Level": 15,
+  "Credit": "稚生生生生",
+  "Date": "2025-07-20",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 2,
+    "Skill": "环形鳞地",
+    "Rank": 1,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   }
+  ],
+  "Warn": "未处理雕伥，单独预留处理手段。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "电弧守中线偏上，酒神放在下方。赛柯优先补中央漏口，酒神的召唤物可改放右路，等两边接敌再轮流用。",
+    "Conditions": "这里用紧急版的地形。攻略另注没有处理雕伥，遇到它要另留手段，不把这两人当万用解。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 9,
+      "Observation": "两人出战，电弧、酒神"
+     },
+     {
+      "At": 26,
+      "Observation": "0/50 第一人已在中央上侧"
+     },
+     {
+      "At": 45,
+      "Observation": "下侧第二人就位，敌人从左出"
+     },
+     {
+      "At": 135,
+      "Observation": "13/50 左下触发紫色效果，右路还有敌人"
+     },
+     {
+      "At": 217,
+      "Observation": "29/50 召唤物选中右路横排"
+     },
+     {
+      "At": 298,
+      "Observation": "38/50 查看右路「本能的召唤」"
+     },
+     {
+      "At": 320,
+      "Observation": "电弧技能可用，右线仍有来敌"
+     },
+     {
+      "At": 375,
+      "Observation": "50/50 任务完成"
+     },
+     {
+      "At": 390,
+      "Observation": "识文结算 12/12"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 24,
+  "Map": "ro5_e_4_4",
+  "Name": "赶场戏班",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_4",
+  "Emergency": true,
+  "Bv": "BV1TogJzGEwE",
+  "Level": 15,
+  "Credit": "稚生生生生",
+  "Date": "2025-07-21",
+  "Crew": [
+   {
+    "Name": "维什戴尔",
+    "Number": 3,
+    "Skill": "爆裂黎明",
+    "Rank": 2,
+    "Module": "BOM-X"
+   },
+   {
+    "Name": "电弧",
+    "Number": 2,
+    "Skill": "环形鳞地",
+    "Rank": 1,
+    "Module": "SO-A"
+   }
+  ],
+  "Warn": "戏班化物的攻击与生命提高 30%，另漏过 2 个雕伥。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "电弧落左边蓝门上侧，维什戴尔放中场下沿朝上。第一排清空后留火力给下一轮，电弧用赛柯补侧线。",
+    "Conditions": "紧急版。站点另记两只雕伥，主画面 53/53 和耐久 3 不能证明额外目标全收。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 8,
+      "Observation": "编队电弧与维什戴尔"
+     },
+     {
+      "At": 26,
+      "Observation": "电弧已在左上平台，右下有召唤物"
+     },
+     {
+      "At": 43,
+      "Observation": "1/53 中场下沿已部署维什戴尔"
+     },
+     {
+      "At": 48,
+      "Observation": "拖动赛柯在左侧出口附近选格"
+     },
+     {
+      "At": 77,
+      "Observation": "13/53 中场大片清空，上排还有敌人"
+     },
+     {
+      "At": 112,
+      "Observation": "23/53 中央再次密集出怪"
+     },
+     {
+      "At": 120,
+      "Observation": "红色爆发覆盖中下方"
+     },
+     {
+      "At": 176,
+      "Observation": "53/53，耐久栏仍显示 3"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 25,
+  "Map": "ro5_e_4_5",
+  "Name": "峥嵘战功",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_5",
+  "Emergency": true,
+  "Bv": "BV1SjfMBSEjC",
+  "Level": 18,
+  "Credit": "星海攻略组",
+  "Date": "2026-02-22",
+  "Crew": [
+   {
+    "Name": "水月",
+    "Number": 2,
+    "Skill": "囚徒困境",
+    "Rank": 1,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "酒神",
+    "Number": 2,
+    "Skill": "群体性谵妄",
+    "Rank": 1,
+    "Module": "RIT-X"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "水月盯下车点，酒神拖慢早动的敌人，让车带走上路难拉的目标。右上另有电弧卡位，最后一辆车要核对下车偏移。",
+    "Conditions": "目录只列水月和酒神，录像确实下了第三人电弧。作者用她模拟阻挡，缺等效站位时不能按双人开局。",
+    "Matched": false,
+    "Points": [
+     {
+      "At": 0,
+      "Observation": "地图难度 18，选中紧急峥嵘战功"
+     },
+     {
+      "At": 2,
+      "Observation": "编队有三人，酒神、水月、电弧"
+     },
+     {
+      "At": 29,
+      "Observation": "字幕说明上路难拉的敌人尽量上车"
+     },
+     {
+      "At": 67,
+      "Observation": "车到右下，水月身边出现技能特效"
+     },
+     {
+      "At": 125,
+      "Observation": "字幕说明先用召唤物拖延，等车到达"
+     },
+     {
+      "At": 158,
+      "Observation": "字幕判断右侧车辆会带走目标"
+     },
+     {
+      "At": 174,
+      "Observation": "右上落了电弧，字幕解释下车点偏移"
+     },
+     {
+      "At": 177,
+      "Observation": "水月技能可用，两车分别接近上下路"
+     },
+     {
+      "At": 186,
+      "Observation": "作者指出两只没有对齐"
+     },
+     {
+      "At": 217,
+      "Observation": "38/38 任务完成"
+     }
+    ]
+   }
+  ],
+  "Difference": "目录两人之外，02:54 在右上实际部署了电弧。不能只按水月、酒神试算。",
+  "Partial": true
+ },
+ {
+  "Id": 26,
+  "Map": "ro5_n_4_6",
+  "Name": "暗箭难防",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_6",
+  "Emergency": false,
+  "Bv": "BV1drgvzqEoq",
+  "Level": 15,
+  "Credit": "小呱不会再",
+  "Date": "2025-07-20",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 2,
+    "Skill": "环形鳞地",
+    "Rank": 1,
+    "Module": "SO-A"
+   }
+  ],
+  "Warn": "寻澜与两份抬肩舆，作者折合干员费用增加 4。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "电弧在右上，左路贴出口和右下转角轮换赛柯。中段左上那只别急着撤，等最后两只过来再调位置。",
+    "Conditions": "按作者说明，寻澜开局下撤用于模拟费用变化。先算手头费用能否及时下电弧，不能按原价单人照抄。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 0,
+      "Observation": "暗箭难防，左下角 15"
+     },
+     {
+      "At": 5,
+      "Observation": "编队有电弧和寻澜"
+     },
+     {
+      "At": 28,
+      "Observation": "拖寻澜在地面选位置"
+     },
+     {
+      "At": 30,
+      "Observation": "寻澜已进再部署，费用 20"
+     },
+     {
+      "At": 34,
+      "Observation": "电弧在右上，费用 6"
+     },
+     {
+      "At": 112,
+      "Observation": "8/23 点开左上赛柯"
+     },
+     {
+      "At": 155,
+      "Observation": "14/23 敌人同时压左边和右下"
+     },
+     {
+      "At": 203,
+      "Observation": "21/23 左上近门位置接敌"
+     },
+     {
+      "At": 210,
+      "Observation": "23/23，任务完成"
+     }
+    ]
+   }
+  ],
+  "Difference": "目录只列电弧，原作另下撤寻澜模拟费用。",
+  "Partial": true
+ },
+ {
+  "Id": 27,
+  "Map": "ro5_e_4_6",
+  "Name": "暗箭难防",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_6",
+  "Emergency": true,
+  "Bv": "BV16NhNzVEp9",
+  "Level": 15,
+  "Credit": "小呱不会再",
+  "Date": "2025-08-02",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 2,
+    "Skill": "环形鳞地",
+    "Rank": 1,
+    "Module": "SO-A"
+   },
+   {
+    "Name": "新约能天使",
+    "Number": 2,
+    "Skill": "开火成瘾症",
+    "Rank": 1,
+    "Module": "GEE-X"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "紧急改站左列，电弧在下、新约能天使在上。先用赛柯守近门一侧，隔路补右，等敌人重叠再交新约能天使的范围输出。",
+    "Conditions": "两人二技能。作者提到当时有战斗精通异常，不能把本稿回转当通用秒表。拖出补给站时费用不足，别预支技力。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 3,
+      "Observation": "紧急暗箭难防，左下标记 15"
+     },
+     {
+      "At": 23,
+      "Observation": "电弧靠左，右侧高台空着"
+     },
+     {
+      "At": 52,
+      "Observation": "2/25 选中新约能天使，费用刚到 11"
+     },
+     {
+      "At": 58,
+      "Observation": "新约能天使落在电弧上方"
+     },
+     {
+      "At": 90,
+      "Observation": "两侧路上分别有赛柯"
+     },
+     {
+      "At": 141,
+      "Observation": "10/25 正在拖补给站，面板 7 费"
+     },
+     {
+      "At": 149,
+      "Observation": "12/25 电弧技能 24/25"
+     },
+     {
+      "At": 197,
+      "Observation": "17/25 新约能天使二技能显示 29/30"
+     },
+     {
+      "At": 251,
+      "Observation": "25/25，耐久 18"
+     }
+    ]
+   }
+  ],
+  "Difference": "作者提及当时的战斗精通异常，技能回转需重算。",
+  "Partial": false
+ },
+ {
+  "Id": 28,
+  "Map": "ro5_e_4_7",
+  "Name": "忍气不吞声",
+  "Url": "https://arkrog.com/relic-free/ro5_n_4_7",
+  "Emergency": true,
+  "Bv": "BV1tNQFB6EiK",
+  "Level": 18,
+  "Credit": "Mujica攻略组",
+  "Date": "2026-04-10",
+  "Crew": [
+   {
+    "Name": "灵知",
+    "Number": 2,
+    "Skill": "零度爆发",
+    "Rank": 1,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "傀影",
+    "Number": 2,
+    "Skill": "血色乐章",
+    "Rank": 1,
+    "Module": "ISW-A"
+   },
+   {
+    "Name": "凛御银灰",
+    "Number": 2,
+    "Skill": "御敌的锋锐",
+    "Rank": 1,
+    "Module": ""
+   },
+   {
+    "Name": "望",
+    "Number": 3,
+    "Skill": "天下劫",
+    "Rank": 2,
+    "Module": "TRP-X"
+   },
+   {
+    "Name": "圣聆初雪",
+    "Number": 3,
+    "Skill": "群山俯首",
+    "Rank": 2,
+    "Module": "PLX-Y"
+   }
+  ],
+  "Warn": "",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "灵知与圣聆初雪叠住左上，望从右侧用棋子补控制。先看初雪实际技力，等左上聚怪再开。傀影留一轮在下路接人。",
+    "Conditions": "阵表列五人，画面另编入德克萨斯。她的编队天赋可能改变初始费用，右下拖出不等于已经落地，按自己的费用重排。",
+    "Matched": false,
+    "Points": [
+     {
+      "At": 4,
+      "Observation": "地图选择紧急忍气不吞声"
+     },
+     {
+      "At": 7,
+      "Observation": "6/9 编队右下还有德克萨斯"
+     },
+     {
+      "At": 16,
+      "Observation": "刚进场时面板 12 费"
+     },
+     {
+      "At": 28,
+      "Observation": "灵知位于中下，左上已有干员"
+     },
+     {
+      "At": 48,
+      "Observation": "选中圣聆初雪，技能显示 7/17"
+     },
+     {
+      "At": 59,
+      "Observation": "圣聆初雪技能就绪"
+     },
+     {
+      "At": 79,
+      "Observation": "6/42 从右侧取棋子位置"
+     },
+     {
+      "At": 180,
+      "Observation": "35/42 下路出现接敌及红色落地标志"
+     },
+     {
+      "At": 209,
+      "Observation": "41/42 拖出德克萨斯"
+     },
+     {
+      "At": 212,
+      "Observation": "42/42 时德克萨斯仍在手牌"
+     }
+    ]
+   }
+  ],
+  "Difference": "另编入德克萨斯。战术快递精一加 1 费，精二加 2 费，无需实际部署。",
+  "Partial": true
+ },
+ {
+  "Id": 29,
+  "Map": "ro5_e_t_10",
+  "Name": "为崖作伥",
+  "Url": "https://arkrog.com/relic-free/ro5_t_10",
+  "Emergency": true,
+  "Bv": "BV1HuhrzjE9T",
+  "Level": 15,
+  "Credit": "黑蓑影卫攻略组",
+  "Date": "2025-08-30",
+  "Crew": [
+   {
+    "Name": "电弧",
+    "Number": 1,
+    "Skill": "律动线",
+    "Rank": 0,
+    "Module": "SO-A"
+   }
+  ],
+  "Warn": "五层无推拉入坑演示，含全收集条件。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "电弧站左上，戴乌先盯右上车道，再分批卡左下转角。按车头和坑位选落点，左下旧点位撤掉前，先看右侧下一辆是否已到。",
+    "Conditions": "五层紧急版，以无推拉入坑为目标。开头是精彩片段，复现从 00:18 看，别把单次召唤当作每辆车都走同一线。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 6,
+      "Observation": "开场预览直接在 5/25"
+     },
+     {
+      "At": 18,
+      "Observation": "地图界面 N15，紧急为崖作伥"
+     },
+     {
+      "At": 20,
+      "Observation": "仅电弧，选中一技能"
+     },
+     {
+      "At": 39,
+      "Observation": "1/25 车在右上，电弧守左上"
+     },
+     {
+      "At": 78,
+      "Observation": "5/25 拖出戴乌，左下拐角已有阻挡"
+     },
+     {
+      "At": 128,
+      "Observation": "12/25 查看左下相邻落位"
+     },
+     {
+      "At": 164,
+      "Observation": "13/25 再查看右上出口前的戴乌"
+     },
+     {
+      "At": 205,
+      "Observation": "17/25 回到左下选位"
+     },
+     {
+      "At": 241,
+      "Observation": "25/25，场上左下仍有召唤物"
+     },
+     {
+      "At": 244,
+      "Observation": "成功通过，当前生命 4/9"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "Id": 30,
+  "Map": "ro5_dv_5",
+  "Name": "分明",
+  "Url": "https://arkrog.com/relic-free/ro5_dv_5",
+  "Emergency": false,
+  "Bv": "BV19DgqzuEBS",
+  "Level": 15,
+  "Credit": "糯米糍山雀",
+  "Date": "2025-07-20",
+  "Crew": [
+   {
+    "Name": "阿斯卡纶",
+    "Number": 2,
+    "Skill": "恩赐",
+    "Rank": 1,
+    "Module": "AMB-X"
+   },
+   {
+    "Name": "水月",
+    "Number": 3,
+    "Skill": "镜花水月",
+    "Rank": 2,
+    "Module": "ISW-A"
+   }
+  ],
+  "Warn": "三层，含多项控制加成，作者折合二级控制藏品。",
+  "Study": [
+   {
+    "Part": 1,
+    "Action": "阿斯卡纶先落中央下格，水月落上格。第一轮要让小兵留一丝血，避免过早拉动剑士。水月开技前再看目标有没有进范围。",
+    "Conditions": "作者用费用做对时，字幕标 5 费，暂停时仍显示 4。回费、拉拽或控制加成不同就看敌人血线，别卡死这个数字。",
+    "Matched": true,
+    "Points": [
+     {
+      "At": 4,
+      "Observation": "作者标出控制藏品及拉拽条件"
+     },
+     {
+      "At": 22,
+      "Observation": "0/30 中场上下两格均空"
+     },
+     {
+      "At": 33,
+      "Observation": "阿斯卡纶已落在下格"
+     },
+     {
+      "At": 53,
+      "Observation": "水月落在上格，费用归零"
+     },
+     {
+      "At": 65,
+      "Observation": "暂停在阿斯卡纶技能页，字幕解释 5 费开技留残血"
+     },
+     {
+      "At": 94,
+      "Observation": "9/30 选中镜花水月，技能可用"
+     },
+     {
+      "At": 108,
+      "Observation": "左下角给出技能攻击范围示意"
+     },
+     {
+      "At": 137,
+      "Observation": "22/30 敌人聚在中间纵列"
+     },
+     {
+      "At": 183,
+      "Observation": "两侧向中间汇集，水月技能特效覆盖中路"
+     },
+     {
+      "At": 229,
+      "Observation": "分明结算为成功通过"
+     }
+    ]
+   }
+  ]
+ }
+]
