@@ -53,7 +53,7 @@ public sealed partial class Shell:Window
         var title=H(home,MarginOf(Skin.Emblem(22),M(3,0,4)),theme,T(example?"独立演示":"",12,Amber,true,M(9)));
         WindowChrome.SetIsHitTestVisibleInChrome(home,true);
         WindowChrome.SetIsHitTestVisibleInChrome(theme,true);
-        var win=H(B("",()=>WindowState=WindowState.Minimized,"Transparent",Sub,32,"\uE921"),B("",()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized,"Transparent",Sub,32,"\uE922"),B("",Close,"Transparent",Ink,32,"\uE8BB"));
+        var win=H(B("",()=>WindowState=WindowState.Minimized,"Transparent",Sub,32,"\uE921"),B("",()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized,"Transparent",Sub,32,"\uE922"),Named(B("",AskToExit,"Transparent",Ink,32,"\uE8BB"),"窗口关闭选项"));
         showOnReturn=B("呼出浮栏",AskForHud,Slate,Mint,30,null,10);
         showOnReturn.ToolTip="点击后切回游戏，无需按快捷键即可打开浮栏";
         state.MaxWidth=114;
@@ -76,7 +76,7 @@ public sealed partial class Shell:Window
         var stack=new Grid();stack.Children.Add(body);stack.Children.Add(trace);Content=stack;
         RegisterPackageDrop(this,true);
         InstallNotices(stack,body);
-        PreviewKeyDown+=(_,e)=>{if(NoticeKey(e))return;if(e.Key==System.Windows.Input.Key.OemComma&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;OpenDesk();return;}if(ExpeditionKey(e))return;if(e.Key==System.Windows.Input.Key.Escape&&previewHud){if(!e.IsRepeat)BackFromPreview();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Escape&&floating){Off();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F5){_=Capture(true);e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(ExitKey(e)||NoticeKey(e))return;if(e.Key==System.Windows.Input.Key.OemComma&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;OpenDesk();return;}if(ExpeditionKey(e))return;if(e.Key==System.Windows.Input.Key.Escape&&previewHud){if(!e.IsRepeat)BackFromPreview();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Escape&&floating){Off();e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F5){_=Capture(true);e.Handled=true;}};
         Loaded+=(_,_)=>{if(!testing&&!example){timer.Start();if(target==null)TryAuto();ReadyFood();_ = StartupRelease();_ = CheckFood(automatic:true);}};
         Closed+=(_,_)=>{closed=true;StopExternal();epoch++;_=BlackFrames.Close();lunchSearch.Clear();timer.Stop();PauseKey();Off();capture?.Dispose();if(Skin.Id is "sarkaz" or "sui"||followGame)_=StoryVision.Close();};
         timer.Tick+=(_,_)=>{Tick();ReadyFood();};
@@ -100,6 +100,7 @@ public sealed partial class Shell:Window
     }
     void DrawRail()=>DrawFieldBar();
     void Nav(int i){
+        if(i!=0)onDesk=null;
         if(i!=2){deskHeld=null;deskMarket=null;}
         if(previewHud){hudHeld=null;hudMarket=null;}
         if(deskWindow!=null){

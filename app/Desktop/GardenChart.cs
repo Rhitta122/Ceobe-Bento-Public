@@ -41,7 +41,7 @@ public sealed partial class Shell
         int chosen=interactive?gardenNode:pick;
         int cols=sky?7:b.nodes.Max(n=>n.col)+1;
         strip&=!sky&&!interactive;
-        var canvas=new Canvas{Width=812,Height=strip?300:498,IsHitTestVisible=interactive||inspect!=null};
+        var canvas=new Canvas{Width=812+(!sky&&!interactive?Math.Max(0,cols-3)*286:0),Height=strip?300:498,IsHitTestVisible=interactive||inspect!=null};
         double X(int c)=>sky?82+108*c:cols<3?240+332*c:135+286*c;
         double Y(int r)=>sky?62+94*r:strip?42+39*r:58+62*r;
         Point SpotAt(int k)=>new(X(b.nodes[k].col),Y(b.nodes[k].row));
@@ -76,7 +76,7 @@ public sealed partial class Shell
             var coord=Boxed(Center((i+1).ToString(),13,"#FCF3CF",true),"#E4194741",0,0,null,"#C8AE78");
             coord.Width=19;coord.Height=21;coord.IsHitTestVisible=false;
             Put(canvas,coord,1,Y(i)-10.5);
-            Stroke(new(24,Y(i)),new(793,Y(i)),"#14627970");
+            Stroke(new(24,Y(i)),new(canvas.Width-19,Y(i)),"#14627970");
         }
         foreach(var edge in b.edges){
             int i=edge[0],j=edge[1];

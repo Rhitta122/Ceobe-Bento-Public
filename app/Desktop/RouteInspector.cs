@@ -11,12 +11,12 @@ public sealed partial class Shell {
         var value=signalMeter.Get(cache.frame);
         return (value.Value,value.Agree&&ReferenceEquals(run.Map,board)&&board.floor==run.Floor);
     }
-    Action<int> RouteInspector(Board b,MemoryReport report,IceBoard view,StackPanel host){
+    Action<int> RouteInspector(Board b,MemoryReport report,IceBoard view,StackPanel host,Board? sensor=null){
         if(routeRun!=run.Id){routeRun=run.Id;routeOption=0;}
         int auto=b.nodes.Count(n=>n.current)==1?b.nodes.FindIndex(n=>n.current):-1;
         int start=auto,point=-1;
-        var (number,agreed)=SignalFor(b);
-        int? budget=SignalMeter.Budget(run,b,number,agreed);
+        var (number,agreed)=SignalFor(sensor??b);
+        int? budget=SignalMeter.Budget(run,sensor??b,number,agreed);
         bool trial=false;
         bool reach=false;
         bool convert=false,borrow=false;
@@ -46,6 +46,7 @@ public sealed partial class Shell {
             if(!open){
                 view.ShowRoute();
                 var launch=Pill("规划路线",()=>{open=true;Render();},true,true,28,8);
+                System.Windows.Automation.AutomationProperties.SetName(launch,"规划路线");
                 launch.ToolTip="比较画面内可走的连线，计算抗干扰消耗。";
                 var quick=H(launch);
                 if(chosen>=0)quick.Children.Add(Pill("从这里走",()=>{start=chosen;open=true;other=full=false;Render();},false,true,28,8));

@@ -123,7 +123,7 @@ public sealed partial class Shell{
     readonly Dictionary<int,(Board map,BitmapSource frame)> iceFrames=new();
     readonly IceChange.Live iceMonitor=new();
     readonly IceChange.Probe iceProbe=new();
-    void ResetIceWindow(){iceCadence.Reset();iceProbe.Clear();iceMonitor.Clear();}
+    void ResetIceWindow(){ClearLevelReadings();atlasSweep.Reset();iceSweep.Reset();iceCadence.Reset();iceProbe.Clear();iceMonitor.Clear();}
     int iceTab,iceArea;
     string iceEvent="",lastEvent="";
     void ResetSami(){
@@ -136,7 +136,9 @@ public sealed partial class Shell{
         b.observed=stable&&learnMaps&&!example;
         if(!fromFile&&target!=null)live=b;
         bool barrier=hold&&IceChange.Live.Pending(run,b);
-        bool changed=barrier||!SamiMemory.SameView(run.Map,b)||run.Floor!=b.floor||run.Map?.source!=b.source||
+        if(stable&&!hold&&!fromFile&&!example&&!run.Done)b.sweep=iceSweep.Finish(run,b,Environment.TickCount64);
+        else iceSweep.Reset();
+        bool changed=b.sweep!=null||barrier||!SamiMemory.SameView(run.Map,b)||run.Floor!=b.floor||run.Map?.source!=b.source||
             b.observed&&(run.Map?.observed!=true||run.Map.auditVersion<6);
         if(changed){
             Change(r=>{
@@ -150,6 +152,8 @@ public sealed partial class Shell{
         if(b.observed)msg=Catalog.IceAreas[b.floor]+"   ·   "+b.nodes.Count+" 处可见节点   ·   "+SamiLinks.Report(b)+
             (run.Ignores(b.floor)?"   ·   已排除本层，仅保留原图":
             b.rewrite||IceChange.Cut(run,b.floor,run.Steps.Count)>=0?"   ·   疑似改写，暂停本层学习":"   ·   已纳入地图记忆");
+        if(FloorSnapshot(saved) is {Count:>1} merged)
+            msg+=$"   ·   本层已合并 {merged.Map.nodes.Count} 格 / {merged.Map.edges.Count} 线";
         bool fresh=!iceFrames.ContainsKey(b.floor);
         if(read.Frame!=null)iceFrames[b.floor]=(saved,read.Frame);
         sceneKey=Catalog.AreaName(b.floor);lastEvent="";
@@ -165,10 +169,14 @@ public sealed partial class Shell{
         reading=read;lastFrameIsGame=!fromFile;live=null;
         string msg=read.Message;
         var b=read.Map;
-        if(!learnMaps||example||fromFile)ResetIceWindow();
+        if(example||fromFile)ResetIceWindow();
+        else if(!learnMaps){iceCadence.Reset();iceProbe.Clear();iceMonitor.Clear();}
         bool hold=learnMaps&&!fromFile&&!example&&iceMonitor.Observe(run.Id,b,Environment.TickCount64);
         var id=b?.Signature()??read.Match?.id??(read.Event!=""?"event/"+read.Event:"");
-        bool stable=!fromFile&&id!=""&&id==autoPrev&&(b==null||SamiMemory.SameView(previous,b));
+        bool stable=!fromFile&&id!=""&&id==autoPrev&&(b==null||FloorSweep.Settled(previous,b));
+        if(!fromFile&&!manual&&!example&&!hold)iceSweep.Track(run,b,Environment.TickCount64,stable);
+        else iceSweep.Reset();
+        if(iceSweep.Length>1)msg="扫图中 · 已对齐 "+iceSweep.Length+" 帧，到边缘请稍停";
         bool confirmed=manual||stable;
         autoPrev=fromFile?"":id;
         var oldMark=iceMark;string? oldSignal=iceMark?.Signal;int? oldSpot=iceMark?.Suggestion;

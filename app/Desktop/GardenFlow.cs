@@ -109,9 +109,10 @@ public sealed partial class Shell
                     b.observed=!manual&&steady;
                     GardenAudit.Prepare(run,b,older);
                     if(!fromFile&&target!=null)live=b;
+                    if(!manual&&GardenFlow.SameView(run.Map,b))RetainSweep(b);
                     if(!GardenFlow.SameView(run.Map,b)||run.StageId!=""||run.Map?.source!=b.source||b.floor!=run.Floor){
                         gardenNode=-1;
-                        Change(r=>{r.StageId="";r.Take(b);},false);
+                        Change(r=>{r.StageId="";atlasSweep.Finish(r,b);r.Take(b);},false);
                         if(currentPage==0&&!manual&&!previewHud&&gardenTab is 0 or 3 or 5)Nav(0);
                     }else if(b.Garden is {Anchor:true} first&&run.Map?.Garden is {Anchor:false} present){
                         // A newly confirmed difficulty may authorize the first

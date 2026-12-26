@@ -107,7 +107,7 @@ public sealed partial class Shell
             var pill=MapTab(cn[j],()=>Choose(saved??Board.Preview(Catalog.Maps.First(m=>m.floor==floor))),j==data.floor);
             pill.ToolTip=Catalog.Names[j]+(saved!=null?" · 本局记录":" · 构型预览");title.Children.Add(pill);
         }
-        title.Children.Add(RecallEntry(game,data.floor));
+        title.Children.Add(MapTools(game,data.floor));
         var layouts=Catalog.Maps.Where(m=>m.floor==data.floor).OrderBy(m=>int.TryParse(m.id.Split('-').Last(),out int n)?n:0).ToArray();
         int selected=Array.FindIndex(layouts,l=>l.id==data.template);
         string label=sample?"构型预览":data.source+"  "+data.time.ToString("HH:mm");

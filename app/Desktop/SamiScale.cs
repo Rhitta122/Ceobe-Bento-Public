@@ -63,6 +63,14 @@ internal static class SamiScale {
             var proof=await IceCount.Panel(image,true).ConfigureAwait(false);
             return first with{BattleBoxes=detail,BattleProof=proof};
         }
-        return Catalog.Sarkaz?first:await Retry(image,first).ConfigureAwait(false);
+        var result=Catalog.Sarkaz?first:await Retry(image,first).ConfigureAwait(false);
+        return WithMeter(result,image);
+    }
+    internal static Reading WithMeter(Reading result,BitmapSource image){
+        if(result.Map==null)return result;
+        // The stored preview is capped at 1440px. Keep that cap and only read
+        // the numeric header at original resolution on the capture worker.
+        try{return result with{CommandMeter=CommandForecast.Read(result with{Frame=image})};}
+        catch(Exception e)when(e is not OutOfMemoryException){return result;}
     }
 }

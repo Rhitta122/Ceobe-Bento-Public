@@ -26,6 +26,8 @@ public static partial class Entry{
             demo||!File.Exists(pref)?"sami":LastTopic();
         bool ice=choice=="sami";
         string root=test&&args[0] is not ("--window-sui" or "--window-sami" or "--window-sarkaz")?Path.GetFullPath(args[1]):FolderFor(choice);
+        if(!test&&demo&&sessionOffline&&args.Contains("--panorama-demo"))
+            root=Path.Combine(profiles,(ice?"萨米":choice)+"-整层演示记录");
         try{
             using var single=new Mutex(true,test?"Local\\Tide_Check_"+Environment.ProcessId:demo?"Local\\Tide_Demo_02":"Local\\Tide_IS_BlackFlow_01",out bool owner);
             if(!owner){MessageBox.Show("已有同类助手在运行，请从任务栏打开。","小刻的肉鸽便当");return 0;}
@@ -52,12 +54,13 @@ public static partial class Entry{
 
             app.Exit+=(_,_)=>{SupportTrail.Live?.Mark(Signal.Closing);SupportTrail.Live?.Flush();Shell.EndTabSession();};
 
-            
+
             Catalog.Set(choice);
             using var db=new Journal(root,demo?Shell.SeedExample:null);
             bool armed=!test&&!demo&&(args.Contains("--arm")||args.Contains("--background"));
             var shell=new Shell(db,test,demo,armed||args.Contains("--map")?false:null,sessionOffline);
             if(!test&&demo&&args.Contains("--hud"))shell.Demo();
+            if(!test&&demo&&sessionOffline&&args.Contains("--panorama-demo")){if(ice)shell.PreviewSweep();else shell.PreviewAtlas();}
             if(armed){
                 shell.ShowActivated=false;shell.WindowState=WindowState.Minimized;shell.RevealOnConnect=args.Contains("--arm");
             }

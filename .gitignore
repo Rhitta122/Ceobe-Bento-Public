@@ -57,6 +57,7 @@
 !/Strategy/Search.cs
 !/Strategy/TemporaryTeam.cs
 !/Strategy/Travel.cs
+!/app/00-第一次使用请先看.txt
 !/app/Bento.Full
 !/app/Bento.Resources.json
 !/app/Bento.Unified
@@ -76,7 +77,11 @@
 !/app/Desktop/AtlasDesk.cs
 !/app/Desktop/AtlasPlate.cs
 !/app/Desktop/AtlasSignals.cs
+!/app/Desktop/AtlasSweep.cs
+!/app/Desktop/AtlasUnion.cs
 !/app/Desktop/BagGrid.cs
+!/app/Desktop/BattleExperience.cs
+!/app/Desktop/BattleExperienceChecks.cs
 !/app/Desktop/Bento.cs
 !/app/Desktop/BentoChecks.cs
 !/app/Desktop/BentoReleases.cs
@@ -106,6 +111,7 @@
 !/app/Desktop/CoachFight.cs
 !/app/Desktop/CoachPanel.cs
 !/app/Desktop/CoachRoster.cs
+!/app/Desktop/CommandForecast.cs
 !/app/Desktop/Community.cs
 !/app/Desktop/CommunityChecks.cs
 !/app/Desktop/ContactChecks.cs
@@ -151,6 +157,7 @@
 !/app/Desktop/EndingWatch.cs
 !/app/Desktop/Entry.cs
 !/app/Desktop/Example.cs
+!/app/Desktop/ExitChoice.cs
 !/app/Desktop/ExpeditionChecks.cs
 !/app/Desktop/ExpeditionCursor.cs
 !/app/Desktop/ExpeditionFollow.cs
@@ -164,7 +171,9 @@
 !/app/Desktop/FeedbackChecks.cs
 !/app/Desktop/FeedbackPanel.cs
 !/app/Desktop/FieldJournal.cs
+!/app/Desktop/FieldLedgerChecks.cs
 !/app/Desktop/FieldNotes.cs
+!/app/Desktop/FieldReplayChecks.cs
 !/app/Desktop/FieldUI.cs
 !/app/Desktop/FilmStudy.cs
 !/app/Desktop/FirstAssetOrigins.cs
@@ -172,8 +181,11 @@
 !/app/Desktop/FirstAssets.cs
 !/app/Desktop/FirstContact.cs
 !/app/Desktop/FirstCostChecks.cs
+!/app/Desktop/FloorNetwork.cs
 !/app/Desktop/FloorPanel.cs
 !/app/Desktop/FloorStudy.cs
+!/app/Desktop/FloorSweep.cs
+!/app/Desktop/FloorUnion.cs
 !/app/Desktop/FocusTests.cs
 !/app/Desktop/FogAudit.cs
 !/app/Desktop/ForegroundHotkey.cs
@@ -239,6 +251,7 @@
 !/app/Desktop/GardenWindowCheck.cs
 !/app/Desktop/GlyphChecks.cs
 !/app/Desktop/GradeMap.cs
+!/app/Desktop/GridSweepChecks.cs
 !/app/Desktop/HedgeChecks.cs
 !/app/Desktop/HeldChecks.cs
 !/app/Desktop/HeldPage.cs
@@ -372,6 +385,7 @@
 !/app/Desktop/OpeningLine.cs
 !/app/Desktop/Overlay.cs
 !/app/Desktop/Pages.cs
+!/app/Desktop/PanoramaChecks.cs
 !/app/Desktop/Pantry.cs
 !/app/Desktop/PantryChecks.cs
 !/app/Desktop/PantryPanel.cs
@@ -596,6 +610,7 @@
 !/app/Desktop/WaveSketch.cs
 !/app/Desktop/WeightChecks.cs
 !/app/Desktop/WeightPanel.cs
+!/app/Desktop/WholeIcePage.cs
 !/app/Desktop/WindowCheck.cs
 !/app/Desktop/WindowChecks.cs
 !/app/Desktop/WishChecks.cs
@@ -2673,6 +2688,7 @@
 !/app/启动萨卡兹并呼出浮栏.cmd
 !/app/启动萨米并呼出浮栏.cmd
 !/app/启动黑流并呼出浮栏.cmd
+!/app/小刻的肉鸽便当-新手入门指南.pdf
 !/app/本次严格离线.cmd
 !/app/构建说明.md
 !/checks/Export.cs
@@ -2685,15 +2701,19 @@
 !/docs/cases/reference.json
 !/docs/cases/案例说明.md
 !/docs/current/blackflow-cute-home.png
+!/docs/current/blackflow-full-path.png
 !/docs/current/blackflow-map.png
 !/docs/current/blackflow-notices.png
 !/docs/current/sami-cute-home.png
+!/docs/current/sami-floor-route.png
 !/docs/current/sami-map.png
 !/docs/current/sami-statement.png
 !/docs/current/sarkaz-cute-home.png
+!/docs/current/sarkaz-level.png
 !/docs/current/sarkaz-map.png
 !/docs/current/sarkaz-notices.png
 !/docs/current/sui-cute-home.png
+!/docs/current/sui-garden-extended.png
 !/docs/current/sui-map.png
 !/docs/current/sui-statement.png
 !/docs/images/blackflow-hire.png

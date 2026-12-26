@@ -68,11 +68,12 @@ public sealed partial class Shell
                             r.StageId="";
                             r.DeploymentLimit=0;r.Sarkaz!.LimitAt="";
                         }
-                        if(update)r.Take(b);
+                        if(update){atlasSweep.Finish(r,b);r.Take(b);}
                     },false);
                     storyEconomical=false;storySlot=-1;storyColumn=b.nodes.Min(p=>p.col);storyLink=-1;storyNote="";
                     if(!manual&&currentPage==0&&(storyTab==0||storyTab==4)&&!previewHud)Nav(0);
                 }
+                if(!manual&&!update)RetainSweep(b);
                 sceneKey=SarkazData.Area(b.floor);
                 if(manual){storyTab=0;storySlot=-1;Nav(0);}
             }

@@ -313,7 +313,7 @@ public sealed partial class Shell
         bool confirmSignal=run.Map is not {} screen||SignalMeter.Budget(run,screen,null,false).HasValue;
         var initialMap=run.Map;
         var fields=new UniformGrid{Columns=4};
-        foreach(string field in Catalog.Sami?bagResources.AsEnumerable():bagResources.Append("零件容量")){
+        foreach(string field in Catalog.Sami?bagResources.Append("指挥等级"):bagResources.Append("零件容量")){
             var input=Input(field=="源石锭"?run.GoldOverride?.ToString()??"":run.HudStats.GetValueOrDefault(field,""),field);
             input.MaxLength=9;entries[field]=input;
             if(field=="抗干扰指数"){
@@ -346,6 +346,9 @@ public sealed partial class Shell
             foreach(var (name,box) in entries){
                 var val=box.Text.Trim();if(val=="")continue;
                 if(name=="抗干扰指数"&&(!int.TryParse(val,out int index)||index is <0 or >99)){hint.Text="请填 0 到 99 的整数。常规上限为 6，有琥珀伤痕时可超过。";box.Focus();return;}
+                if(name=="指挥等级"&&(!int.TryParse(val,out int level)||level<1||level>CommandForecast.Limit(true))){
+                    hint.Text="指挥等级应为 1 到 "+CommandForecast.Limit(true)+"。";box.Focus();return;
+                }
                 var nums=val.Split('/');
                 if(nums.Length>(name is "目标生命值" or "希望"?2:1)||nums.Any(y=>!int.TryParse(y,out var n)||n<0||n>9999)){
                     hint.Text="请核对"+name+"，数值应在 0 至 9999 之间。";box.Focus();return;

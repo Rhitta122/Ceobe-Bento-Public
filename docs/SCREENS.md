@@ -1,10 +1,40 @@
-# 首次使用、公告及四主题地图 · Windows v0.35.2
+# 整层路线、升级希望与四主题地图 · Windows v0.36.0
 
 [返回首页](../README.md) · [English](../README_EN.md) · [操作指南](../使用说明.md)
 
 打开「探索地图」可看节点、路线和资源。下图由本版桌面程序从四个独立演示档离屏导出，点击图片可以放大。演示中的队伍、资源和路线仅用于展示。实际选择请先核对游戏画面。
 
 The desktop app rendered these screens offscreen using four demo profiles. Open a screenshot for the full resolution. Check your actual board, resources and squad before choosing a route.
+
+## 整层路线与升级希望 · Long floors and Hope
+
+下图都是 v0.36.0 自带演示局。合并需要相邻画面有足够重叠。断开的位置请先回拖复核，不能据此认定有路。
+
+These are v0.36.0 demo profiles. Views need sufficient overlap. Rescan gaps before assuming a connection.
+
+### 萨米 · 本层合图 / Sami
+
+右边选「规划路线」，也可以切回原视野。问号仍按未知节点处理。 Select 规划路线 to plan or 原视野 to return. Unknown nodes remain unknown.
+
+![萨米 · 本层合图 / Sami](current/sami-floor-route.png)
+
+### 黑流树海 · 整层路线 / Blackflow
+
+先选起点，再选终点。连线数量不等于行动力消耗。 Select the start, then the end. Edge count does not tell you the action cost.
+
+![黑流树海 · 整层路线 / Blackflow](current/blackflow-full-path.png)
+
+### 萨卡兹 · 比较普通与紧急 / Sarkaz
+
+示例中两种作战打赢后都能从 7 希望升到 11。只为这 4 点希望，无需冒险。 Both wins take this example from 7 to 11 Hope. The emergency is optional for that gain.
+
+![萨卡兹 · 比较普通与紧急 / Sarkaz](current/sarkaz-level.png)
+
+### 界园 · 经验待核 / Jie Garden
+
+先确认等级上限。作战经验未核实时请手填，未结算的希望不会提前计入。 Check the level cap. Enter missing XP manually. Projected Hope is kept out of the current balance.
+
+![界园 · 经验待核 / Jie Garden](current/sui-garden-extended.png)
 
 ## 第一次打开 · First launch
 

@@ -26,7 +26,7 @@ The public engine independently implements rules described by PRTS and cross-che
 
 ## 项目缘起及桌面版研究 · Inspiration and desktop research
 
-桌面版 v0.35.2 的实际随包资源以[桌面源码附件](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-source.zip)内的 PROVENANCE.md、Bento.Resources.json 和许可证为准。下表也列出只用于研究的来源。列名不代表原作者参与开发或背书。
+桌面版 v0.36.0 的实际随包资源以[桌面源码附件](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip)内的 PROVENANCE.md、Bento.Resources.json 和许可证为准。下表也列出只用于研究的来源。列名不代表原作者参与开发或背书。
 
 For shipped assets, consult the notices and resource inventory in the desktop archives. The list below also includes references used for research. Credits do not imply endorsement.
 

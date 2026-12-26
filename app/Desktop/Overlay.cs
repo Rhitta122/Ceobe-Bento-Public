@@ -26,7 +26,7 @@ public sealed partial class Shell
         EndVariantBattle();
         if(Catalog.Sarkaz||Catalog.Sui){storyTrace.Reset();_=StoryVision.Close();}
         followGate.Reset();gardenCadence.Reset();ResetIceWindow();ClearIcePins();PauseKey();ArmHud(false);lastHudResult=lastTabRoute=shortcutNotice.Text="";
-        epoch++;Off();ResetEndingHit();capture?.Reset();target=t;live=null;reading=null;lastFrameIsGame=false;autoPrev=lastMap="";keyDown=false;focused=false;nextCapture=0;
+        epoch++;atlasSweep.Reset();Off();ResetEndingHit();capture?.Reset();target=t;live=null;reading=null;lastFrameIsGame=false;autoPrev=lastMap="";keyDown=false;focused=false;nextCapture=0;
         SetTabAid(default);SyncTabSession();
         Bar();if(currentPage==5||deskWindow!=null)Nav(5);else if(leaveHeld)Nav(2);Say(t==null?"已断开游戏窗口。":$"已连接 {t.Title}，切回游戏后按 {hotkey}。");
         if(t!=null&&RevealOnConnect){RevealOnConnect=false;ArmHud(true);Say("切回游戏即显示浮栏，无需按键。");}
@@ -53,6 +53,7 @@ public sealed partial class Shell
         }catch(Exception ex){Track(Signal.ImportFailed,ex);Say("导入失败，请使用完整 PNG 或 JPG 游戏画面。"+ex.Message);}
         finally{busy=false;nextCapture=Environment.TickCount64+3000;}
     }
+    long lastDragSample;
     bool MayCheckMap=>Catalog.Sami&&learnMaps&&autoScan&&focused&&!example&&!closed&&!run.Done;
     // The faster combat cadence is for offline evaluation only. Two independent
     // ordinary captures are required for a location hint in the running app.
@@ -114,7 +115,7 @@ public sealed partial class Shell
             var (read,hint,proposed)=await Task.Run(async()=>{
                 var primary=await SamiScale.ReadAsync(image,floorHint,manual);
                 Bento.Kitchen.IconCandidate? icon=null;
-                if(point is {} p&&primary.Held==null&&primary.Shop==null&&primary.Map==null&&primary.Match==null&&!primary.Ambiguous&&primary.Event==""){
+                if(point is {} p&&primary.Held==null&&primary.Shop==null&&primary.Map==null&&primary.Glimpse==null&&primary.Match==null&&!primary.Ambiguous&&primary.Event==""){
                     try{icon=CatalogIcons.Read(catalog).Find(image,p);}
                     catch(Exception ex)when(ex is not OutOfMemoryException){/* Name recognition remains available. */}
                 }
@@ -157,7 +158,7 @@ public sealed partial class Shell
             }
             if(opening){autoPrev="";gardenSeen=0;return;}
             if(!checkOnly)followGate.Reset();
-            if(!checkOnly&&id==epoch&&!closed){live=null;reading=null;ClearLiveMarket();iceMark?.ResetReading();ResetItem();autoPrev="";hudMessage="读取失败 · "+e.Message;Say(hudMessage);RefreshHud();}
+            if(!checkOnly&&id==epoch&&!closed){priorMeter=null;iceSweep.Reset();live=null;reading=null;ClearLiveMarket();atlasSweep.Reset();iceMark?.ResetReading();ResetItem();autoPrev="";hudMessage="读取失败 · "+e.Message;Say(hudMessage);RefreshHud();}
         }finally{
             busy=false;
             if(!checkOnly&&!opening&&!resultOnly){
@@ -173,12 +174,20 @@ public sealed partial class Shell
                 if(confirmBlack&&id==epoch&&runId==run.Id&&now>=nextBlackFollowup){
                     nextCapture=now+420;nextBlackFollowup=now+4500;
                 }
+                if(!manual&&id==epoch&&runId==run.Id&&Catalog.Sami&&autoScan&&focused&&reading?.Map!=null&&
+                   iceSweep.Fast&&(!iceCadence.Pending||iceSweep.Length>1))nextCapture=Math.Min(nextCapture,now+170);
+                if(!manual&&id==epoch&&runId==run.Id&&!Catalog.Sami&&autoScan&&focused&&atlasSweep.Fast)
+                    nextCapture=Math.Min(nextCapture,now+190);
                 if(Catalog.Sui&&id==epoch&&newGarden!=null)PlanConfirmation(started,now,newGarden,manual);
             }
             if(!focused||!autoScan)capture?.Reset();
         }
     }
     void Apply(Reading read,bool manual,bool fromFile){
+        atlasSweep.Observe(run,read.Map??read.Glimpse,fromFile||manual||read.Shop!=null||read.Held!=null||
+            Catalog.Sui&&gardenHold||Catalog.Sarkaz&&storyHold);
+        ObserveLevel(read,fromFile);
+        if(fromFile||manual||read.Map==null||!Catalog.Sami)iceSweep.Reset();
         bool wasMap=reading?.Map!=null;
         var previousCue=MemoOnScreen()?.id;confirmedMemo=null;
         bool exitShop=CurrentMarket!=null;
@@ -219,6 +228,13 @@ public sealed partial class Shell
             return;
         }
         var prior=live?.Signature();var prevStage=ShownStage()?.id;lastFrameIsGame=!fromFile;reading=read;string msg=read.Message;Board? b=read.Map;live=null;
+        // Keep the independent stage confirmation path active while remembering a fragment.
+        if(b==null&&!manual&&!fromFile&&!run.Done&&read.Glimpse is {} section){
+            if(atlasSweep.ConfirmPartial(run,section) is {} part){
+                Change(r=>r.Steps.Add(new Step(DateTime.Now,"局部地图 · 仅供回看",part.floor,r.StageId){glimpse=part}),false);
+                if(currentPage==0&&deskRecall==null)Nav(0);
+            }
+        }
         if(b!=null){
             b.source=fromFile?"截图导入":"窗口识别";
             string mark=b.Signature();
@@ -226,12 +242,13 @@ public sealed partial class Shell
                 if(!fromFile&&target!=null)live=b;
                 if(mark!=lastMap||manual){
                     if(run.Map?.Signature()!=mark){
-                        Change(r=>r.Take(b),false);
+                        Change(r=>{atlasSweep.Finish(r,b);r.Take(b);},false);
                         if(currentPage==0||manual){preview=null;chosen=-1;if(manual)filter="";}
                         if(manual||currentPage==0)Nav(0);
                     }
                     lastMap=mark;
                 }
+                if(!manual)RetainSweep(b);
                 sceneKey="第 "+b.floor+" 层";
                 if(manual){preview=null;chosen=-1;filter="";Nav(0);}
             }else msg="地图已定位，等待下一帧复核";
@@ -279,7 +296,7 @@ public sealed partial class Shell
             if(focused){
                 InterruptSettlement();
                 PauseMarket();followGate.Reset();bool restore=floating;ResetEndingHit();gameVariant?.BreakSequence();
-                iceProbe.Clear();iceCadence.Reset();gardenCadence.Reset();focused=false;keyDown=false;Off();capture?.Reset();live=null;iceMark?.ResetReading();storyTrace.Reset();autoPrev="";hudMessage="等待重新读取";
+                priorMeter=null;atlasSweep.Reset();iceSweep.Reset();iceProbe.Clear();iceCadence.Reset();gardenCadence.Reset();focused=false;keyDown=false;Off();capture?.Reset();live=null;iceMark?.ResetReading();storyTrace.Reset();autoPrev="";hudMessage="等待重新读取";
                 if(restore)ArmHud(true);
             }return;
         }
@@ -290,6 +307,9 @@ public sealed partial class Shell
             ToggleFloating("Tab");
         }else ConsumeHud();
         if(floating){Place();if(WL.GetAsyncKeyState(27)<0)Off();}
+        if(!busy&&autoScan&&!run.Done&&(reading?.Map!=null||reading?.Glimpse!=null)&&
+           !(Catalog.Sui&&gardenHold||Catalog.Sarkaz&&storyHold)&&
+           WL.GetAsyncKeyState(1)<0&&now>=lastDragSample+180){lastDragSample=now;nextCapture=now-1;}
         if(!busy&&autoScan&&now>nextCapture){nextCapture=now+3900;_=Capture(false);}
         else if(!busy&&CanConfirm&&gardenCadence.Take(now))_=Capture(false,opening:true);
         else if(!busy&&MayCheckMap&&iceProbe.Take(run.Id,now) is int f&&f>0)_=Capture(false,f);
@@ -334,7 +354,7 @@ public sealed partial class Shell
     }
     void Off(){
         hudHeld=null;hudMarket=null;
-        hudRecall=null;
+        hudRecall=null;onHud=null;
         HideEndingToast();
         if(storyTrial is {Hud:true})EndTrial();
         CloseStrip();

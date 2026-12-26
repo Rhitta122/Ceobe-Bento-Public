@@ -31,8 +31,8 @@ public sealed partial class Shell
             if(i==2&&coachInbox.Count>0)name+=" · "+coachInbox.Count;
             nav.Children.Add(MapTab(name,()=>StoryGo(game,k),storyTab==i));
         }
-        nav.Children.Add(RecallEntry(game,run.Floor));
-        var head=Pair(nav,H(
+        nav.Children.Add(MapTools(game,run.Floor));
+        var head=Pair(FitMapTabs(nav),H(
             MarginOf(Pick(Grade(run.Difficulty),GradeList(),j=>StorySave(game,r=>r.Difficulty=j-1),99),M(0,0,6)),
             Pick(Story.Plan,Approaches,j=>StorySave(game,r=>r.Sarkaz!.Plan=Approaches[j]),94)));
         UIElement body=storyTab switch{

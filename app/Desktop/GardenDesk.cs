@@ -29,8 +29,8 @@ public sealed partial class Shell
         string[] levels=new[]{"难度"}.Concat(Enumerable.Range(0,19).Select(n=>"N "+n)).ToArray();
         var grade=Pick(levels[Math.Clamp(run.Difficulty+1,0,19)],levels,j=>GardenGrade(game,j-1),84);
         var aim=Pick(Garden.Aim,GardenPlan.Modes,j=>GardenChange(game,r=>GardenData.Info(r).Aim=GardenPlan.Modes[j]),105);
-        bar.Children.Add(RecallEntry(game,run.Floor));
-        var head=Pair(bar,H(grade,MarginOf(aim,M(6))));
+        bar.Children.Add(MapTools(game,run.Floor));
+        var head=Pair(FitMapTabs(bar),H(grade,MarginOf(aim,M(6))));
         UIElement body=gardenTab switch{
             1=>GardenCash(game),2=>gardenSaved?GardenWallet(game):GardenVouchers(game),3=>GardenBattle(game),4=>GardenParty(game),5=>GardenEvidence(game),_=>GardenRoute(game)
         };

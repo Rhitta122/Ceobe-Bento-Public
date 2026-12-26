@@ -32,7 +32,7 @@ public sealed partial class IceBoard:FrameworkElement {
         MouseLeave+=(_,_)=>{hover=-1;InvalidateVisual();};
         MouseLeftButtonUp+=(_,e)=>{int n=Locate(e.GetPosition(this));if(n>=0&&data!=null)SelectSpot?.Invoke(data.nodes[n]);};
     }
-    int Locate(Point p){
+    internal int Locate(Point p){
         if(data==null||ActualWidth<1||ActualHeight<1)return -1;
         Rect rect=Region(ActualWidth,ActualHeight);
         double dx=Math.Min(74,rect.Width*.077),dy=Math.Min(32,rect.Height*.081);

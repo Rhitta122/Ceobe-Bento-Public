@@ -1,5 +1,75 @@
 # 版本记录 · Release notes
 
+## v0.36.0
+
+[GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)
+
+地图太长时，先在一端停稳，再慢慢拖过整层，最后停一下。打开「地图 → 地图回看 → 整层路线」，点起点和终点就能查已见道路。萨米还能在合图上规划。小刻免费开源，下载请认准 Rhitta122/Ceobe-Bento-Public。
+
+**新增功能**
+
+- 四个主题的地图回看都能查整层路线。依次选起点和终点，查看沿已读连线能走到哪里。萨米可在主地图的「本层合图」与「原视野」间切换，再选「规划路线」核对抗干扰消耗。
+- 地图和 Tab 浮栏新增「升级希望」。本局参谋的招募页可比较普通作战、紧急作战后能否付得起下一张券，区分现在可花、必须预留和胜利后可能得到的希望。
+- 关闭主窗口时可以选最小化到任务栏、取消或退出。完整包根目录新增第一次使用说明和 20 页图文指南。
+
+**体验改进**
+
+- 拖动地图时加快采样。相邻视野能唯一对齐时，跨三屏及以上也可继续拼接。模糊、遮挡或分区不连通时保留可核实的局部，未见道路不补画。
+- 中文启动器遇到缺件时先提示完整解压，并提供重新检测。完整 Windows 包仍自带运行环境。
+
+**问题修复**
+
+- 萨米慢拖时，整层地图有时会被拆成两三张。现在会保留连续视野，中途停在裁切画面导致孤点时，仅在同层地标、位置和已见连线一致时恢复先前看清的路。
+- 黑流树海顶边节点、打开详情后的局部和部分直播布局更容易读到。修复遮挡时跨区误接的情况，回看在窄窗仍保留九个跳转位置。
+
+**升级与存档**
+
+- 从公开版 v0.35.2 升级，请先备份便携目录，在「设置 → 08 版本更新」选择对应增量或完整包，再用原根目录的中文启动器打开。保留四主题档案，不要自行解压增量包。
+- 新安装请完整解压到可写目录，先看「00-第一次使用请先看.txt」。从其他渠道迁入请保留旧目录，独立目录不会自动合并记录。
+
+**已知限制**
+
+- 本版沿用第 131 轮已验收的策略和 18 份模型权重，更新两份地图识别脚本。开发录像回放、历史坐标和离屏测试不能代表所有实战环境。未验证真实游戏中的实体 Tab。
+- 局部回看只展示已见信息，无法确认的节点可能留空。路线连通不保证行动力或其他资源足够。萨米五、六层紧急作战的基础经验 36 为估算，请以实际结算为准。
+
+### English
+
+For a long floor, pause at one end, pan slowly across it and pause again. In 地图 → 地图回看 → 整层路线, select two nodes to trace observed paths. Sami also supports planning on a joined map. Ceobe’s Bento is free. Download from Rhitta122/Ceobe-Bento-Public.
+
+**New features**
+
+- All four map histories can trace observed routes across a floor. Pick a start and an end. In Sami, switch between 本层合图 and 原视野 on the main map, then open 规划路线 to check Anti-Interference costs.
+- Check experience and potential Hope gains from the map or the Tab bar. In the recruitment adviser, compare regular and emergency battles against the next voucher. The preview separates spendable Hope, reserves and possible gains after a win.
+- Choose minimize, cancel or quit when closing the main window. The complete ZIP now includes first-use instructions and a 20-page illustrated guide.
+
+**Improvements**
+
+- Map sampling speeds up during panning. Successive views can join across three or more screens when they align uniquely. Partial and disconnected areas stay separate where the connection is unverified.
+- The Chinese launcher prompts you to extract the entire archive if files are missing and offers a recheck. The complete Windows ZIP still includes its runtime.
+
+**Fixes**
+
+- Sami maps could split into two or three partial views during slow pans. The viewer now retains consecutive views and can restore a previously observed road to an isolated node after a cropped pause, using matching landmarks, positions and edges on the same floor.
+- The Blackflow map reader handles more top-edge nodes, partial views under detail panels and some stream layouts. The fix prevents false connections in tested occlusions. Narrow map history views retain nine navigation slots.
+
+**Upgrading and saves**
+
+- From public v0.35.2, back up the portable folder, select the matching delta or full ZIP under Settings → 08 版本更新 and keep using the original root launcher. Keep your four theme profiles. Do not extract the delta manually.
+- For a new installation, fully extract the ZIP into a writable folder and open 00-第一次使用请先看.txt. Keep the old folder when switching channels. Separate profiles are not merged automatically.
+
+**Known limitations**
+
+- This release retains the approved round 131 strategy and 18 model files and updates two map readers. Development replays, historical coordinates and off-screen tests do not establish live accuracy. Physical Tab input was not tested in a live game.
+- Partial history shows observed information and may leave nodes unknown. A connected path does not guarantee sufficient actions or resources. Base XP of 36 for Sami emergency battles on floors 5 and 6 is an estimate. Check the actual result.
+
+### 桌面附件 · Release assets
+
+| ZIP | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Ceobe-Bento-v0.36.0-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip) | 128,283,763 | `6e299182834316e0b5cd9b83e8df1f2b8227b2eea8d0f58b827e72e26ebabc42` |
+| [Ceobe-Bento-v0.36.0-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip) | 253,018,804 | `4aff5188593170e36d1e8746bd3200d2215c4f2a7b56d76493dcabcc24719fa1` |
+| [Ceobe-Bento-v0.35.2-to-v0.36.0-win-x64.delta.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.35.2-to-v0.36.0-win-x64.delta.zip) | 13,146,798 | `62c9b6ffdbdf3c15017ea21455d7d443acbb8c00a5d88c4ba7f653a50db0220d` |
+
 ## v0.35.2
 
 [GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.35.2)

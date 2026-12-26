@@ -136,6 +136,12 @@ public sealed partial class Shell
         string keep=reset?"点墨前试算":last?"末券，仍保手动预留":plan.Goal>0?
             (current==null?"后续想留 ":"原计划 ")+plan.Later+" + "+plan.Promote+ "，合计要留 "+plan.Floor(hard)+grouping:"下张券价可试填";
         string sub=at+"   /   手动预留 "+hard+"   /   "+keep;
+        var meter=ActiveLevel();
+        int lv=meter?.Level??ManualLevel();
+        int add=CommandForecast.NextGain(lv,meter);
+        if(!last&&!reset&&add>0&&hope is int cash){
+            sub+=$"   /   升到 {lv+1} 级 +{add}，不花费预计 {cash+add}（未入账）";
+        }
         var label=WrapText(sub,12,Skin.Accent,M(0,1,0,4));
         label.Uid="留希望 · 门槛";
         string body=HopeMath(note,plan),moreText="";
@@ -170,6 +176,11 @@ public sealed partial class Shell
             more.Uid="留希望 · "+key;pane.Children.Add(more);
         }
         Add(moreText,"抵扣说明");
+        if(!last&&!reset&&!stale&&!compareSeat&&plan.Goal>0&&note.What!=Spend.Verify&&
+            !Meal.ChainLocked(run)&&!Meal.VerifyFirst(run)&&hope.HasValue){
+            var trial=plan.Here is {} here?HPlan.Redeem(hope,hard,plan,here)?.Cash:note.Budget;
+            if(trial is {Floor:>0} &&TicketBattle(trial,meter) is {} nextBattle)pane.Children.Add(nextBattle);
+        }
         Add(Meal.ResetAdvice(window,reset),"清空提醒");
         if(current==null&&!stale)Add(Meal.KeepTicket(run,lunchKind,note,plan),"存券");
         pane.ToolTip="后手是下一张目标的假设报价，「进阶」是为之后进阶另留的希望。默认包含手动预留，若是两件事可切到「另加预留」。末券和点墨都只暂停后手试算，不动手动预留。仅试算当前券，不改存档，不提前加升级收入。";

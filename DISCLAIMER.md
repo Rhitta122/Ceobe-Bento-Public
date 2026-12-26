@@ -29,7 +29,7 @@ Original code is licensed under [AGPL-3.0-only](LICENSE). Game content, trademar
 
 **小刻提供建议，博士亲自操作。** 这是时夜发起的免费、非官方《明日方舟》集成战略助手。项目独立维护，与鹰角网络、游戏运营方和 MAA 团队没有隶属关系。下列来源与致谢不表示对方参与、授权或推荐本项目。
 
-**玩家和维护者使用同一份 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-win-x64.zip)。** 四主题界面、地图识别、隐藏节点估计、招募与路线建议、藏品、Tab 浮栏、录像检索和随包模型都在里面。希望核对实现的开发者请取 [同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-source.zip)。GitHub 自动生成的 Source code 是仓库快照，根目录另有[离线命令行示例](README.md#本地试跑)。
+**玩家和维护者使用同一份 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip)。** 四主题界面、地图识别、隐藏节点估计、招募与路线建议、藏品、Tab 浮栏、录像检索和随包模型都在里面。希望核对实现的开发者请取 [同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip)。GitHub 自动生成的 Source code 是仓库快照，根目录另有[离线命令行示例](README.md#本地试跑)。
 
 ### 素材来源和使用范围
 
@@ -50,7 +50,7 @@ Original code is licensed under [AGPL-3.0-only](LICENSE). Game content, trademar
 
 **Ceobe advises. You play.** Ceobe’s Bento is a free, unofficial companion for Arknights Integrated Strategies, maintained by 时夜. It is independent of Hypergryph, the game operators and the MAA team. Acknowledgements do not imply participation, permission or endorsement.
 
-Players and maintainers use the same [Windows package](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-win-x64.zip). It includes all four themes, map recognition, hidden-node estimates, route and recruitment advice, relic tools, the Tab overlay, replay search and local models. Developers can use the [matching desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.35.2/Ceobe-Bento-v0.35.2-source.zip). GitHub’s generated Source code archive is a snapshot of this repository, which also contains a separate [offline CLI example](README_EN.md#run-the-examples).
+Players and maintainers use the same [Windows package](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip). It includes all four themes, map recognition, hidden-node estimates, route and recruitment advice, relic tools, the Tab overlay, replay search and local models. Developers can use the [matching desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip). GitHub’s generated Source code archive is a snapshot of this repository, which also contains a separate [offline CLI example](README_EN.md#run-the-examples).
 
 ### Materials and terms of use
 

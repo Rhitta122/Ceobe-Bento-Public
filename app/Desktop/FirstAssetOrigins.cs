@@ -49,7 +49,7 @@ internal static partial class FirstAssets {
         handler.UseProxy=false;
 #endif
         using var http=new HttpClient(handler){Timeout=TimeSpan.FromSeconds(35)};
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Ceobe-Bento/0.35.2");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Ceobe-Bento/0.36.0");
         int count=0;
         var timer=System.Diagnostics.Stopwatch.StartNew();
         var last=new Dictionary<string,long>();

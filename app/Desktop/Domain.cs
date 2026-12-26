@@ -23,6 +23,9 @@ public sealed class Spot
 }
 public sealed class Board
 {
+    // Extra geometry from two or more independent rolling observations. Not a new journal step.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public PanStrip? sweep{get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public AtlasTrail? atlas{get;set;}
     // Transient numeric observations from this exact map only.
     [JsonIgnore] internal NodeSight.Icon[]? ScoutSight{get;set;}
     // Only a stable pair of window observations may serve as a local training sample.
@@ -78,7 +81,10 @@ public record Goods(string name,string type,int? value=null,string memo="",strin
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public TossRecord? Toss{get=>used&&type=="通宝"?stamp:null;init=>stamp=value;}
 }
-public record Step(DateTime time,string text,int floor,string stage,Board? board=null);
+public record Step(DateTime time,string text,int floor,string stage,Board? board=null){
+    // A zoomed fragment must never become Run.Map or feed the planner.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public Board? glimpse{get;init;}
+}
 public sealed class Run
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]

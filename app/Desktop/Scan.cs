@@ -10,9 +10,11 @@ public record Reading(Board? Map,Stage? Match,bool Ambiguous,string Message,Box[
     public string Prompt {get;init;}="";
     internal IceScouting.Cue? ScoutPanel{get;init;}
     internal IceTempo Tempo{get;init;}
+    internal Board? Glimpse{get;init;}
     internal HeldSheet? Held {get;init;}
     internal Stall? Shop {get;init;}
     internal int OrbitSpot{get;init;}
+    internal CommandForecast.Meter? CommandMeter {get;init;}
     internal Box[] BattleBoxes{get;init;}=Array.Empty<Box>();
     internal Box[] BattleProof{get;init;}=Array.Empty<Box>();
     internal RosterReader.Result? RosterCandidates {get;init;}
@@ -52,23 +54,40 @@ public static class Scanner {
         int floor=Array.FindIndex(Catalog.Names,1,n=>flat.Contains(n));
         var items=RelicBridge.Names(words.Select(w=>w.text));
         var stage=Catalog.Match(words,out bool ambiguous);
-        bool likely=words.Count(k=>Catalog.Types.Any(t=>k.text.Contains(t))||k.text.Contains("知的"))>=3;
+        int mapWords=words.Count(k=>Catalog.Types.Any(t=>k.text.Contains(t))||k.text.Contains("知的"));
+        bool likely=mapWords>=3;
         string msg=ambiguous?"读到同名关卡，需选择具体变体":stage!=null?"已识别 "+stage.Label:items.Length>0?$"发现 {items.Length} 个物品名称，请在背包确认":"未读到明确的关名或全图";
-        Board? board=null;
-        if(likely||force||words.Length==0){
+        Board? board=null,glimpse=null;
+        // Small widescreen replays can lose every caption but one. Allow a
+        // zoom fragment check, never a new automatic route from this cue.
+        bool viewOnly=!force&&mapWords==1&&floor>0&&image.PixelHeight is >=400 and <480&&
+            flat.Contains("收藏品")&&flat.Contains("编队")&&!ambiguous&&stage==null&&items.Length==0;
+        // A small embedded game can lose every node caption. Allow only
+        // the read-only inset detector on this weaker entry condition.
+        bool insetOnly=!force&&!likely&&mapWords<2&&!viewOnly&&words.Length>=4&&image.PixelHeight>=395&&
+            (floor is >=1 and <=5||flat.Contains("收藏品")&&
+             words.Any(z=>z.y<image.PixelHeight*.09&&z.x>image.PixelWidth*.25&&z.x<image.PixelWidth*.66&&z.text.Length>=2));
+        bool detailOnly=!force&&(ambiguous||stage!=null)&&floor is >=1 and <=5&&mapWords<2;
+        if(likely||mapWords==2||force||words.Length==0||viewOnly||insetOnly||detailOnly){
             try{
                 var map=await BlackFrames.Read(image,words,hint);
-                if(map.Valid()&&(force||map.auto)){
+                bool readOnlyGrid=map is {source:"局部回看",template:"zoom-grid",ok:false,auto:false};
+                if(!force&&map is {source:"局部回看",ok:false,auto:false}&&
+                    (readOnlyGrid||!insetOnly&&!ambiguous&&stage==null)){
+                    map.ok=true;
+                    if(AtlasUnion.Accept(map)){glimpse=map;if(!ambiguous&&stage==null)msg=map.message;}
+                }else if(!viewOnly&&!insetOnly&&!detailOnly&&map.Valid()&&(force||map.auto&&mapWords!=2)){
                     var gold=words.Where(z=>(z.x+z.w/2)*1280/image.PixelWidth is >=1136 and <1248 && (z.y+z.h/2)*720/image.PixelHeight is >=15 and <=53 && z.h*720/image.PixelHeight is >12 and <38 && z.text.All(char.IsDigit)).ToArray();
                     if(gold.Length==1&&int.TryParse(gold[0].text,out int n)&&n is >=0 and <=9999)
                         map.gold=MapMeters.For(map)?.VerifiedGold(n);
                     if(MapMeters.For(map)!=null)map.message+=" · 余额可在本局参谋核对";
                     board=map;msg=map.message;floor=map.floor;stage=null;ambiguous=false;
-                }else if(!ambiguous&&stage==null&&items.Length==0&&!string.IsNullOrWhiteSpace(map.message))
+                }else if(!insetOnly&&mapWords!=2&&!ambiguous&&stage==null&&items.Length==0&&!string.IsNullOrWhiteSpace(map.message))
                     msg=map.ok?"地图置信不足，暂不记入本局":map.message;
             }catch(Exception e) {if(stage==null)msg=e.Message;}
         }
         var answer=new Reading(board,stage,ambiguous,warning+msg,words,items,Math.Max(0,floor),image.PixelWidth,image.PixelHeight);
+        if(glimpse!=null)return answer with{Glimpse=glimpse};
         if(board==null&&stage==null&&!ambiguous){
             try{
                 var hit=await RosterReader.ReadFrame(image,words,force);

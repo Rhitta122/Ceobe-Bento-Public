@@ -87,7 +87,7 @@ public sealed partial class Shell{
         }
         if(run.Floor!=f)info.Children.Add(Pill("设为本区",RecordCurrent));
         if(!example&&!game&&run.Map==null)info.Children.Add(Pill("体验示例",OpenExample));
-        info.Children.Add(RecallEntry(game,f));
+        info.Children.Add(MapTools(game,f));
         info.Children.Add(Pill("密文板",()=>{bagTab=1;if(game)TogglePanel("藏品");else Nav(2);},true));
         int? signal=iceTab==0&&IceLatest(f)is {} chart&&SignalFor(chart)is (int detected,true)?detected:null;
         var strip=Flat(Counters(false,signal:signal),()=>{bagPending="status";OpenPage(2);},"修改本局资源");
@@ -98,6 +98,11 @@ public sealed partial class Shell{
     }
     UIElement IceMap(bool game,int f){
         var b=IceLatest(f);
+        var whole=b==null?null:FloorSnapshot(b);
+        if(iceSingle!=b)iceSingle=null;
+        if(b!=null&&whole is {Count:>1,Geometry:not null}&&b!=iceSingle&&whole.Map.Valid()&&
+           whole.Map.nodes.Count<=36&&whole.Map.edges.Count<=90&&whole.Map.edges.Count>0)
+            return WholeIcePage(game,b,whole);
         var view=IceVisual(b);
         if(b!=null)EnableRecallDrag(view,game,b);
         var history=run.Steps.Where(x=>x.floor==f&&x.board==null).Reverse().Take(18).ToArray();
@@ -120,7 +125,10 @@ public sealed partial class Shell{
             detail.Children.Add(MarginOf(StyleKit.Left(T(e.time.ToString("HH:mm"),11,Sub,false,M(0,0,9)),msg),M(0,8)));
         }
         var side=MapSide(Scroll(detail),12);side.Margin=M(12);side.Width=game?339:324;
-        var bottom=Pair(T(b==null?"当前浏览  ·  "+Catalog.Names[f]:$"{b.time:HH:mm:ss}   ·   {b.nodes.Count} 个节点   ·   "+SamiLinks.Report(b)+(b.gold is int gold?"   ·   源石锭 "+gold:""),12,Sub),Pill("查看本区关卡",()=>ShowIcePanel(game,1)));
+        var overview=whole;
+        var indicator=overview is {Count:>1} ? $"本层合图 · {overview.Map.nodes.Count} 格" : "横拖扫图 · 到头稍停";
+        var open=RecallPill(indicator,()=>{if(b!=null&&iceSingle==b){iceSingle=null;ShowIcePanel(game,0);}else if(b!=null)SetRecall(game,new RecallCursor(run,b));},overview is {Count:>1},true,28,7);
+        var bottom=Pair(T(b==null?"当前浏览  ·  "+Catalog.Names[f]:$"{b.time:HH:mm:ss}   ·   {b.nodes.Count} 个节点   ·   "+SamiLinks.Report(b)+(b.gold is int gold?"   ·   源石锭 "+gold:""),12,Sub),b==null?Pill("查看本区关卡",()=>ShowIcePanel(game,1)):H(open,Pill("查看本区关卡",()=>ShowIcePanel(game,1))));
         bottom.Margin=M(2,7);
         var grid=new Grid();grid.Children.Add(view);
         if(b==null){

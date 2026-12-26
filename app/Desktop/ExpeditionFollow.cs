@@ -59,7 +59,7 @@ internal sealed class ExpeditionFollow
     internal static async Task<Marker?> Probe(BitmapSource frame,Reading read,string current){
         var plain=Detect(read);
         if(plain!=null)return plain;
-        if(read.Map!=null||read.Match!=null||read.Prompt!=""||read.Event!=""||read.Ambiguous||
+        if(read.Glimpse!=null||read.Map!=null||read.Match!=null||read.Prompt!=""||read.Event!=""||read.Ambiguous||
             read.Words.Any(t=>own.Any(t.text.Contains)))return null;
         // Both recognizers work on this same immutable screenshot. Additional
         // clues within one image can never count as the second observation.

@@ -373,6 +373,18 @@ public sealed partial class Shell
                     win.CheckHeld(Check,Page,Tap,args.Contains("held-sample")?args[^2]:null,args.Contains("held-sample")?args.Last():null);
                     win.Close();continue;
                 }
+                if(args.Contains("xp-branch")){
+                    win.CheckBattleEstimate(Check,Page,Tap,folder);
+                    win.Close();continue;
+                }
+                if(args.Contains("grid-sweep")){
+                    win.CheckAtlas(Check,Page,Tap,folder,args);
+                    win.Close();continue;
+                }
+                if(args.Contains("panorama")){
+                    win.CheckPanorama(Check,Page,Tap,folder,args);
+                    continue;
+                }
                 if(args.Contains("recall")){
                     win.CheckRecall(Check,Page,Tap);
                     win.Close();continue;

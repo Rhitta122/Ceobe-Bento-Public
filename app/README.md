@@ -1,17 +1,19 @@
-# 小刻的肉鸽便当 v0.35.2
+# 小刻的肉鸽便当 v0.36.0
 
 Windows x64 · 黑流树海、界园、萨卡兹、萨米
 
 本工具免费、非官方，由时夜维护。与鹰角网络、游戏运营方、MAA 和各资料站无隶属关系，未获官方背书。游戏原图、角色、名称、文字和商标的权利归相应权利人。AGPL-3.0-only 适用于项目有权许可的自有代码。详见[素材来源和使用声明](PROVENANCE.md)。感谢[里雪りあ](https://www.bilibili.com/video/BV15Eaa6AErJ/)带来的灵感，感谢 MAA 团队、资料站维护者、开源贡献者、分享实战的玩家和小霁（OpenAI Codex）。
 
-**本版变化**　四主题共用一份桌面程序、模型和资料。录像检索、同局战前抓位与相似地图可回看原有案例。程序更新增加了模型和录像索引缺件检查。旧的完整安装与本版使用相同的推荐参数。
+**本版变化**　先在地图一侧停一下，缓慢拖过这一层，再在另一侧停稳。「地图 → 地图回看 → 整层路线」可以选起点、终点，检查已经读到的道路。萨米在主地图就能对合图规划路线。只看到了局部时，请让相邻两屏多保留几个相同节点。四主题共用原有策略与权重，改进两份地图识图脚本。上版的录像检索、战前抓位、相似地图案例和更新缺件检查全部保留。
 
 **怎么看案例**　资料里的“留出”记录了当时的评测分组。已随软件提供的旧案例现仅作参考和版本回归，不能证明模型面对全新录像时的准确率。例子不代表当前局必然发生，也不代表抓取后胜率。新盲测资料不随软件分发。
 
 **For players and contributors**　This build keeps the complete maps, model parameters and replay links. Updates must include the model files and replay indexes. Historical evaluation examples are available for reference and regression tests. They are retired from blind evaluation. The new private evaluation set is excluded from this distribution.
 
 
-**从公开版 v0.35.1 升级**，请先备份便携目录，再打开「设置 → 08 版本更新」。可选择匹配的增量包或完整包。校验后继续从原根目录的中文启动器进入，四个主题沿用原档。首次看到使用声明时可以退出，下次从同一入口重开会继续这次升级。不要手动解压增量包。
+**第一次使用**　完整解压，先看同目录的 TXT 或《小刻的肉鸽便当-新手入门指南.pdf》，再双击「小刻的肉鸽便当.exe」。从主地图打开「升级希望」，分别试算普通、紧急作战后下一张券的预算。
+
+**从公开版 v0.35.2 升级**，请先备份便携目录，再打开「设置 → 08 版本更新」。可选择匹配的增量包或完整包。校验后继续从原根目录的中文启动器进入，四个主题沿用原档。首次看到使用声明时可以退出，下次从同一入口重开会继续这次升级。不要手动解压增量包。
 
 **首次正常打开**，小刻先展示五项使用声明。请逐项阅读，手动勾选后选择「确认并继续」或「严格离线启动」。后者只影响本次运行，切换主题仍保持离线。退出或按 Esc 不记录已读。四个主题共用声明修订号，声明内容没有实质变化时，常规升级不用重复确认。体验脚本使用演示档，不会替你确认。
 
@@ -150,14 +152,20 @@ Windows x64 · 黑流树海、界园、萨卡兹、萨米
 
 ## 其他入口
 
-- **地图 → 地图回看**　按层翻看本局地图。萨米可在能唯一对齐时拼回早先的视野。
+- **地图 → 地图回看**　按层翻看本局地图。四主题都可在有可靠重叠时合图，按「整层路线」检查连通。
 - **本局参谋**　核对编队，查看双人搭配和未来三步。黑流「连打」可以比较现在招和留给后战。
 - **Tab 或藏品页**　核对已持有物品，确认后才补缺项。在行商页看「买什么」，先核对价格、余额和预留。
 - **设置 → 02 识图与浮栏**　Tab 失效可检查热键助手。无黄框识别需主动开启，只在本次运行使用。
 
 ## Quick start
 
-**Upgrading from public v0.35.1?** Back up your portable folder. In Settings → 08 版本更新, choose the matching delta or the full package, then use the launcher in the original root. Closing the first-run statement pauses activation. The same launcher resumes it next time. Never extract a delta over your files.
+**New in v0.36.0**  Pause at one edge, pan slowly across the floor with overlapping views, then pause at the other edge. In 地图 → 地图回看 → 整层路线, select a start and a destination to trace observed roads. In Sami you can also plan directly on a merged board. Separate areas stay separate. The road count alone does not tell you the action cost. Revisit gaps if a view could not be aligned.
+
+Blackflow can now keep a partial view when the top row is clipped or a detail panel is open. Partial readings remain in map history. The new 升级希望 panel compares normal and emergency battle outcomes before spending Hope. A forecast never increases your current balance. Sami floors 5 and 6 use an estimate for emergency experience. This release keeps the existing strategy parameters and weights. It updates two map readers.
+
+Use the Chinese launcher after extracting the entire archive. The text guide and illustrated PDF are in the same folder. Closing the main window now offers minimize, cancel, or exit.
+
+**Upgrading from public v0.35.2?** Back up your portable folder. In Settings → 08 版本更新, choose the matching delta or the full package, then use the launcher in the original root. Closing the first-run statement pauses activation. The same launcher resumes it next time. Never extract a delta over your files.
 
 **First launch.** Read the five statements and tick the box yourself. Choose 确认并继续 to continue with your settings or 严格离线启动 for one offline session across all four themes. Esc and closing the window leave the statement unread. The revision is shared across themes. Demo runs do not acknowledge it.
 
@@ -269,7 +277,7 @@ Confirm the current ticket price in 本局参谋 → 招募 to compare recruitin
 
 ### Settings 08 / Version updates
 
-Use the in-app updater for v0.35.1. When switching channels, install the full package separately and keep the previous folder. Never unpack a delta over an existing installation.
+Use the in-app updater for v0.35.2. When switching channels, install the full package separately and keep the previous folder. Never unpack a delta over an existing installation.
 
 A fresh folder starts a separate profile. Launch the old version from its original root if you need to continue a saved run. New and old profiles are not merged automatically.
 

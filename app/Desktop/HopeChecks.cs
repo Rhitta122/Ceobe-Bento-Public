@@ -115,10 +115,14 @@ public sealed partial class Shell
         tap("参谋 · 招募");tap("参谋 · 比较券面");
         ok(has("留希望 · 后手")&&has("留希望 · 进阶")&&has("留希望 · 末券"),"本局参谋有试算入口");
         ok(EvidenceText("留希望 · 门槛").Contains("希望 9"),"试算取当前希望");
+        levelRun=run;levelFloor=run.Floor;levelAt=Environment.TickCount64;lastMeter=new CommandForecast.Meter(2,8,Goal:24);
         testLater!(7);
         ok(EvidenceText("留希望 · 门槛").Contains("合计要留 7"),"预留默认同一笔");
         ok(EvidenceText("留希望 · 门槛").Contains("含手动预留"),"口径明示，默认后手含已有预留");
         page("draft-7",1366,768);
+        ok(has("留希望 · 一战"),"战后试算接入本券后手");
+        page("after-battle",1366,768);
+        tap("留希望 · 一战");ClearLevelReadings();
         testGrowth!(3);
         ok(EvidenceText("留希望 · 门槛").Contains("合计要留 10"),"再考虑进阶");
         ok(has("留希望 · 本券目标")&&testChoices.Any(z=>z.Name=="能天使"&&z.Price==7),"实价可标记本人");
