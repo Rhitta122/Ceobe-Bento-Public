@@ -5,8 +5,8 @@
 <h1 align="center">Ceobe’s Bento · 小刻的肉鸽便当</h1>
 
 <p align="center">
-  <a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip"><strong>Download for Windows x64 · v0.36.0</strong></a> · <a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0">Release notes and checksums</a>
-  <br/><small>Full ZIP for new users. Delta available from v0.35.2. On v0.13.0, download manually and extract separately. The old updater has a 16 MiB limit.</small>
+  <a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip"><strong>Download for Windows x64 · v0.36.1</strong></a> · <a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1">Release notes and checksums</a>
+  <br/><small>Full ZIP for new users. Delta available from v0.36.0. On v0.13.0, download manually and extract separately. The old updater has a 16 MiB limit.</small>
 </p>
 
 <p align="center">
@@ -26,11 +26,13 @@
 
 ## Get started
 
-**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0) · [Changelog](CHANGELOG.md)
+**[Download the 38-page beginner’s guide (PDF in Chinese)](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.36.1/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　Start on page 1 or use the shortcuts on page 2. See page 17 for Tab, 19 for long maps, 24 for hope after leveling up and 35 for missing saves.
+
+**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1) · [Changelog](CHANGELOG.md)
 
 [Browse desktop code](app/Desktop/Program.cs) · [Build the Windows app](app/构建说明.md) · [Four themes in v0.36.0](docs/SCREENS.md) · [Report a reproducible case](CONTRIBUTING.md)
 
-> **On public v0.35.2?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.35.2-to-v0.36.0-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
+> **On public v0.36.0?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.0-to-v0.36.1-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
 
 **Switching channels?** Save your progress, close the old app and back up its folder. Check the SHA-256 on the release page and extract the Windows ZIP into a fresh writable folder. Keep your old installation intact and skip its updater.
 >
@@ -38,7 +40,7 @@
 >
 > **Upgrading from v0.13.0? Download the Windows ZIP manually.** The previous updater has a 16 MiB limit. Keep the old folder and its 便当记录 directory. The current app cannot import that format.
 
-1. Check the ZIP’s SHA-256 against the [release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0). Extract the entire archive to a new writable folder. Run **小刻的肉鸽便当.exe**. The app includes its runtime and works without MAA, an SDK or AI setup. The program is unsigned. Stop if security software raises a warning and verify the source.
+1. Check the ZIP’s SHA-256 against the [release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1). Extract the entire archive to a new writable folder. Run **小刻的肉鸽便当.exe**. The app includes its runtime and works without MAA, an SDK or AI setup. The program is unsigned. Stop if security software raises a warning and verify the source.
 2. Select Blackflow, Jie Garden, Sarkaz or Sami. Use **预览浮栏** to preview the overlay or **换一张** to change the guide. Each theme remembers your choice.
 3. Open the full map in the official Simplified Chinese PC client. Use the companion’s map view to read the game window, press **F5** to refresh or drop in a screenshot. Switch back to the game and press **Tab** to toggle the overlay. The game may receive that keystroke as well.
 
@@ -48,7 +50,7 @@ To stay offline from first launch, run **本次严格离线.cmd**. Normal startu
 
 To improve a recommendation, try [the same map with one less point of energy](CONTRIBUTING.md). Share a counterexample, document a stage mechanic or propose a code fix. You can inspect the historical cases the app uses. New blind tests and answers stay separate. Published examples are excluded from future blind scores.
 
-## Boss preparation and everyday use in v0.36.0
+## Boss preparation and everyday use in v0.36.1
 
 ### Follow a long floor across screens
 
@@ -56,7 +58,7 @@ Pause at one edge of the map, pan slowly with a few nodes in common between view
 
 Open **升级希望** to compare the Hope remaining after a regular or emergency win. If the voucher comes first, spend only what you have. The base 36 XP shown for emergency battles on Sami floors 5 and 6 is an estimate.
 
-[Four theme examples](docs/SCREENS.md) · [20-page guide in Chinese](app/小刻的肉鸽便当-新手入门指南.pdf) · [First-use notes](app/00-第一次使用请先看.txt)
+[Four theme examples](docs/SCREENS.md) · [38-page guide in Chinese](app/小刻的肉鸽便当-新手入门指南.pdf) · [First-use notes](app/00-第一次使用请先看.txt)
 
 | Goal | Where to start |
 | --- | --- |
@@ -116,7 +118,7 @@ Open **升级希望** to compare the Hope remaining after a regular or emergency
 
 **If Tab does not respond**, put the game in front first. On the official PC client, select Tab 没反应？ to retry permission for Tide.Tab.exe in the current directory, or switch to F7–F10. **To request borderless capture**, open Settings 02 and turn on 无黄框识别 for this session. Normal capture remains available if permission fails. The two permissions are independent.
 
-If a small Hope gain leaves a shortfall, the app can suggest keeping your cash. Enter your own budget for future stock and recheck it after buying or refreshing. Purchases, withdrawals, refreshes and bookkeeping stay under your control. [See all changes, fixes and limitations](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)
+If a small Hope gain leaves a shortfall, the app can suggest keeping your cash. Enter your own budget for future stock and recheck it after buying or refreshing. Purchases, withdrawals, refreshes and bookkeeping stay under your control. [See all changes, fixes and limitations](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)
 
 ## Reading the four maps
 
@@ -157,7 +159,7 @@ The original v0.12.0 demo screenshots are preserved below. See [the current four
 
 ## Release
 
-**[v0.36.0 for Windows](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)** includes shop advice, inventory review, map history and a preview of up to three steps across four themes. You can budget Hope, reserve funds for new stock and plan two battles in Blackflow. Settings now include Tab troubleshooting and optional borderless capture. Use [Ceobe-Bento-v0.36.0-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip) to run the app or [Ceobe-Bento-v0.36.0-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip) to build it. GitHub’s automatic Source code archives are repository snapshots. Use the matching desktop source ZIP to rebuild this release.
+**[v0.36.1 for Windows](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)** includes shop advice, inventory review, map history and a preview of up to three steps across four themes. You can budget Hope, reserve funds for new stock and plan two battles in Blackflow. Settings now include Tab troubleshooting and optional borderless capture. Use [Ceobe-Bento-v0.36.1-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip) to run the app or [Ceobe-Bento-v0.36.1-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip) to build it. GitHub’s automatic Source code archives are repository snapshots. Use the matching desktop source ZIP to rebuild this release.
 
 **Earlier CLI preview · strategy-v0.12.0** · [Run the examples](#run-the-examples)
 
@@ -173,7 +175,7 @@ The original CLI verification passed 5,936 self-checks, six route examples, four
 
 **Ceobe advises. You play.** Ceobe’s Bento is a free, unofficial companion for Arknights Integrated Strategies, maintained by 时夜. It is independent of Hypergryph, the game operators and the MAA team. Acknowledgements do not imply participation, permission or endorsement.
 
-Players and maintainers use the same [Windows package](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip). It includes all four themes, map recognition, hidden-node estimates, route and recruitment advice, relic tools, the Tab overlay, replay search and local models. Developers can use the [matching desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip). GitHub’s generated Source code archive is a snapshot of this repository, which also contains a separate [offline CLI example](#run-the-examples).
+Players and maintainers use the same [Windows package](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip). It includes all four themes, map recognition, hidden-node estimates, route and recruitment advice, relic tools, the Tab overlay, replay search and local models. Developers can use the [matching desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip). GitHub’s generated Source code archive is a snapshot of this repository, which also contains a separate [offline CLI example](#run-the-examples).
 
 ### Materials and terms of use
 
@@ -377,7 +379,7 @@ Strict offline mode disables external navigation, local and remote AI connection
 
 It counts as one false alarm for 诡意行商 and one miss for 失与得. A hit requires the right type at the **same node before the reveal**. The review discusses the mistake once and suggests what to watch for next time.
 
-**The Windows app v0.36.0** starts disconnected. Each of the four themes has its own settings. AI currently reviews only text from completed Sami runs with 诡秘的预感, covering 失与得, 先行一步, 树篱之途 and 诡意行商. Its suggestions do not change the map or training samples. All local features work without AI.
+**The Windows app v0.36.1** starts disconnected. Each of the four themes has its own settings. AI currently reviews only text from completed Sami runs with 诡秘的预感, covering 失与得, 先行一步, 树篱之途 and 诡意行商. Its suggestions do not change the map or training samples. All local features work without AI.
 
 #### Connecting your service
 
@@ -407,13 +409,13 @@ The first connection has no preselected provider or model. Advanced settings inc
 
 ## 🔄 Software Updates
 
-**v0.13.0** requires a manual [Windows ZIP download](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip) and a separate folder. Keep earlier installations and their backups. Changing channels requires the full ZIP in a separate folder.
+**v0.13.0** requires a manual [Windows ZIP download](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip) and a separate folder. Keep earlier installations and their backups. Changing channels requires the full ZIP in a separate folder.
 
 Normal startup follows update preferences. Strict offline, demo and test modes skip update checks. The update channel and public feedback service use separate repositories. Keep credentials out of feedback.
 
 - For the first switch, use the new folder and keep the old one as a backup. Separate histories do not merge automatically.
 - For later updates on this channel use the root launcher. Each theme keeps its own records. Install only compatible Windows packages, never the source ZIP.
-- Automatic downloads and activation are off by default. Use the full package for a fresh install. The delta in this release works only from public v0.35.2.
+- Automatic downloads and activation are off by default. Use the full package for a fresh install. The delta in this release works only from public v0.36.0.
 - Updates can switch on the next launch. The app backs up records before activation, including progress made after staging. Rolling back the app keeps your latest saves.
 - If a local archive lacks a known checksum, the updater can look up the release on GitHub without uploading your file. For offline checks, supply a trusted SHA-256 value separately. A matching checksum alone does not establish authenticity.
 
@@ -588,7 +590,7 @@ Our movement rules were independently implemented using [PRTS](https://prts.wiki
 
 ### Desktop project
 
-These references include both materials used by the desktop app and projects consulted during development. The v0.36.0 archives include reference data, icons, stage data and recognition files. See PROVENANCE.md, Bento.Resources.json and notices inside each archive. Third-party materials retain their own rights. Developer training services, credentials, gameplay recordings and personal saves are excluded.
+These references include both materials used by the desktop app and projects consulted during development. The v0.36.1 archives include reference data, icons, stage data and recognition files. See PROVENANCE.md, Bento.Resources.json and notices inside each archive. Third-party materials retain their own rights. Developer training services, credentials, gameplay recordings and personal saves are excluded.
 
 | Project | Scope |
 | --- | --- |
@@ -620,7 +622,7 @@ Thank you to the contributors at [影语集](https://arkrog.com/), including 云
 
 ## Feedback and security
 
-For a Windows issue, give the app version, theme and steps to reproduce with a practice run. For the desktop source and its build tests, use [the matching archive](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip).
+For a Windows issue, give the app version, theme and steps to reproduce with a practice run. For the desktop source and its build tests, use [the matching archive](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip).
 
 Use the CLI with small, trusted inputs. Keep it isolated from untrusted traffic. For a security issue, use GitHub’s private reporting option if available. Otherwise request a private contact channel in an issue without posting exploit details, screenshots, credentials or personal records.
 

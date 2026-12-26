@@ -10,8 +10,8 @@
     <AssemblyName>Tide</AssemblyName>
     <AssemblyTitle>小刻的肉鸽便当</AssemblyTitle>
     <Product>小刻的肉鸽便当</Product>
-    <Version>0.36.0</Version>
-    <InformationalVersion>0.36.0</InformationalVersion>
+    <Version>0.36.1</Version>
+    <InformationalVersion>0.36.1</InformationalVersion>
     <ApplicationIcon>tide.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>Tide</RootNamespace>

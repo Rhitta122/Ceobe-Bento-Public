@@ -5,8 +5,8 @@
 <h1 align="center">小刻的肉鸽便当 · Ceobe’s Bento</h1>
 
 <p align="center">
-  <a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip"><strong>下载 Windows x64 免安装版 · v0.36.0</strong></a>　·　<a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0">发布说明与校验值</a>
-  <br/><small>从 v0.35.2 可增量升级，首次安装请用完整包。v0.13.0 更新器上限为 16 MiB，请手动下载，单独解压并保留旧档。</small>
+  <a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip"><strong>下载 Windows x64 免安装版 · v0.36.1</strong></a>　·　<a href="https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1">发布说明与校验值</a>
+  <br/><small>从 v0.36.0 可增量升级，首次安装请用完整包。v0.13.0 更新器上限为 16 MiB，请手动下载，单独解压并保留旧档。</small>
 </p>
 
 <p align="center">
@@ -26,11 +26,13 @@
 
 ## 下载与使用
 
-**[Windows x64 免安装包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip)** · [对应桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip) · [更新与修复](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0) · [版本记录](CHANGELOG.md)
+**[下载 38 页新手指南 PDF](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.36.1/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　第一次用，从第 1 页开始。遇到问题，第 2 页可以直接跳到解法。第 17 页排查 Tab，第 19 页看长地图，第 24 页试算升级希望，第 35 页找回旧记录。
+
+**[Windows x64 免安装包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)** · [对应桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip) · [更新与修复](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1) · [版本记录](CHANGELOG.md)
 
 [浏览桌面源码](app/Desktop/Program.cs) · [构建桌面版](app/构建说明.md) · [v0.36.0 四主题界面](docs/SCREENS.md) · [提交可复现的反例](CONTRIBUTING.md)
 
-> **公开版 v0.35.2 升级**　先备份，再用「设置 → 08 版本更新」选择[配对增量包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.35.2-to-v0.36.0-win-x64.delta.zip)或完整包。从原根目录启动，四主题继续使用原档。请勿解压增量包覆盖旧文件。
+> **公开版 v0.36.0 升级**　先备份，再用「设置 → 08 版本更新」选择[配对增量包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.0-to-v0.36.1-win-x64.delta.zip)或完整包。从原根目录启动，四主题继续使用原档。请勿解压增量包覆盖旧文件。
 
 **从其他渠道切换**　请先保存进度，退出旧助手并备份整个旧目录。手动核对发布页的 SHA-256，将 Windows ZIP 完整解压到新的可写目录。请勿覆盖旧目录或用旧版更新器载入。
 >
@@ -38,7 +40,7 @@
 >
 > **从 v0.13.0 升级，请手动下载新版并单独解压。** 旧版的 16 MiB 更新上限装不下这次的完整包。保留旧目录和「便当记录」，旧格式不会自动导入新版。
 
-1. 在[发布页](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)核对 Windows ZIP 的 SHA-256。将整个压缩包解压到新的可写文件夹，运行 **小刻的肉鸽便当.exe**。无需安装 .NET SDK、MAA 或配置 AI。程序未签名。遇到安全警告时请停止并核验文件来源。
+1. 在[发布页](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)核对 Windows ZIP 的 SHA-256。将整个压缩包解压到新的可写文件夹，运行 **小刻的肉鸽便当.exe**。无需安装 .NET SDK、MAA 或配置 AI。程序未签名。遇到安全警告时请停止并核验文件来源。
 2. 首页选黑流树海、界园、萨卡兹或萨米。想先看看效果，可以点 **预览浮栏**。左边的小刻可以换一张，每个主题会记住自己的选择。
 3. 官服 PC 端打开完整地图，在助手的「探索地图」中读取窗口。按 **F5** 可重读，也可拖入截图。回到游戏按 **Tab** 开关浮栏。游戏也可能收到按键。
 
@@ -48,7 +50,7 @@
 
 想试着改进推荐？先看[只差一点行动力的两张地图](CONTRIBUTING.md)。你可以提交一条反例、补充关卡依据或修正代码。软件会引用旧案例，你也可以查阅和复核。新盲测题和答案独立保存，已公开的例子不再计入新盲测成绩。
 
-## v0.36.0 决战准备与常用操作
+## v0.36.1 决战准备与常用操作
 
 ### 长图怎么接起来
 
@@ -56,7 +58,7 @@
 
 这张券用不用？在 **升级希望** 里核对等级、经验和希望，比较普通和紧急作战获胜后的余额。若先拿券后打仗，请按当前余额算。萨米五、六层紧急的基础经验暂按 36 估算。
 
-[看四主题实图示例](docs/SCREENS.md) · [20 页入门指南](app/小刻的肉鸽便当-新手入门指南.pdf) · [首次使用说明](app/00-第一次使用请先看.txt)
+[看四主题实图示例](docs/SCREENS.md) · [38 页入门指南](app/小刻的肉鸽便当-新手入门指南.pdf) · [首次使用说明](app/00-第一次使用请先看.txt)
 
 | 想做什么 | 入口和用法 |
 | --- | --- |
@@ -116,7 +118,7 @@
 
 **Tab 没反应时**，先切回游戏前台。官服 PC 端取消过辅助权限，可在主窗口点「Tab 没反应？」重新授权本目录的 Tide.Tab.exe，或改用 F7–F10。**想隐藏采集黄框**，在「设置 → 02 识图与浮栏」开启「无黄框识别」。它只在本次运行有效，授权不成功仍可正常识图。两种权限相互独立。
 
-普通希望加成没有补上实际缺口时，助手会建议先留钱。新货预算由你填写，刷新或购买后请按新画面重算。助手不会代买、刷新、取款或自动入账。[查看全部新增、修复和已知限制](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)
+普通希望加成没有补上实际缺口时，助手会建议先留钱。新货预算由你填写，刷新或购买后请按新画面重算。助手不会代买、刷新、取款或自动入账。[查看全部新增、修复和已知限制](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)
 
 ## 四个主题怎么读图
 
@@ -157,7 +159,7 @@
 
 ## 发布声明
 
-**[v0.36.0 · Windows x64](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)** 支持四主题首领对策、行商建议、持有藏品核对、地图回看和最多三步的路线提示。也能试算希望、预留刷新后的购入预算和安排黑流两战。设置里可以处理 Tab 无响应或选择无黄框识别。玩家下载 [Ceobe-Bento-v0.36.0-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip)，编译桌面版请用 [Ceobe-Bento-v0.36.0-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip)。GitHub 自动生成的 Source code 是仓库快照。编译本版请优先使用配套桌面源码包。
+**[v0.36.1 · Windows x64](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)** 支持四主题首领对策、行商建议、持有藏品核对、地图回看和最多三步的路线提示。也能试算希望、预留刷新后的购入预算和安排黑流两战。设置里可以处理 Tab 无响应或选择无黄框识别。玩家下载 [Ceobe-Bento-v0.36.1-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)，编译桌面版请用 [Ceobe-Bento-v0.36.1-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip)。GitHub 自动生成的 Source code 是仓库快照。编译本版请优先使用配套桌面源码包。
 
 **早期命令行版 strategy-v0.12.0** · [试跑说明](#本地试跑)
 
@@ -165,7 +167,7 @@
 
 **`strategy-v0.12.0` 发布的是命令行决策核心源码，不含 Windows 桌面助手、安装程序、游戏素材、识图模型或 AI 接入中心。**
 
-前往[发布页](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)，下载 **Source code (zip)**，解压后用 .NET 10 SDK 构建。无需游戏账号或 API 密钥。
+前往[发布页](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)，下载 **Source code (zip)**，解压后用 .NET 10 SDK 构建。无需游戏账号或 API 密钥。
 
 - 路线示例可比较行动力为 3、2 和未知时的选择。
 - 招募示例可调整预算、队伍缺口与预留资源，比较新招、晋升和单场雇用。
@@ -173,9 +175,9 @@
 
 [本地试跑和参数说明](#本地试跑) · [录像与训练](#录像与训练) · [来源与授权](#来源与授权) · [给社区的信](#致社区的一封信)
 
-**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0) · [Changelog](CHANGELOG.md)
+**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1) · [Changelog](CHANGELOG.md)
 
-**On public v0.35.2?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.35.2-to-v0.36.0-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
+**On public v0.36.0?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.0-to-v0.36.1-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
 
 **Switching channels?** Save your progress, close the old app and back up its folder. Check the SHA-256 on the release page and extract the Windows ZIP into a fresh writable folder. Keep your old installation intact and skip its updater.
 
@@ -185,7 +187,7 @@ Keep the old folder and its saves. The v0.13.0 updater has a 16 MiB limit. Downl
 
 **小刻提供建议，博士亲自操作。** 这是时夜发起的免费、非官方《明日方舟》集成战略助手。项目独立维护，与鹰角网络、游戏运营方和 MAA 团队没有隶属关系。下列来源与致谢不表示对方参与、授权或推荐本项目。
 
-**玩家和维护者使用同一份 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip)。** 四主题界面、地图识别、隐藏节点估计、招募与路线建议、藏品、Tab 浮栏、录像检索和随包模型都在里面。希望核对实现的开发者请取 [同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip)。GitHub 自动生成的 Source code 是仓库快照，根目录另有[离线命令行示例](#本地试跑)。
+**玩家和维护者使用同一份 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)。** 四主题界面、地图识别、隐藏节点估计、招募与路线建议、藏品、Tab 浮栏、录像检索和随包模型都在里面。希望核对实现的开发者请取 [同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip)。GitHub 自动生成的 Source code 是仓库快照，根目录另有[离线命令行示例](#本地试跑)。
 
 ### 素材来源和使用范围
 
@@ -567,7 +569,7 @@ Keep the old folder and its saves. The v0.13.0 updater has a 16 MiB limit. Downl
 
 ### 4. 开源与透明
 
-可用[同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-source.zip)核验窗口识图、存档、网络请求和更新逻辑。仓库根目录的策略工程用于命令行示例。
+可用[同版本桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip)核验窗口识图、存档、网络请求和更新逻辑。仓库根目录的策略工程用于命令行示例。
 
 ### 开放式 AI 接入中心
 
@@ -577,7 +579,7 @@ Keep the old folder and its saves. The v0.13.0 updater has a 16 MiB limit. Downl
 
 算一次「诡意行商」误报，也算一次「失与得」漏判。只有揭晓前在**同一格**明确预测对了类型，才算命中。复盘会把同一处错误放在一起讲，并给出下局可以留意的线索。
 
-**桌面版 v0.36.0** 的四个主题都能配置 AI，默认「未连接」。目前只开放萨米「诡秘的预感」的战后文字复盘，核对失与得、先行一步、树篱之途和诡意行商。建议不会改写地图或训练样本。不接入 AI 也可以正常使用本地功能。
+**桌面版 v0.36.1** 的四个主题都能配置 AI，默认「未连接」。目前只开放萨米「诡秘的预感」的战后文字复盘，核对失与得、先行一步、树篱之途和诡意行商。建议不会改写地图或训练样本。不接入 AI 也可以正常使用本地功能。
 
 #### 连接你自己的服务
 
@@ -607,7 +609,7 @@ Keep the old folder and its saves. The v0.13.0 updater has a 16 MiB limit. Downl
 
 ## 桌面版更新渠道
 
-**v0.13.0 手动版** 请手动下载 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.0/Ceobe-Bento-v0.36.0-win-x64.zip)，单独解压。旧版更新器有 16 MiB 上限，请保留原目录和记录。
+**v0.13.0 手动版** 请手动下载 [Windows 完整包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)，单独解压。旧版更新器有 16 MiB 上限，请保留原目录和记录。
 
 普通启动按偏好查询 GitHub，严格离线、演示和测试均跳过。程序更新与公开反馈使用不同仓库。请勿在反馈里附上令牌或密钥。
 
@@ -629,7 +631,7 @@ Keep the old folder and its saves. The v0.13.0 updater has a 16 MiB limit. Downl
 - 激活新版本前备份记录。更新可等到下次启动再切换，期间仍可使用旧版本写入本局和笔记。
 - 回退只切换程序，记录仍使用最新内容。需要恢复历史资料时请保留备份，避免混拷不同目录中的数据库。
 - 只认桌面正式版附件，跳过策略标签、匹配源码、草稿和预发布。
-- 本版提供完整包、配套桌面源码和仅从 v0.35.2 起用的增量包。
+- 本版提供完整包、配套桌面源码和仅从 v0.36.0 起用的增量包。
 - 升级请在游戏结束后操作。核实新版本和四主题进度，再继续游玩。
 
 选择本机更新包时，如果没有校验值，联网模式可向 GitHub 查询对应发布记录，不上传本机文件。校验摘要可以发现文件变化，不能独立证明发布者身份。
@@ -1068,7 +1070,7 @@ dotnet bin/Release/net10.0/Bento.Strategy.dll --roster < samples/jobs.jsonl
 
 ### 桌面项目的参考范围
 
-以下含桌面版用到的资源和研究时的对照。v0.36.0 将图鉴、游戏图标、关卡资料和识图文件随包提供。具体来源、原权利与许可见压缩包中的 PROVENANCE.md、Bento.Resources.json 和对应声明。项目代码许可不覆盖第三方素材。未附训练视频、个人记录、开发训练服务或密钥。
+以下含桌面版用到的资源和研究时的对照。v0.36.1 将图鉴、游戏图标、关卡资料和识图文件随包提供。具体来源、原权利与许可见压缩包中的 PROVENANCE.md、Bento.Resources.json 和对应声明。项目代码许可不覆盖第三方素材。未附训练视频、个人记录、开发训练服务或密钥。
 
 #### 核心资源与数据来源
 

@@ -1,5 +1,65 @@
 # 版本记录 · Release notes
 
+## v0.36.1
+
+[GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)
+
+这次更新了 38 页《新手入门指南》。第一次用，从第 1 页开始。遇到问题，翻到第 2 页点选你的情况。地图拖不全看第 19 页，升级后找不到记录看第 35 页。软件免费，请认准 Rhitta122/Ceobe-Bento-Public。
+
+**新增功能**
+
+- 指南第 2 页新增 24 个常见问题入口。点击问题跳到对应步骤，或用 38 个书签直接翻页。
+
+**体验改进**
+
+- 第 16 至 24 页按实际操作讲解 Tab、黑屏、黄框、慢拖整层地图、查路和升级后的希望试算。第 33 至 38 页讲备份、升级、找回记录和核对反馈回执。
+
+**问题修复**
+
+- 旧指南从已有压缩包讲起，第一次下载容易选错文件或误开 Tide.exe。现在从找到 Windows 完整包开始，一步步讲解完整解压、打开中文启动器和排查启动提示。
+
+**升级与存档**
+
+- 使用公开版 v0.36.0 时，先备份便携目录，再到「设置 → 08 版本更新」选择配套增量或完整包。继续从原根目录的「小刻的肉鸽便当.exe」启动，保留四主题档案。请勿手动解压增量。
+- 首次使用请下载 Windows 完整包并解压到可写目录。只想看教程，可从仓库首页直接下载 PDF。
+
+**已知限制**
+
+- 本版只修订教程和说明。图解取自 v0.36.0，保留示例版本号。地图、识图、策略、18 份模型权重和存档格式均沿用 v0.36.0。
+
+### English
+
+This release expands the Chinese beginner’s guide to 38 pages. Start on page 1 or pick a problem on page 2. For a long map see page 19. For missing records after an update see page 35. The app is free. Download it from Rhitta122/Ceobe-Bento-Public.
+
+**New features**
+
+- Page 2 has 24 shortcuts for common issues. Choose a question or use one of the 38 bookmarks to go straight to a step.
+
+**Improvements**
+
+- Pages 16–24 cover Tab, black screens, the capture border, panning across a floor, tracing a path and checking hope after a level-up. Pages 33–38 cover backups, upgrades, finding saves and checking feedback receipts.
+
+**Fixes**
+
+- The old guide assumed you already had the ZIP. It now shows which Windows download to choose, how to extract everything and how to use 小刻的肉鸽便当.exe if you opened Tide.exe by mistake.
+
+**Upgrading and saves**
+
+- From public v0.36.0, back up the portable folder and choose the matching delta or full ZIP under Settings → 08 版本更新. Keep using 小刻的肉鸽便当.exe in the original root to retain your four profiles. Do not extract the delta yourself.
+- New users should extract the full Windows ZIP to a writable folder. To read just the guide, download the PDF from the repository home page.
+
+**Known limitations**
+
+- This is a documentation update. The screenshots retain their original v0.36.0 labels. Maps, recognition, strategy, all 18 model weight files and the save format are unchanged.
+
+### 桌面附件 · Release assets
+
+| ZIP | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Ceobe-Bento-v0.36.1-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip) | 130,626,816 | `ba2cc893bc5393abfa9fa3ebdac1190706079281e38cb727fd5db9eceec308b6` |
+| [Ceobe-Bento-v0.36.1-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip) | 255,361,761 | `6066d47e621ff00a87ea868a40d44098d8aeed96e13bcc08b0862384da72c9a8` |
+| [Ceobe-Bento-v0.36.0-to-v0.36.1-win-x64.delta.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.0-to-v0.36.1-win-x64.delta.zip) | 15,468,342 | `1a960a185219fe521902a5a6a1ac59060cef6fd5a074b04d85c478b3d4a1e3ce` |
+
 ## v0.36.0
 
 [GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.0)
