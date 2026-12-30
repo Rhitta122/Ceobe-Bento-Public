@@ -10,6 +10,13 @@ internal static partial class LunchCoach
     internal sealed record Hedge(string Lead,string Detail,string Crew){
         internal Role[] Posts{get;init;}=Array.Empty<Role>();
     }
+    // The operator pair is a first-deployment estimate. Only compare the
+    // optional two barriers with the fixed bonus, never the unknown live DP.
+    internal static string PitOpening(int pair,int bonus){
+        int total=pair+10,rest=total-bonus;
+        return $"若两只路障各 5 费，连人共 {total} 费。"+
+            (rest>0?$"单算加费还差 {rest}，先看场上余费。":"仅靠加费就够，仍要等路障冷却。");
+    }
     internal static Hedge? CounterFor(Junction x,int id)
     {
         var r=x.Run;
@@ -195,9 +202,54 @@ internal static partial class LunchCoach
         if(id==4&&f>2&&!Has("谒日之祈")&&!Has("祭日之契"))
             return Show("先核救援进度","没见信物就先核已经做过的选择。不要回头留 10 锭或假定灰坑已开放。",Role.Heal,Role.Block);
         if(id==4&&f==6)return Show("按熄日现有队员准备",Has("祭日之契")?"持契使再部署时间延长 50%。看谁能及时接班，别重复排跨区。":"先确认区域与信物，别靠层号认定一定会打熄日。",Role.Heal,Role.Block);
+        // Stage selection and holding the prayer do not prove either the
+        // explorer's survival or the outcome of the button encounter.
+        if(Black&&id==4&&f is >=3 and <=5&&Has("谒日之祈")&&!Has("祭日之契")){
+            if(x.Step(4)>=2)
+                return Show("先核对祭日之契","已记灰坑步骤，背包里还没核到契。先查战后收藏品，再安排移动和轮换。");
+            // Keep the first reliable anti-air option ahead of an income bid.
+            // A short-lived substitute or an uncertain skill cannot cover it.
+            var ready=Routable(r,null);
+            var first=FitCrew(r,null,ready,out var openings,Role.Air,Role.Block);
+            string caution=Has("生命蓝图")?"已有蓝图，精英和领袖登场后的前 30 秒有物法减伤。":"求稳可跳过制图桌的生命蓝图。";
+            string pit="按大红按钮前先确认探险者还在。灰坑里他不回费，也不能直接治疗。治疗留给接敌干员。";
+            const string end="护到 240 技力会自动开技，战后核对祭日之契。";
+            if(Read(r).Capacity==1)
+                return Show("灰坑先核编队上限",pit+"目前只记了 1 个编队位，核对出战名单再排对空和接敌。"+end+caution);
+            if(BranchSeats(r,null,ready,Role.Air).Gaps.Length!=0)
+                return Show("灰坑先补稳定对空",pit+"别为回费换下唯一的防空人选。"+end+caution,Role.Air);
+            if(first.Gaps.Length!=0)
+                return Show("灰坑先补接敌",pit+"先留住对空人选，补一名能及时挡住地面敌人的干员。"+end+caution,Role.Air,Role.Block);
+            // Only the fixed starting bonus counts here, not stage DP, future
+            // income, the relic price, or a guess at the player's current DP.
+            var costs=EntryCosts.For(r);
+            if(first.Unclear==0&&costs.FlatStart>0&&x.Team is not {Moving.Length:>0}){
+                // A valid assignment may not be affordable. For two distinct roles,
+                // at most one cheaper eligible name can be taken by the other role.
+                var prices=openings.Select(o=>(o.Id,o.Stable,Fee:costs.Card(o.Id,BossGuide.Rank(r,o.Id))?.First))
+                    .Where(o=>o.Fee is >0&&o.Fee<costs.FlatStart)
+                    .OrderBy(o=>o.Fee).ThenBy(o=>o.Id,StringComparer.Ordinal).ToArray();
+                var sky=prices.Where(o=>(o.Stable&Role.Air)!=0).Take(2);
+                var guard=prices.Where(o=>(o.Stable&Role.Block)!=0).Take(2);
+                var pairs=from air in sky from ground in guard
+                          where air.Id!=ground.Id
+                          let total=air.Fee.GetValueOrDefault()+ground.Fee.GetValueOrDefault()
+                          where total<=costs.FlatStart
+                          orderby total
+                          select new{Air=air.Id,Ground=ground.Id,Total=total};
+                if(pairs.FirstOrDefault() is {} pair){
+                    var note=Show("灰坑先核首轮费用，够用就留希望",
+                        $"藏品给开场 +{costs.FlatStart} 费。{pair.Air}和{pair.Ground}首放估计共 {pair.Total} 费，实价和站位合适就先省希望。"+
+                        PitOpening(pair.Total,costs.FlatStart)+pit+end+caution,Role.Air,Role.Block);
+                    return note with{Crew=$"候选 对空 {pair.Air}、接敌 {pair.Ground}。先核首开与站位，别为同一职责重复花希望。"};
+                }
+            }
+            return Show("灰坑先看对空覆盖和首轮费用",
+                pit+"先保对空和接敌，开场费不够再补回费。"+end+caution,Role.Air,Role.Income);
+        }
         if(id==4)return Show(Has("生命蓝图")?"蓝图已拿，开场先接线":"制图桌可跳过",
-            (Has("生命蓝图")?"精英与领袖登场前 30 秒物法减伤，爆发别全交在开头。":"求稳别取生命蓝图，会强化敌人并增加终战敌人。")+
-            (Has("祭日之契")?"持契再部署时间延长 50%，用常驻或轮换。":"灰坑先保探险者，满四分钟还要启动技能。"),Role.Heal,Role.Block);
+            (Has("生命蓝图")?"精英与领袖登场后的前 30 秒物法减伤，爆发别全交在开头。":"求稳别取生命蓝图，会强化敌人并增加终战敌人。")+
+            (Has("祭日之契")?"持契再部署时间延长 50%，用常驻或轮换。":"灰坑的探险者不回费。护到 240 技力，他会自动开技。"),Role.Heal,Role.Block);
         if(Chain(r).Untuned)return Show("本局已选不调谐","按原机制留轮换和治疗，不再为削弱绕路。",Role.Guard,Role.Heal);
         if(!Has("怦然信标")){
             bool sent=Chain(r).Sent||x.Step(3)>0;

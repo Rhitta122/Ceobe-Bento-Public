@@ -5,8 +5,25 @@ namespace Tide;
 // be verified by aligned rows, footer and independent, complete item names.
 // Other screens keep their existing candidates; no purchase or award is inferred.
 internal sealed record HeldSheet(Item[] Items,int Unread){
-    internal string Key=>Unread+"|"+string.Join("|",Items.Select(i=>i.id));
-    internal string Summary=>"已持有 "+Items.Length+" 件"+(Unread>0?" · "+Unread+" 待辨":"");
+    // Ephemeral only. A cropped status badge must not be interpreted as unused.
+    internal string[] CroppedStatus { get; init; }=Array.Empty<string>();
+    // A complete name and icon establish identity, not current usability.
+    internal bool ReviewOnly {get;init;}
+    // Informational only. A shared icon cannot put a grade in the candidate set.
+    internal string UnresolvedSeries {get;init;}="";
+    internal bool Visit {get;init;}
+    internal bool OutOfOrder {get;init;}
+    internal long VisitId {get;init;}
+    internal int Parts {get;init;}
+    internal string[] Separate {get;init;}=Array.Empty<string>();
+    internal DrawerPage? Drawer {get;init;}
+    internal string[] Earlier {get;init;}=Array.Empty<string>();
+    internal string Key=>(ReviewOnly?"verify|":"")+Unread+"|"+string.Join("|",Items.Select(i=>i.id))+
+        (Visit?"|scroll"+VisitId+":"+Parts+"|"+string.Join("|",Separate):"")+
+        (Earlier.Length==0?"":"|seen:"+string.Join("|",Earlier))+
+        (UnresolvedSeries.Length==0?"":"|series:"+UnresolvedSeries)+
+        (CroppedStatus.Length==0?"":"|?"+string.Join("|",CroppedStatus));
+    internal string Summary=>(ReviewOnly?"背包候选 ":"已持有 ")+Items.Length+" 件"+(Unread>0?" · "+Unread+" 待辨":"");
 }
 internal static class HeldReader {
     internal static bool HasHeader(IEnumerable<Box> words,int w,int h)=>w>0&&h>0&&words.Any(t=>
@@ -148,14 +165,63 @@ internal static class HeldReader {
         }
         return null;
     }
+    // A faint red label or an incomplete use stamp may disqualify a
+    // same-cell match in either reader. This cannot retire an earlier item.
+    internal static bool StatusBand(BitmapSource src,Box[] words,int left,double mid,double pitch,byte[]? full=null){
+        if(!Catalog.Sarkaz||pitch<20)return false;
+        int w=src.PixelWidth,h=src.PixelHeight;
+        string tag=string.Concat(words.Where(b=>Math.Abs(b.y+b.h*.5-mid)<.155*pitch&&
+            b.x>=left+pitch&&b.x+b.w<=left+2.2*pitch&&b.h>=.045*pitch&&b.h<=.23*pitch)
+            .OrderBy(b=>b.x).Select(b=>RelicNames.Fold(b.text)));
+        if(tag.Contains("使用")||tag.Contains("已用")||tag.Contains("消耗"))return true;
+        int x=left+(int)(1.28*pitch),end=Math.Min(w,left+(int)(2.06*pitch));
+        int y=(int)(mid-.057*pitch),height=(int)(.115*pitch);
+        if(x<0||end<=x||height<4||y<0||y+height>h)return false;
+        int width=end-x,step=w,offset=y*w+x;
+        if(full==null){
+            step=width;offset=0;
+            full=new byte[width*height*4];
+            src.CopyPixels(new Int32Rect(x,y,width,height),full,width*4,0);
+        }
+        int run=0,span=0;
+        for(int i=0;i<width;i++){
+            int red=0;
+            for(int j=0;j<height;j++){
+                int p=4*(offset+step*j+i),rr=full[p+2];
+                if(rr>=40&&rr-full[p+1]>=18&&rr-full[p]>=10)red++;
+            }
+            run=red*2>=height?run+1:0;
+            // A thin isolated mark is not a badge. A horizontal occlusion
+            // can leave only the upper and lower strips across its width.
+            span=red*4>=height?span+1:0;
+            if(run>=.18*pitch||span>=.32*pitch)return true;
+        }
+        return false;
+    }
     internal static async Task<HeldSheet?> Read(BitmapSource src,Box[] words){
         int w=src.PixelWidth,h=src.PixelHeight;
         bool explicitHeading=HasHeader(words,w,h);
         bool shelf=!Catalog.Sami&&words.Any(t=>t.y>.89*h&&t.x<w*.35&&t.text=="收起")&&
             words.Any(t=>t.y>.89*h&&t.x>w*.45&&t.text is "编队" or "干员");
         if(w<800||h<390)return null;
+        // A transaction button is not inventory evidence, even over the old grid.
+        if(Catalog.Sarkaz&&words.Any(b=>b.text.Replace(" ","") is
+            "付款" or "支付" or "确认付款" or "结账" or "买下" or "交易成功" or "购买成功" or "立即支付" or "收银台"))return null;
+        if(Catalog.Sarkaz&&w/(double)h is >=2.14 and <=2.30){
+            // Landscape mobile inventory has a centered, height-scaled grid.
+            // Never fall back to the 16:9 heading-only path on ambiguous pages.
+            try{return SarkazWideBag.Read(src,words);}
+            catch(Exception ex)when(ex is not (OutOfMemoryException or OperationCanceledException)){return null;}
+        }
         bool wideSui=Catalog.Sui&&w/(double)h is >=1.9 and <=2.45;
         if(!wideSui&&(h<430||Math.Abs(w/(double)h-16d/9)>.055))return null;
+        if(Catalog.Sarkaz&&(words.Length>=14||explicitHeading||shelf)){
+            // A shifted three-column inventory can also carry a normal
+            // header. Never silently fall through to a single detected column.
+            try{
+                if(SarkazInventoryGrid.TryRead(src,words,explicitHeading||shelf,out var story))return story;
+            }catch(Exception ex)when(ex is not (OutOfMemoryException or OperationCanceledException)){return null;}
+        }
         bool scrolled=(Catalog.Sui||Catalog.Topic=="blackflow")&&words.Length>=16&&!words.Any(t=>t.text.Contains("确认")||t.text.Contains("请选择"));
         if(!explicitHeading&&!shelf&&!scrolled&&!words.Any(t=>t.y<.14*h&&t.text.Contains("收藏")))return null;
         if(src.Format!=PixelFormats.Bgra32&&src.Format!=PixelFormats.Pbgra32&&src.Format!=PixelFormats.Bgr32){
@@ -176,9 +242,11 @@ internal static class HeldReader {
         }
         if(!explicitHeading)explicitHeading=await ConfirmHeading(src,words).ConfigureAwait(false);
         if(!explicitHeading&&!shelf)return scrolled?await ScrollPage(src,words).ConfigureAwait(false):null;
+        bool blocked=false;
         var list=new List<Item>();
         int missed=0,retries=0;
         foreach(var band in Bands(src).OrderBy(t=>t.Y*20/h).ThenBy(t=>t.X).Take(24)){
+            if(StatusBand(src,words,band.X,band.Y+.5*band.Height,w*.0985)){blocked=true;missed++;continue;}
             var labels=words.Where(b=>Math.Abs(b.y+b.h*.5-band.Y-band.Height*.5)<h*.013&&
                 b.x>=band.X-.012*w&&b.x<band.X+band.Width&&b.h>=h*.010).OrderBy(b=>b.x).ToArray();
             string key=string.Concat(labels.Select(b=>b.text));
@@ -190,6 +258,7 @@ internal static class HeldReader {
             if(item==null)missed++;
             else if(!list.Any(i=>i.id==item.id))list.Add(item);
         }
+        if(blocked)return new HeldSheet(list.Count>=(explicitHeading?1:2)?list.ToArray():Array.Empty<Item>(),missed){ReviewOnly=true};
         if(list.Count>=(explicitHeading?1:2))return new HeldSheet(list.ToArray(),missed);
         return !explicitHeading&&scrolled?await ScrollPage(src,words).ConfigureAwait(false):null;
     }
@@ -199,8 +268,7 @@ internal static class HeldReader {
         try{scrolling=BagGrid.Scrolled(src,words);}
         catch(Exception ex)when(ex is not OutOfMemoryException){return null;}
         if(scrolling.Length<6)return null;
-        var list=new List<Item>();
-        int missed=0,retries=0;
+        int retries=0;
         var bands=scrolling;
         string Line(Int32Rect band){
             var labels=words.Where(b=>Math.Abs(b.y+b.h*.5-band.Y-band.Height*.5)<h*.013&&
@@ -237,9 +305,76 @@ internal static class HeldReader {
                 try{item=await Reread(src,band,key).ConfigureAwait(false);}
                 catch(Exception ex)when(ex is not OutOfMemoryException){/* no confident label */ }
             }
-            if(item==null)missed++;
-            else if(!list.Any(i=>i.id==item.id))list.Add(item);
+            known[n]=item;
         }
-        return list.Count<4?null:new HeldSheet(list.ToArray(),missed);
+        if(known.OfType<Item>().DistinctBy(i=>i.id).Take(4).Count()<4)return null;
+        if(Catalog.Topic=="blackflow"&&known.Any(i=>i==null)){
+            try{await TinyTitles(src,bands,known,keys).ConfigureAwait(false);}
+            catch(Exception ex)when(ex is not (OutOfMemoryException or OperationCanceledException)){ /* keep original titles */ }
+        }
+        return new HeldSheet(known.OfType<Item>().DistinctBy(i=>i.id).ToArray(),known.Count(i=>i==null));
+    }
+
+    // Only after a scrolled collection is independently confirmed. Tiny cyan
+    // strokes survive in green even when chroma subsampling washes out G - R.
+    // Pack two renderings of each unresolved strip into one bounded OCR call.
+    static async Task TinyTitles(BitmapSource src,Int32Rect[] bands,Item?[] known,string[] keys){
+        const int column=384,width=column*2,pitch=66;
+        int[] missing=Enumerable.Range(0,bands.Length).Where(i=>known[i]==null&&
+            bands[i].Height is >=10 and <=19&&bands[i].Width is >=20 and <=132&&
+            !RelicNames.Fold(keys[i]).StartsWith("沙盘",StringComparison.Ordinal)).ToArray();
+        if(missing.Length is <1 or >20)return;
+        int height=missing.Length*pitch;
+        var page=new byte[height*width];Array.Fill(page,(byte)255);
+        for(int row=0;row<missing.Length;row++){
+            var band=bands[missing[row]];
+            int w=band.Width,h=band.Height;
+            var raw=new byte[w*h*4];
+            src.CopyPixels(band,raw,w*4,0);
+            int Green(int x,int y)=>raw[(Math.Clamp(y,0,h-1)*w+Math.Clamp(x,0,w-1))*4+1];
+            for(int side=0;side<2;side++){
+                double scale=side==0?1.5:2.5;
+                var ink=new float[w*h];
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                    float g=Green(x,y);
+                    float detail=g-(Green(x-1,y)+Green(x+1,y)+Green(x,y-1)+Green(x,y+1))*.25f;
+                    float value=side==0?(g+3*detail-37)*1.65f:(g+1.5f*detail-22)*1.7f;
+                    ink[y*w+x]=Math.Clamp(value,0,255);
+                }
+                float At(int x,int y)=>ink[Math.Clamp(y,0,h-1)*w+Math.Clamp(x,0,w-1)];
+                int tw=(int)Math.Round(scale*w),th=(int)Math.Round(scale*h);
+                int origin=(row*pitch+(pitch-th)/2)*width+side*column+16;
+                for(int v=0;v<th;v++)for(int u=0;u<tw;u++){
+                    double a=(u+.5)/scale-.5,b=(v+.5)/scale-.5;
+                    int x=(int)Math.Floor(a),y=(int)Math.Floor(b);
+                    a-=x;b-=y;
+                    double intensity=(At(x,y)*(1-a)+At(x+1,y)*a)*(1-b)+(At(x,y+1)*(1-a)+At(x+1,y+1)*a)*b;
+                    page[origin+v*width+u]=(byte)Math.Round(255-intensity);
+                }
+            }
+        }
+        var image=BitmapSource.Create(width,height,96,96,PixelFormats.Gray8,null,page,width);image.Freeze();
+        var words=await LocalVision.Read(image).ConfigureAwait(false);
+        string Line(int row,int side){
+            var hits=words.Where(b=>b.x>=side*column+2&&b.x+b.w<=(side+1)*column-2&&
+                b.y>=row*pitch+2&&b.y+b.h<=(row+1)*pitch-2&&b.h>=8).OrderBy(b=>b.x).ToArray();
+            if(hits.Length==0||hits.Max(b=>b.y+b.h/2)-hits.Min(b=>b.y+b.h/2)>8)return "";
+            return string.Concat(hits.Select(b=>b.text));
+        }
+        for(int row=0;row<missing.Length;row++){
+            var match=TinyMatch(Line(row,0),Line(row,1));
+            if(match!=null&&!known.Any(i=>i?.id==match.id))known[missing[row]]=match;
+        }
+    }
+    static Item? TinyMatch(string first,string second){
+        var a=Resolve(first);var b=Resolve(second);
+        if(a!=null&&b!=null&&a.id!=b.id)return null;
+        if((a??b) is not {} match)return null;
+        string label=RelicNames.Fold(match.name);
+        // No inferred suffix or level. The specialized sand-table check stays
+        // in Reread. Refuse ambiguous and truncated title variants.
+        if(label.StartsWith("沙盘",StringComparison.Ordinal)||RelicNames.Series(label)!=label)return null;
+        static string Full(string text)=>RelicNames.Fold(text).Replace('．','-').Replace('·','-');
+        return Full(first)==label||Full(second)==label?match:null;
     }
 }

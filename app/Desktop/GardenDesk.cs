@@ -21,7 +21,7 @@ public sealed partial class Shell
     UIElement GardenDesk(bool game){
         if(RecallPage(game) is {} remembered)return remembered;
         var bar=H(MarginOf(MapIdentity("界园"),M(0,0,9)));
-        string[] tabs={"路线","通宝与筹谋","下一张券","关卡打法","本局干员","研习"};
+        string[] tabs={"路线","通宝与筹谋","下一张券","关卡打法","本局干员","研习","树洞手记"};
         for(int i=0;i<tabs.Length;i++){
             int k=i;string label=tabs[i]+(i==4&&coachInbox.Count>0?" · "+coachInbox.Count:"");
             bar.Children.Add(MapTab(label,()=>GardenGo(game,k),gardenTab==i,32,9));
@@ -32,9 +32,11 @@ public sealed partial class Shell
         bar.Children.Add(MapTools(game,run.Floor));
         var head=Pair(FitMapTabs(bar),H(grade,MarginOf(aim,M(6))));
         UIElement body=gardenTab switch{
-            1=>GardenCash(game),2=>gardenSaved?GardenWallet(game):GardenVouchers(game),3=>GardenBattle(game),4=>GardenParty(game),5=>GardenEvidence(game),_=>GardenRoute(game)
+            1=>GardenCash(game),2=>gardenSaved?GardenWallet(game):GardenVouchers(game),3=>GardenBattle(game),4=>GardenParty(game),5=>GardenEvidence(game),6=>ArborDesk(game),_=>GardenRoute(game)
         };
-        return MapSurface(Area(V(head,MapRule(8)),body),game,game?16:12);
+        var top=V(head,MapRule(8));
+        if(gardenTab==0)top.Children.Add(MarginOf(Counters(false),M(0,0,0,7)));
+        return MapSurface(Area(top,body),game,game?16:12);
     }
     UIElement GardenParty(bool game){
         var all=BossGuide.Members(run);var guests=GardenPlan.Active(run,true);
@@ -145,6 +147,8 @@ public sealed partial class Shell
         bool liveView=live!=null&&GardenFlow.SameView(live,b);
         string caption=example?"独立演示":liveView?"当前画面":gardenHold?"已锁定截图":"上次读图";
         side.Children.Add(Pair(GardenTitle("探路","ROUTE"),T(caption,12,liveView?Skin.Second:Sub)));
+        if(b.Garden is {HudFit:true} fit)side.Children.Add(WrapText(fit.Framed?"已识别黑边内的地图，仅供查看。请核对资源。":
+            b.floor>8?"已校正界面，仅显示可见路线。请核对烛火。":"已校正界面。请核对资源和路线。",13,Skin.Second,M(0,6)));
         if(b.Garden is {DeskFit:true})side.Children.Add(WrapText("地图宽度已校正。仅按可见路线分析，余额需核对。",13,Skin.Second,M(0,6)));
         var balance=sky?"烛火   "+Num(GardenData.Candle(run,b))+"     伺烛客   "+GardenPlan.Active(run,true).Length:
             "票券手记   "+Num(GardenData.Ticket(run))+"     预留   "+(Garden.Reserve??0);
@@ -160,6 +164,7 @@ public sealed partial class Shell
             side.Children.Add(Rule(9));
             var n=b.nodes[selected];
             side.Children.Add(Pair(T(GardenData.At(b,selected),16,Ink,true),Pill("取消",()=>SelectGardenNode(-1,game),false,true,26)));
+            if(sky&&ArborPlace.Types.Contains(n.type))side.Children.Add(ArborLink(b,selected,game));
             if(b.Garden!.Weak.Contains(selected))side.Children.Add(T("轮廓待核   ·   不计入复盘",13,Amber,true,M(0,5)));
             if(GardenData.Guess(run,b,selected) is {} guess)side.Children.Add(GardenNote("开图推测",guess,true));
             if(GardenBoundary.Explain(b,selected) is {Length:>0} where){
@@ -184,7 +189,7 @@ public sealed partial class Shell
                 }
                 if(n.type=="故肆")GardenMarketPanel(side,b,game);
                 if(n.type=="易与")GardenShopPreview(side,b,selected,game,stops);
-                if(n.type is "易与" or "杂疑" or "故肆" or "筹谋" or "常乐")side.Children.Add(GardenNodeNote(b,selected,game));
+                if(n.type is "杂疑" or "故肆" or "筹谋" or "常乐"||n.type=="易与"&&Garden.Notes.ContainsKey(GardenData.Area(b.floor)+" · "+GardenData.Pos(n)+" "+n.type))side.Children.Add(GardenNodeNote(b,selected,game));
             }else if(b.Here!=null&&b.Here!=n){
                 GardenTraceCard(side,b,selected,game);
                 if(GardenForks.Trade(run,b,selected) is {Length:>0} trade)
@@ -234,4 +239,3 @@ public sealed partial class Shell
         side.Children.Add(WrapText(sky?"灰线只表结构。未明格不计收益，暂离和再访按节点规则结算。":"点目标看走法。后段纵移仅试算票数，不预支奖励。到达后重读价签。",12,Muted,M(0,8)));
     }
 }
-

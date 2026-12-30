@@ -12,9 +12,9 @@ public static class IceData{
     public static int Level(int difficulty,int value)=>difficulty<0||value<0?-1:Array.FindLastIndex(Info.tiers[difficulty==0?0:1],n=>value>=n);
     public static string Status(Run r){
         var parts=new List<string>();
-        if(int.TryParse(r.HudStats.GetValueOrDefault("抗干扰指数"),out int sight)&&sight is >=0 and <=6)
+        if(int.TryParse(r.Balance("抗干扰指数"),out int sight)&&sight is >=0 and <=6)
             parts.Add(Info.vision[sight].status);
-        if(int.TryParse(r.HudStats.GetValueOrDefault("坍缩值"),out int value)&&Level(r.Difficulty,value) is int lv&&lv>=0){
+        if(int.TryParse(r.Balance("坍缩值"),out int value)&&Level(r.Difficulty,value) is int lv&&lv>=0){
             parts.Add("坍缩 "+lv+" 级"+(lv<8?"  ·  距升级 "+(Info.tiers[r.Difficulty==0?0:1][lv+1]-value):"  ·  已满"));
         }
         return string.Join("    ",parts);
@@ -52,10 +52,10 @@ public static class IceReading{
         var allStages=Catalog.Stages.Select(s=>s.name).ToHashSet();
         var stageNames=words.Select(b=>SamiVision.Caption(b.text)).Where(allStages.Contains).Distinct().ToArray();
         var matches=new List<Spot>();
+        var rejected=new List<Spot>();
         NodeSight.Icon[]? sameFrame=null;
         if(area>0){
             var allowed=Catalog.Stages.Where(s=>area==8||SamiMemory.InRegion(s,area)).Select(s=>s.name).ToHashSet();
-            var rejected=new List<Spot>();
             foreach(var b in words.OrderBy(k=>k.x)){
                 if(Y(b) is <.14 or >.87||X(b) is <.035 or >.976)continue;
                 var name=SamiVision.Caption(b.text);
@@ -95,6 +95,8 @@ public static class IceReading{
             board.ScoutSight=sameFrame;
             board.rewrite=string.Concat(words.Select(k=>k.text.Replace(" ",""))).Contains("密文在此生效");
             board.edges=SamiLinks.Detect(image,board,icons);
+            if(icons&&area==6&&board.edges.Count==0&&rejected.Count==0)
+                SamiLattice.RecoverConfluence(image,board,words);
             var values=(anchors??words).Where(b=>Y(b) is >.012 and <.074&&X(b) is >.905 and <.991&&b.text.Trim().All(char.IsDigit))
                 .Select(b=>b.text.Trim()).Distinct().ToList();
             if(values.Count==1&&int.TryParse(values[0],out int n)&&n<=9999)board.gold=n;
@@ -104,7 +106,7 @@ public static class IceReading{
             hud&&(stageNames.Length>0||words.Any(b=>SamiVision.Caption(b.text) is "诡秘的预感" or "凶戾的预感"));
         var stage=!mapScene?Catalog.Match(words,out ambiguous):null;
         var evt=!mapScene&&stage==null?IceData.Info.events.FirstOrDefault(e=>e.name.Length>1&&names.Contains(e.name))?.name??"":"";
-        string msg=board!=null?$"{Catalog.IceAreas[area]}   ·   {matches.Count} 处可见节点   ·   "+SamiLinks.Report(board):
+        string msg=board!=null?$"{Catalog.IceAreas[area]}   ·   {board.nodes.Count} 处可见节点   ·   "+SamiLinks.Report(board):
            mapScene?(area>0?Catalog.IceAreas[area]+"   ·   节点信息不足，保留上次地图":"地图区域待确认，保留上次地图"):
            stage!=null?"已读到 "+stage.Label:ambiguous?"关卡存在多个变体，请核对普通或紧急":evt!=""?"不期而遇或事件 · "+evt:
            items.Length>0?$"识别到 {items.Length} 个物品名称，需确认获得":"尚未确认萨米地图或关名";
@@ -156,6 +158,7 @@ public sealed partial class Shell{
             msg+=$"   ·   本层已合并 {merged.Map.nodes.Count} 格 / {merged.Map.edges.Count} 线";
         bool fresh=!iceFrames.ContainsKey(b.floor);
         if(read.Frame!=null)iceFrames[b.floor]=(saved,read.Frame);
+        if(changed&&floating&&mode=="地图"&&!previewHud)RefreshHud();
         sceneKey=Catalog.AreaName(b.floor);lastEvent="";
         if(manual){iceArea=0;iceTab=0;Nav(0);}
         else if((changed||fresh||iceTab==0&&noticeChanged)&&currentPage==0&&iceTab is 0 or 5 or 6&&!previewHud)Nav(0);

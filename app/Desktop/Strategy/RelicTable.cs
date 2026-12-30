@@ -137,6 +137,7 @@ public sealed record Benefit(int Theme,string Id,string Name,string Text,string 
 }
 public sealed record ActorSpec(string Name,string Job="",string Branch="",string Tile="",int Stars=0,string[]? Charge=null)
 {
+    internal SkillSet? Uses {get;init;}
     public static readonly string[] Roles={"","pioneer","warrior","tank","sniper","caster","medic","support","special"};
     public static readonly string[] Titles={"职业待核","先锋","近卫","重装","狙击","术师","医疗","辅助","特种"};
     public static string Code(string title)
@@ -196,6 +197,8 @@ public sealed record Situation(int Theme,int? Coins=null,ActorSpec[]? Team=null,
     public int? Ceiling {get;init;}
     public int? Box {get;init;}
     public int? Skill {get;init;}
+    internal int? KnownRank {get;init;}
+    internal Owned[] TriggerBag {get;private init;}=Array.Empty<Owned>();
     public int? Lords {get;init;}
     public int? Kings {get;init;}
     public int? Chapters {get;init;}
@@ -203,9 +206,11 @@ public sealed record Situation(int Theme,int? Coins=null,ActorSpec[]? Team=null,
     internal bool ResidenceBook {get;private init;}
     public Situation With(IEnumerable<Owned> items)
     {
-        var b=items.Where(x=>x.Item.Theme==Theme).Select(x=>x.Item).GroupBy(x=>x.Id).Select(g=>g.First()).ToArray();
+        var projected=items.Where(x=>x.Item.Theme==Theme).ToArray();
+        var b=projected.Select(x=>x.Item).GroupBy(x=>x.Id).Select(g=>g.First()).ToArray();
         int Marks(string token)=>b.Count(r=>r.Parts.Any(p=>p.Effect==token));
         return this with {
+            TriggerBag=Theme==6?projected:Array.Empty<Owned>(),
             Lords=Marks("rogue_4_relic_mark[lordoffiends_suit]"),Kings=Marks("rogue_2_relic_mark[king_suit]"),
             ResidenceBook=Theme==4&&b.Any(x=>x.Id=="rogue_4_relic_book_4"&&x.Name=="锈刃-久居"&&
                 x.Parts.Any(p=>p.Effect=="rogue_3_relic_book_10"&&p.N("move_speed")==-.05m)),

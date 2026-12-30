@@ -9,7 +9,7 @@ public sealed partial class Shell
     string lunchEditStamp="";
     string lunchScrollKey="";
     double lunchLeftOffset,lunchRightOffset;
-    string LunchEditStamp(Board? board)=>string.Join("|",Catalog.Topic,run.Id,run.Floor,board?.Signature(),run.GoldOverride,Meal.Read(run).Stale,
+    string LunchEditStamp(Board? board)=>string.Join("|",Catalog.Topic,run.Id,run.Floor,board?.Signature(),run.GoldOverride,LiveWallet.Stamp(run),Meal.Read(run).Stale,
         string.Join(",",new[]{"目标生命值","护盾","希望","行动力"}.Select(k=>run.HudStats.GetValueOrDefault(k,""))));
     UIElement LunchSettingsPanel(bool game,Meal.Field field,Board? map)
     {
@@ -18,7 +18,7 @@ public sealed partial class Shell
         bool changed=lunchEdits.Count>0&&lunchEditStamp!=token;
         if(lunchEditStamp!=token){lunchEdits.Clear();lunchEditStamp=token;}
         bool verify=Meal.VerifyFirst(run);
-        var reading=Meal.Black?MapMeters.For(map):null;
+        var reading=Meal.Black&&!run.PoolHold?MapMeters.For(map):null;
         var left=V(LunchHeading("RESOURCES    /    资源","按当前画面核对","只保存你确认的数值。留空表示未核，生命和希望可以填当前值 / 上限。"));
         var hint=WrapText("",13,Skin.Second);
         bool editable=!run.Done&&storyTrial==null;
@@ -30,12 +30,13 @@ public sealed partial class Shell
             else if(verify)value=label=="源石锭"?run.Gold:Meal.Stat(run,label);
             string initial=Meal.BalanceText(run,label,value,null);
             string offer=Meal.BalanceText(run,label,value,reading,verify);
+            if(label=="行动力"&&run.PoolHold)offer=initial=LiveWallet.Manual(run,label)??"";
             var box=Input(lunchEdits.GetValueOrDefault(label,offer),label);
             box.TextChanged+=(_,_)=>{if(owner==run&&token==lunchEditStamp)lunchEdits[label]=box.Text;};
             bool changedByReader=offer!=initial;
             box.Width=85;box.MaxLength=11;box.IsReadOnly=game;
             edits[label]=(box,initial);
-            var labelText=changedByReader?label+" · 图":verify&&initial!=""&&reading?.At(label)==null?label+" · 旧":label;
+            var labelText=run.PoolHold&&label=="行动力"?label+" · 原层":changedByReader?label+" · 图":verify&&initial!=""&&reading?.At(label)==null?label+" · 旧":label;
             fields.Children.Add(MarginOf(V(T(labelText,12,changedByReader?Skin.Accent:Skin.Dim,false,M(0,0,0,4)),box),M(0,0,8,8)));
         }
         Number("目标生命值",Meal.Life(run));Number("护盾",Meal.Shield(run));Number("希望",Meal.Hope(run));Number("源石锭",Meal.Gold(run));
@@ -123,9 +124,15 @@ public sealed partial class Shell
                 var parts=Meal.Parts(run,map);
                 if(parts.Length==0)left.Children.Add(WrapText("还没有可核对的移动加工品。",13,Skin.Dim));
                 foreach(var item in parts){
+                    var shown=run.Bag[item.Index];
                     var button=Selector(item.Remaining==0?"不计入":"余 "+item.Remaining+" 次",
                         Enumerable.Range(0,item.Max+1).Select(i=>i==0?"不计入":"余 "+i+" 次"),
-                        i=>LunchSave(game,r=>{if(!Meal.ConfirmPart(r,map,item.Index,i))Say("地图已变化，请重读。");}),112);
+                        i=>{
+                            if(run!=owner||item.Index>=run.Bag.Count||!ReferenceEquals(run.Bag[item.Index],shown)){
+                                Say("零件已变化，请重新核对余次。");return;
+                            }
+                            LunchSave(game,r=>{if(!Meal.ConfirmPart(r,map,item.Index,i))Say("地图已变化，请重读。");});
+                        },112);
                     if(item.Gear==Bento.Strategy.Gear.Randomizer)button.IsEnabled=false;
                     left.Children.Add(Pair(T((item.Index+1).ToString("00")+"   "+item.Name+
                         (button.IsEnabled?"":"  ·  不计定向落点"),13,Skin.Light),button));

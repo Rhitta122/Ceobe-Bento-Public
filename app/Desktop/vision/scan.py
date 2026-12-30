@@ -105,7 +105,7 @@ def best_axis(anchor, pts, step, low, high):
     return np.arange(start, high, step, dtype=np.float32)
 
 
-def corridor_scores(frame, grid, predict=None):
+def corridor_scores(frame, grid, predict=None, *, select=None):
     """Rectify strips between adjacent nodes using the model's input contract."""
     height, width = grid.shape[:2]
     pairs, patches = [], []
@@ -115,6 +115,8 @@ def corridor_scores(frame, grid, predict=None):
             for y, x in ((r, c+1), (r+1, c)):
                 if y >= height or x >= width:
                     continue
+                if select is not None and not select((r,c),(y,x)):
+                    continue
                 a, b = grid[r,c], grid[y,x]
                 delta = b - a
                 half = np.float32([-delta[1], delta[0]]) * .15
@@ -123,6 +125,7 @@ def corridor_scores(frame, grid, predict=None):
                 warp = cv2.getPerspectiveTransform(source, target)
                 patches.append(cv2.warpPerspective(frame, warp, (160,40), flags=cv2.INTER_CUBIC))
                 pairs.append(((r,c), (y,x)))
+    if not patches: return {}
     logits = predict(patches) if predict is not None and len(patches)>1 else None
     if logits is None:
         logits = local_scores(patches)
@@ -134,8 +137,8 @@ def corridor_input(patches):
                                   (127.5,127.5,127.5), swapRB=True)
 
 
-def local_scores(patches):
-    net = cv2.dnn.readNetFromONNX(np.fromfile(ROOT / "corridor.onnx", np.uint8))
+def local_scores(patches, *, net=None):
+    if net is None: net = cv2.dnn.readNetFromONNX(np.fromfile(ROOT / "corridor.onnx", np.uint8))
     # Small batches limit native work buffers on machines with little RAM.
     logits = []
     for start in range(0, len(patches), 24):
@@ -223,6 +226,100 @@ def local_icon(gray, x, y, kernels, names):
     return "未知"
 
 
+def _dot_to_exit(frame, gray, dot, end, words, kernels, names):
+    """A bright-floor junction and visible terminal must flank a real, dark, horizontal trace."""
+    x, y = map(float, end)
+    dx, dy = map(float, dot)
+    if not 54 < x < 1226 or not 80 < y < 600 or not 54 < dx < 1226:
+        return False
+    captions = [s for u, v, s in words if abs(x-u) <= 22 and abs(y+38-v) <= 8]
+    if not any((2 <= len(s) <= 3 and s.endswith("尽头")) or
+               (len(s) == 4 and s[1] == "路" and s[-1] == "头") for s in captions):
+        return False
+    # A cached or displaced word is insufficient: there must be high-frequency
+    # strokes across all four character cells on this frame.
+    ix, iy = round(x), round(y)
+    label = frame[iy+32:iy+44,ix-26:ix+26].min(axis=2).astype(np.float32).reshape(12,4,13)
+    if (label.std(axis=(0,2)).min() < 14 or
+            np.abs(np.diff(label,axis=2)).mean(axis=(0,2)).min() < 7):
+        return False
+    # Glints can wash out an icon. Reuse the detector with neutral glints
+    # capped, requiring the normal score and separation from the exit icon.
+    tile = cv2.getRectSubPix(frame, (105,105), (round(x),round(y)))
+    blue, green, _ = cv2.split(tile)
+    b, g, r = cv2.mean(tile[32:64,37:68])[:3]
+    if g-b < 12 or g-r < 4:
+        return False
+    tone = cv2.min(green,cv2.add(cv2.subtract(green,blue),45))
+    if local_icon(tone,52,52,kernels,names) != "险路尽头":
+        return False
+    # The small junction can ripple. Require a compact dark ring, bright
+    # core/rim and a quiet background, not a flat patch or another caption.
+    view = cv2.getRectSubPix(gray,(35,35),(dx,dy))
+    high = cv2.GaussianBlur(view,(0,0),6).astype(np.float32) - view
+    mask = high[3:-3,3:-3]
+    ry, rx = np.where(mask >= 20)
+    if (not 24 <= len(rx) <= 135 or mask.max() < 32 or mask.min() > -12 or
+            not 5 <= np.ptp(rx) <= 16 or not 5 <= np.ptp(ry) <= 16 or
+            math.hypot(rx.mean()-14,ry.mean()-14) > 8):
+        return False
+    # Examine the exposed interval, outside both node sprites. A jump,
+    # missing middle or constant-width UI stroke cannot restore a line.
+    sign = 1 if x > dx else -1
+    # The 720-line working raster was already resampled. Keep the native
+    # pixels of this narrow strip instead of bilinearly blurring it again.
+    cx, cy = round(dx) + sign * 33, round(dy)
+    crop = frame[cy-15:cy+16,cx-14:cx+15]
+    band = cv2.GaussianBlur(crop,(3,3),.7).astype(np.float32)
+    bg = np.minimum(np.median(band[:5],axis=0),np.median(band[-5:],axis=0))
+    contrast = (bg-band[6:-6]).max(axis=2).clip(0)
+    peaks = contrast.max(axis=0)
+    if peaks.min() < 7 or np.median(peaks) < 14:
+        return False
+    profile = contrast/peaks
+    width = profile.sum(axis=0)
+    center = (np.arange(-9,10)@profile)/width
+    return (np.max(abs(center)) <= 7 and np.max(abs(np.diff(center))) <= 2.5
+            and 2 <= np.median(width) <= 12 and center.std() >= .35 and width.std() >= .35)
+
+
+def _isolated_exit(frame, gray, grid, words, scores, edges, cells, layout, kernels, names):
+    """Reconsider one *detected* pair lost to keep_boards. No filling from a template."""
+    # Third- and fifth-floor goals use a different icon. Any invalid
+    # detector output cancels this optional second look for the frame.
+    if layout["floor"] not in (1,2,4) or not all(map(math.isfinite,scores.values())):
+        return None
+    dropped = {e for e,v in scores.items() if v >= NET_THRESHOLD} - edges
+    if not dropped or len(dropped) > 4:
+        return None
+    origin = min(r for r,c in cells), min(c for r,c in cells)
+    local = {tuple(sorted(map(tuple,e))) for e in layout["edges"]}
+    def relative(p):
+        return p[0]-origin[0], p[1]-origin[1]
+    # Veto inconsistent translations. A separate board may never supply
+    # a missing part of the primary shape. Never turn an incomplete shape
+    # into a complete one on this path.
+    limit = origin[1]+layout["columns"]
+    seen = {(relative(a),relative(b)) for a,b in edges if min(a[1],b[1]) < limit}
+    if not seen < local or 4*len(seen) < 3*len(local) or len(local)-len(seen) < 2:
+        return None
+    marked = {tuple(p) for p in layout["terminals"]}
+    hit = []
+    for edge in dropped:
+        a, b = edge
+        if a[0] != b[0] or (relative(a),relative(b)) not in local:
+            continue
+        if cells.intersection(edge) or any(set(edge).intersection(other) for other in dropped if other != edge):
+            continue
+        if any(not any(q[1] == p[1] for q in cells) for p in edge) or not any(q[0] == a[0] for q in cells):
+            continue
+        for dot, end in ((a,b),(b,a)):
+            if (relative(end) in marked and relative(dot) not in marked and
+                    _dot_to_exit(frame,gray,grid[dot],grid[end],words,kernels,names)):
+                hit.append((edge,end))
+    return hit[0] if len(hit) == 1 else None
+
+
 def scan(path, hint, ocr_file=None):
     if not 0 <= hint <= 5:
         return fail("地图识别目前支持第一至第五层。")
@@ -234,7 +331,7 @@ def scan(path, hint, ocr_file=None):
     return scan_frame(source, hint, ocr_file)
 
 
-def scan_frame(source, hint, ocr_file=None, predict=None):
+def scan_frame(source, hint, ocr_file=None, predict=None, *, recheck_ui=False, work=None):
     height, width = source.shape[:2]
     if height < 450 or abs(width / height / (16/9) - 1) > .018:
         return fail("请截取接近 16∶9 的完整游戏画面，移除窗口边框与黑边。")
@@ -245,10 +342,16 @@ def scan_frame(source, hint, ocr_file=None, predict=None):
     if title and hint and hint != title:
         return fail("所选楼层与画面标题不符，请切换到自动识别。")
     floor = title or hint
-    frame = cv2.resize(source, (1280,720), interpolation=cv2.INTER_AREA if width >= 1280 else cv2.INTER_CUBIC)
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    with np.load(ROOT / "detectors.npz", allow_pickle=False) as data:
-        kernels = dict(data)
+    if recheck_ui and work is not None and work.fixed is not None:
+        frame, gray = work.fixed
+    else:
+        frame = cv2.resize(source, (1280,720), interpolation=cv2.INTER_AREA if width >= 1280 else cv2.INTER_CUBIC)
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    if work is not None:
+        kernels = work.detectors()
+    else:
+        with np.load(ROOT / "detectors.npz", allow_pickle=False) as data:
+            kernels = dict(data)
     names = load_json(ROOT / "labels.json")
     legal = set(names.values()) | {"命运所指", "居民据点", "林间空地", "未知的诡秘"}
     zoom = gray[468:621,24:86]
@@ -258,7 +361,14 @@ def scan_frame(source, hint, ocr_file=None, predict=None):
         return fail("请先点击游戏左下角的缩小按钮，再读取全图。")
     signal = [(x, y, classify_word(word, legal)) for x, y, word in words if 60 < x < 1260 and 94 < y < 634]
     signal = [(x,y,s) for x,y,s in signal if s]
+    if recheck_ui:
+        from blackflow_scale import measured_zoom
+        if len(signal) >= 4:
+            return fail("已尝试按文字定位，不重复扫描。")
+        ready = measured_zoom(gray, kernels, peak, ready, zoom_out)
     if ready < .75 and len(signal) < 4:
+        if work is not None and not recheck_ui and ready>=.54 and zoom_out<=.81:
+            work.fixed = (frame,gray)
         return fail("未检测到黑流树海全图，请手动缩小地图。")
     marker, mx, my = peak(gray[69:621, 49:1265], kernels["current_marker"])
     if marker < .625:
@@ -277,7 +387,11 @@ def scan_frame(source, hint, ocr_file=None, predict=None):
         cell = int(np.argmin(abs(ys-cy))), int(np.argmin(abs(xs-x)))
         if math.dist((x,cy), grid[cell]) < 25:
             words_at[cell] = s
-    scores = corridor_scores(frame, grid, predict)
+    if work is not None and marker<.81:
+        scores = work.near_player(frame,grid,predict,current)
+        if scores is None: return fail("人物不在识别出的连线上，请重新读取完整地图。")
+    else:
+        scores = corridor_scores(frame, grid, predict)
     edges = {e for e, logit in scores.items() if logit >= NET_THRESHOLD}
     edges = keep_boards(edges, current, words_at)
     if len(edges) < 7:
@@ -293,6 +407,21 @@ def scan_frame(source, hint, ocr_file=None, predict=None):
     observed = len(cells & set(words_at))
     if not layout and (observed < 4 or not title):
         return fail("已看到地图，但未能可靠确认楼层与连线。")
+    # Never let this second look promote a manual read, change the shape,
+    # or move the origin. Only an already registered main view qualifies.
+    recovered = None
+    if (not recheck_ui and layout and title == floor and marker >= .81 and ready >= .85
+            and observed >= 4 and not any("切换" in s for _,_,s in words)):
+        # Orphan OCR boxes also participate in the exported coordinates.
+        # Never borrow a terminal position with a different row/column origin.
+        top = min(r for r,c in cells)
+        left = min(c for r,c in cells)
+        aligned = all(r >= top and c >= left for r,c in words_at)
+        pair = _isolated_exit(frame,gray,grid,words,scores,edges,cells,layout,kernels,names) if aligned else None
+        if pair:
+            edge, recovered = pair
+            edges.add(edge)
+            cells.update(edge)
     cells.update(words_at)
     first_r = min(r for r,c in cells)
     first_c = min(c for r,c in cells)
@@ -300,7 +429,8 @@ def scan_frame(source, hint, ocr_file=None, predict=None):
     nodes = []
     for r,c in indices:
         x,y = map(float,grid[r,c])
-        name = words_at.get((r,c)) or local_icon(gray,x,y,kernels,names)
+        name = ("险路尽头" if (r,c) == recovered else
+                words_at.get((r,c)) or local_icon(gray,x,y,kernels,names))
         nodes.append(dict(row=r-first_r,col=c-first_c,x=round(x/1280,6),y=round(y/720,6),
                           type=name,current=(r,c)==current))
     links = [[indices[a],indices[b]] for a,b in sorted(edges)]

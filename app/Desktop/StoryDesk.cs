@@ -38,7 +38,9 @@ public sealed partial class Shell
         UIElement body=storyTab switch{
             1=>StoryWorld(game),2=>StoryParty(game),3=>StoryDraft(game),4=>StoryFight(game),5=>StoryLearning(game),_=>StoryMap(game)
         };
-        return MapSurface(Area(V(head,MapRule(8)),body),game,game?16:12);
+        var top=V(head,MapRule(8));
+        if(storyTab==0)top.Children.Add(MarginOf(Counters(false),M(0,0,0,7)));
+        return MapSurface(Area(top,body),game,game?16:12);
     }
     UIElement StoryParty(bool game){
         var title=Pair(FieldTitle("本局已招","ROSTER"),H(
@@ -131,6 +133,14 @@ public sealed partial class Shell
         epoch++;live=null;storyTrace.Reset();storySlot=1;storyHold=storyEditing=true;
         StorySave(game,r=>{r.StageId="";r.DeploymentLimit=0;r.Sarkaz!.LimitAt="";ClearOpening();r.Take(b);});
     }
+    // Keep the two mounted start panels current without recreating an
+    // open selector or disturbing an edit on the other surface.
+    WeakReference<TextBlock>? deskStoryMessage,gameStoryMessage;
+    TextBlock StoryMessage(bool game){
+        var value=WrapText(hudMessage,13,Mint);
+        if(game)gameStoryMessage=new(value);else deskStoryMessage=new(value);
+        return value;
+    }
     UIElement StoryStart(bool game){
         int z=runStartZone>0?runStartZone:run.Floor>0?run.Floor:1,k=runStartKind;
         var prepare=V(FieldTitle("从当前格开始","MANUAL"),Gap(14),
@@ -145,7 +155,7 @@ public sealed partial class Shell
             Gap(18),H(Key("读取窗口",()=>_=Capture(true)),MarginOf(B(game?"打开主窗口":"导入截图",()=>{if(game)OpenPage(0);else Import();}),M(8)),
                 MarginOf(B("选择结局",()=>StoryGo(game,1)),M(8))),
             Gap(12),WrapText(example?"演示档案未载入。":"先选右上角难度。游戏中按 "+hotkey+" 开关浮栏。",13,Sub),
-            Gap(7),WrapText(hudMessage,13,Mint));
+            Gap(7),StoryMessage(game));
         if(!game&&!example)prepare.Children.Add(MarginOf(B("打开独立演示",OpenExample,Lift,Ink,32),M(0,12)));
         var panel=new Grid();
         panel.Children.Add(new StoryHorizon());
@@ -157,7 +167,7 @@ public sealed partial class Shell
         sample.VerticalAlignment=VerticalAlignment.Bottom;
         Grid.SetRow(sample,1);content.Children.Add(sample);
         panel.Children.Add(Scroll(content));
-        return Split(panel,Card(Scroll(prepare),16),316);
+        return Split(SlideHost(panel,game),Card(Scroll(prepare),16),316);
     }
     int runStartZone,runStartKind=1;
     UIElement StoryMap(bool game){

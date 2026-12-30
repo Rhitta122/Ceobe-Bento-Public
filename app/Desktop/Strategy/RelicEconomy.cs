@@ -31,6 +31,51 @@ internal static class RelicEconomy
         int V(string k)=>vals.TryGetValue(k,out var x)?x:0;
         return new(V("gold"),V("population"),V("hp"),V("hpmax"),V("shield"),V("squad_capacity"),V("deployment"),V("vision"),V("max_weight"),V("chaos_purify"));
     }
+    // Two non-monetary parts reveal existing shop nodes. Only the explicit,
+    // unconditional ingots enter a hypothetical preview, never a shopping budget.
+    internal static int RevealGold(Benefit b){
+        if(b.Theme!=6||b.Type!="收藏品"||!MarketMargin.Known(b)||b.Parts.Length!=3)return 0;
+        var reward=b.Parts.FirstOrDefault(p=>p.key=="immediate_reward");
+        if(reward==null||reward.blackboard.Length!=2||reward.S("id")!="rogue_6_gold")return 0;
+        int n=Count(reward,"count");
+        if(n==0||b.Text!=$"源石锭+{n}，诡意行商和秘境行商节点直接揭露视野")return 0;
+        bool Reveal(string key,string slot)=>b.Parts.Any(p=>p.key==key&&p.blackboard.Length==1&&
+            p.S(slot)=="battle_shop,scrap_shop");
+        return Reveal("map_gen_delta","force_clear_node_types")&&Reveal("immediate_zone_clear","node")?n:0;
+    }
+
+    internal static bool RedCargo(Benefit b){
+        if(b.Theme!=6||b.Type!="收藏品"||b.Id!="rogue_6_relic_cargo_2"||b.Name!="悲伤的红"||
+           b.Text!="零件箱中每有1个零件，所有干员的生命和攻击力+8%"||
+           !MarketMargin.Known(b)||b.Parts.Length!=2)return false;
+        var layer=b.Parts[0];var buff=b.Parts[1];
+        return layer.key=="layer_scrap_owned"&&layer.blackboard.Length==1&&Count(layer,"max")==99&&
+            buff.key=="global_buff_normal"&&buff.Effect=="rogue_6_relic_inventory"&&buff.blackboard.Length==4&&
+            buff.N("atk")==0.08m&&buff.N("max_hp")==0.08m&&
+            buff.S("selector.profession")=="warrior|sniper|tank|medic|support|caster|special|pioneer";
+    }
+    internal static int RedBonus(int count)=>Math.Clamp(count,0,99)*8;
+
+    internal static string WarehouseLife(Benefit b,long? total,int? lost){
+        if(b.Theme!=6||b.Type!="收藏品"||!MarketMargin.Known(b)||b.Parts.Length!=1)return "";
+        var p=b.Parts[0];
+        if(p.key!="global_buff_normal"||p.Effect!="rogue_6_relic_inventory_value"||p.blackboard.Length!=5||
+           p.S("selector.profession")!="warrior|sniper|tank|medic|support|caster|special|pioneer")return "";
+        int step=Count(p,"value"),limit=Count(p,"cnt_max");
+        decimal hp=p.N("max_hp");
+        if(step==0||limit==0||hp is <=0 or >1)return "";
+        decimal rate=hp*100m;
+        if(rate!=decimal.Truncate(rate))return "";
+        if(b.Text!=$"零件仓库每有{step}点估值，干员生命上限+{rate:0.##}%（最多+{limit*rate:0.##}%）")return "";
+        if(total==null||lost is not (>=0 and <=99999)||total<lost)
+            return $"核对{b.Name}前，先核实箱内件数、编号与逐件估价。";
+        long before=total.Value,after=before-lost.Value;
+        decimal Bonus(long value)=>Math.Min(value/step,limit)*rate;
+        var a=Bonus(before);var z=Bonus(after);
+        string effect=a==z?$"干员生命上限词条仍为 +{z:0.##}%":
+            $"干员生命上限词条 +{a:0.##}%→+{z:0.##}%，卖前先核对下一击能否扛住";
+        return $"若只移走这件，{b.Name}按仓库估值 {before}→{after} 试算，{effect}。";
+    }
     // Raising the limit moves current life by the same amount. Ordinary heals
     // can only repair the original gap. Neither operation spends a shield.
     internal static (int Current,int Limit,int Restored)? Life(int? hp,int? max,int capGain,int heal){

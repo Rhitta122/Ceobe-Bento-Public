@@ -116,6 +116,7 @@ public sealed partial class Shell
             UIElement? prompt=slate.Options.Length==0?null:NextRecruitView(grants,slate,beneficiary,aim.Final);
             if(rental&&prompt!=null)list.Children.Add(prompt);
             var featured=rental?null:Meal.SeatChoice(run,view,slate,aim);
+            bool verifyPrices=false;
             string title=lunchQuote.Trim().Length==0?"比较当前券面":slate.Options.Any(q=>q.Spend)?"优先看 "+slate.Options[0].Name:
                 slate.Options.Any(q=>q.Result.Status==Actionability.Verify)?"先核价格或余额":"先保留资源";
             if(slate.Hire is {} offer){
@@ -125,7 +126,7 @@ public sealed partial class Shell
                 string total=offer.Picks.Select(Name).Any(n=>slate.Options.Any(o=>o.Name==n&&!o.Quoted))?"估计":"合计";
                 string extras=offer.Loses.Length>0?"，注意补回"+Meal.Join(offer.Loses):"";
                 list.Children.Add(LunchHeading("DRAFT    /    一次作战   ·   "+target,title,
-                    total+" "+offer.Cost+" 锭，余 "+Meal.Count(offer.Left)+" 锭。补"+Meal.Join(offer.Improves)+extras+"。"));
+                    total+" "+offer.Cost+" 锭，余 "+Meal.Count(offer.Left)+" 锭。补"+Meal.GainRoles(offer.Improves,offer.Assignment)+extras+"。"));
                 string assign="组合示例    "+string.Join("，",offer.Picks.Select(id=>Name(id)+" 用 "+Meal.Skill(Name(id),offer.Assignment.Skills[id].Slot)));
                 string adjust=Adjustments(view.Fit.Changes(offer.Assignment));
                 list.Children.Add(WrapText(assign+(adjust==""?"":"。"+adjust)+"。",13,Skin.Light,M(0,0,0,7)));
@@ -133,8 +134,12 @@ public sealed partial class Shell
                 list.Children.Add(T("逐人比较    /    以下余额按单雇计算",12,Skin.Accent,true,M(0,0,0,6)));
             }
             else if(!rental&&slate.Options.Length>0){
-                var what=HopeView(view,slate,aim,saved,next=>{if(!aim.Final&&next.Final)saved=aim;aim=next;Refresh();},out var idea,featured!=null);
+                var what=HopeView(view,slate,aim,saved,next=>{if(!aim.Final&&next.Final)saved=aim;aim=next;Refresh();},out var decision,featured!=null);
+                string idea=decision.Headline;
+                verifyPrices=Meal.Black&&decision.Verify;
                 bool next=grants.Next.Length>0;
+                if(ForestExchange.RecruitNote(run) is {Length:>0} corn)
+                    list.Children.Add(WrapText(corn,13,Skin.Light,M(0,3,0,7)));
                 list.Children.Add(LunchHeading(featured==null?"DRAFT    /    希望试算":"DRAFT    /    自动排阵与预算",next?"先核下一位藏品归属":idea));
                 if(canPlan){
                     var open=LunchButton("首波补位",()=>{contact=true;Refresh();},false,"接敌 · 打开");
@@ -194,7 +199,8 @@ public sealed partial class Shell
             var tiles=V();
             int nextCard=0;
             void RenderQuote(Meal.Quote q){
-                var tone=q.Spend?Skin.Accent:Skin.Second;
+                bool pending=verifyPrices&&q.Spend&&!q.Quoted;
+                var tone=q.Spend&&!pending?Skin.Accent:Skin.Second;
                 var label=T((ReferenceEquals(q,beneficiary)?"目标 · ":"")+q.Verb+"   "+q.Name,16,tone,true);
                 label.Uid="留希望 · 排列 "+q.Name;
                 if(beneficiary!=null)label.ToolTip=ReferenceEquals(q,beneficiary)?"本次点名置顶。券面和原始评分没变。":"按原队伍顺序，保留整笔目标预算。";
@@ -209,11 +215,20 @@ public sealed partial class Shell
                 cost.ToolTip="按券面改标价或移除这名干员";
                 Named(cost,"参谋 · 改价 "+q.Name);
                 var extra=rental||aim.Here!=null&&beneficiary==null?"":Meal.Funding(q,Meal.Hope(run),Math.Clamp(Meal.Read(run).ReserveHope,0,999),aim);
-                var reasoning=WrapText((featured?.Advice(q)??q.Advice)+(extra.Length>0?"   /   "+extra:""),13,Skin.Light,M(0,4));
+                string check=pending?"待核价 · 点右侧估价，按券面选择实付希望。":"";
+                string quoteAdvice=featured?.Advice(q)??q.Advice;
+                if(!rental&&featured==null&&slate.Options.Length==1&&slate.Skipped.Length==0&&Meal.FreeReserve(q))
+                    quoteAdvice="券面 0 希望，补位收益偏低。只录入了一人，若券上还有人选可补录再比";
+                var reasoning=WrapText(check+quoteAdvice+(extra.Length>0?"   /   "+extra:""),13,Skin.Light,M(0,4));
                 reasoning.Uid="参谋 · 招募理由 "+q.Name;
                 var entry=V(Pair(label,cost),reasoning);
                 PickArt.Lead(entry,PickArt.Face(q.Name,48,q.Fits&&q.Result.Bid.Eligible?q.Result.Slot:null),2);
                 if(ResourceLine("operator",q.Name) is {Length:>0} advice)entry.Children.Add(WrapText(advice,12,Mint,M(0,2)));
+                if(lunchKind is (Meal.Voucher.Normal or Meal.Voucher.Retrieved)&&Meal.BreachPreview(run,view,slate,q) is {Length:>0} handover){
+                    var caution=WrapText(handover,12,Skin.Second,M(0,4));
+                    caution.Uid="参谋 · 进阶换防 "+q.Name;
+                    entry.Children.Add(caution);
+                }
                 if(!rental&&Meal.SnowPrep(run,view,q) is {Length:>0} terrain){
                     var snow=WrapText(terrain,13,Skin.Second,M(0,2,0,4));snow.Uid="备战 · 火山";
                     entry.Children.Add(snow);
@@ -358,15 +373,25 @@ public sealed partial class Shell
         config.Children.Add(MarginOf(LunchButton("读券面",()=>_=ReadLunch(game,true,caption),false,"参谋 · 读券面"),M(4,0)));
         var intro=V(config,Gap(6),Pair(names,compare),caption);
         if(LiveCard is {Ticket:true} card){
-            var use=LunchButton("采用此券",()=>{
+            var use=LunchButton(card.Rental?"试算雇佣":"采用此券",()=>{
                 if(!SameCard(card)){caption.Text="券面已过期，请重读。";return;}
+                if(card.Rental){
+                    if(!rental&&card.Count==null){
+                        caption.Text="未读清剩余次数。请先切到应急雇佣，核对还能雇几人，再试算。";return;
+                    }
+                    lunchKind=Meal.Voucher.Emergency;
+                    if(card.Count is >=1 and <=3)lunchSeats=card.Count.Value;
+                    lunchQuote=string.Join(" ",card.Names);LunchRefresh(game);return;
+                }
+                if(rental){caption.Text="当前是普通招募券，请先切回对应券种。";return;}
                 names.Text=string.Join(" ",card.Names);lunchQuote=names.Text;
                 caption.Text="已替换比较名单。按点选前的希望核对。先看招募或进阶，再填实价、临招与直升。";Refresh();
-            },true,"参谋 · 采用此券");
-            var evidence=T("候选   "+string.Join("、",card.Names),13,Skin.Accent,false,M(8,5));
+            },true,card.Rental?"参谋 · 试算雇佣":"参谋 · 采用此券");
+            string prefix=card.Rental?"一战雇佣 · "+(card.Count is int left?"余 "+left+" 次":"次数待核")+"，请另填锭价。":"候选   ";
+            var evidence=T(prefix+string.Join("、",card.Names),13,Skin.Accent,false,M(8,5));
             evidence.ToolTip=string.Join("、",card.Names);
             var offers=WrapText(evidence.Text,13,Skin.Accent,M(8,5));offers.ToolTip=evidence.ToolTip;
-            intro.Children.Add(Left(use,PickArt.People(card.Names,offers)));
+            intro.Children.Add(WatchTicketRow(Left(use,PickArt.People(card.Names,offers)),game));
         }
         if(settings.TeamOnly){
             intro.Children.Add(LunchButton("改用本局已招名单",()=>LunchSet(game,s=>s.TeamOnly=false),true));

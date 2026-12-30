@@ -32,11 +32,12 @@ internal static partial class LunchCoach
         internal int DeployTax=>(Alpha?2:0)+(Beta?3:0);
         internal bool OfferAllowed=>CanLocate&&!Locked&&!Marked&&Discs==1&&Floor==5;
         internal int Fee=>OfferAllowed&&Price==50&&Pay?50:0;
-        internal string[] Guide(){
+        internal string[] Guide(bool spent=false){
             var notes=new List<string>();
             if(Locked)return new[]{"已保护证据。先按本战阵容打完，不再规划补买、派遣或换路。"};
             if(!MainOnly&&(!Second&&!Third||Other&&!Fourth))return new[]{"在结局路线里选二、三或二三连打。其他目标下不额外留锭。"};
             if(Conflict)return new[]{"救助探险者与派人找树源冲突，先核对已确认的信物和步骤。"};
+            if(spent)notes.Add(PursuitNotice+" 定位的报价与预留只作记录。");
             if(MainOnly)notes.Add("保留原五层首领。即使带双盘也不用定位，不要保护证据。");
             if(Fourth)notes.Add("二接四只共用五层定位和入战确认。六层熄日请另看连打取舍。");
             if(Floor is <1 or >6)return new[]{"先核对所在层与路线。"};
@@ -52,7 +53,7 @@ internal static partial class LunchCoach
                             Fee>0?"已按你的选择额外预留 50 锭。实际支付后请核对新余额并确认标记。":
                             Price==50?"已见 50 锭的定位选项。先比较剩余行动力与探索路线，尚未预扣。":
                             "三个命运所指外观相同。遇到「好奇心与死」并看清定位价再决定。");
-                        notes.Add("在「窥视箱中」选保护证据前先完成招募、补给和整队。准备不足可先暂离，按标记再回来。");
+                        if(!spent)notes.Add("在「窥视箱中」选保护证据前先完成招募、补给和整队。准备不足可先暂离，按标记再回来。");
                     }
                 }
             }

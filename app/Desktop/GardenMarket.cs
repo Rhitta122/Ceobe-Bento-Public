@@ -10,9 +10,9 @@ internal static class GardenMarket
     internal sealed record Quote(int Kind,string Name,int Price,int Reward,bool Used,int? Remaining,bool? Enough,string Note){
         internal int Net=>Reward-1;
     }
-    internal static int? Ingots(Run r)=>r.Garden?.GoldChecked==true?r.Gold:null;
+    internal static int? Ingots(Run r)=>r.Garden?.GoldChecked==true?r.Gold:r.AutoNumber("源石锭");
     internal static LunchCoach.Wallet Budget(Run r)=>LunchCoach.Purse(r,Ingots(r));
-    internal static int? Shields(Run r)=>r.Garden?.ShieldChecked==true?GardenData.Stat(r,"护盾"):null;
+    internal static int? Shields(Run r)=>r.Garden?.ShieldChecked==true?GardenData.Stat(r,"护盾"):r.AutoNumber("护盾");
     internal static Quote[] Choices(Run r){
         var g=r.Garden;
         Quote Offer(int kind,string name,int? balance,int cost,int hold){

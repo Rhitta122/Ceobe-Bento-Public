@@ -200,6 +200,44 @@ public sealed partial class Shell
         Click("节点1");ok(Read("战术").Contains(theme switch{6=>"C11",5=>"枣大刀",4=>"凋零骑士",_=>"征服"}),"切换来路战术 "+Read("战术"));
         page("allies",1280,720);
         Click("返回");tap("参谋 · 返回地图");
+        if(theme==6){
+            foreach(string route in new[]{"ro6_n_7_2","ro6_e_7_2"}){
+                bool urgent=route=="ro6_e_7_2";
+                Meal.Edit(run).Target=route;MainRoute();tap("本局参谋");tap("参谋 · 打法");
+                var previous=JsonSerializer.Serialize(run);
+                Click("打开");
+                var cues=Meal.Breaks(route);
+                ok(cues.Length==4&&cues[0].Job==Job.Air&&cues[1].Job==Job.Air&&cues[2].Job==Job.Block&&cues[2].Block==4&&cues[3].Job==Job.Burst,"不解之缘 · 核对空、四挡和爆发 "+route);
+                ok(Read("战术").Contains("H13")&&Read("战术").Contains("战场深视炮手")==urgent,"不解之缘 · 掩体和炮手分难度 "+route);
+                Click("节点1");ok(Read("战术").Contains("两名乘客")&&Read("战术").Contains("G11"),"不解之缘 · 别漏校车乘客 "+route);
+                Click("节点2");ok(Read("战术").Contains("单人")&&Read("战术").Contains("G10")&&Read("装置")=="","不解之缘 · 不串用活木试算 "+route);
+                Click("节点3");ok(Read("战术").Contains("B12")&&Read("战术").Contains("上尉"),"不解之缘 · 留一轮爆发 "+route);
+                Click("返回");ok(previous==JsonSerializer.Serialize(run),"不解之缘 · 不改本局 "+route);
+                tap("参谋 · 返回地图");
+            }
+            const string wood="ro6_t_7";
+            ok(Meal.VaultMargin("ro6_t_2",70,20)=="","活木 · 不套用到其他关");
+            ok(Meal.VaultMargin(wood,49,0).Contains("还差 1 点部署费"),"活木 · 不靠未确认透支开装置");
+            ok(Meal.VaultMargin(wood,50,null).Contains("余 0 费")&&Meal.VaultMargin(wood,50,null).Contains("待核"),"活木 · 刚够装置也要核对守线");
+            ok(Meal.VaultMargin(wood,66,17).Contains("还差 1 费"),"活木 · 先留费再看能否开");
+            ok(Meal.VaultMargin(wood,66,16).Contains("余 0 费"),"活木 · 临界相等");
+            ok(Meal.VaultMargin(wood,66,14).Contains("余 2 费"),"活木 · 另算现场回费");
+            ok(Meal.VaultMargin(wood,-1,0).Contains("先填")&&Meal.VaultMargin(wood,1000,0).Contains("先填"),"活木 · 越界不投入试算");
+            Meal.Edit(run).Target=wood;MainRoute();tap("本局参谋");tap("参谋 · 打法");
+            var safe=JsonSerializer.Serialize(run);
+            Click("打开");
+            ok(Read("战术").Contains("保险柜")&&Read("装置")=="","活木 · 先核关卡");
+            Click("节点1");ok(Read("战术").Contains("拾取")&&Read("装置")=="","活木 · 破柜后要落地");
+            Click("节点2");ok(Read("战术").Contains("战后得 1 个零件")&&Read("装置").Contains("先填"),"活木 · 单次核价");
+            Click("实战");Fill("可用费","49");
+            ok(Read("装置").Contains("还差 1 点部署费"),"活木 · 缺费不能开");
+            Click("重填");Fill("可用费","66");
+            ok(Read("装置").Contains("余 16 费")&&Read("装置").Contains("待核"),"活木 · 无首选不承诺守线");
+            Click("节点0");ok(Read("装置")=="","活木 · 切阶段收起");
+            Click("节点2");ok(Read("装置").Contains("先填"),"活木 · 切回重填");
+            Click("返回");ok(safe==JsonSerializer.Serialize(run),"活木 · 试算不改钱和背包");
+            tap("参谋 · 返回地图");
+        }
         if(theme==4){
             Meal.Edit(run).Target="ro4_b_7";
             Fix("维什戴尔",3);

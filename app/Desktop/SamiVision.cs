@@ -1,7 +1,7 @@
 namespace Tide;
 
 /// <summary>Read visible Sami map captions only. Coordinates returned in client-image pixels.</summary>
-public static class SamiVision
+public static partial class SamiVision
 {
     const int W=1280,H=720;
     static readonly string[] Areas={"深埋迷境","初霜湖泽","密静林地","昧明冻土","积冰岩骸","无瑕花园","远见之构","永恒之尘"};
@@ -84,7 +84,8 @@ public static class SamiVision
         return list;
     }
     internal static Func<BitmapSource,int>? StudyHeader {get;set;}
-    public static async Task<Box[]> Extra(BitmapSource image){
+    public static Task<Box[]> Extra(BitmapSource image)=>ExtraCore(image,-1);
+    static async Task<Box[]> ExtraCore(BitmapSource image,int certified){
         int w=image.PixelWidth,h=image.PixelHeight;
         if(h<450||Math.Abs((double)w/h-16d/9)>.022)return Array.Empty<Box>();
         if(image.Format!=PixelFormats.Bgra32&&image.Format!=PixelFormats.Pbgra32&&image.Format!=PixelFormats.Bgr32)
@@ -96,7 +97,7 @@ public static class SamiVision
         var (area,score,margin)=Anchor(Gray(signal,new Int32Rect(0,0,50,36)),50,36);
         // A scaled 4K client can slightly weaken the small temperature icon. Only accept
         // a borderline icon if the title also agrees across independent thresholds.
-        int reference=StudyHeader?.Invoke(image)??-1;
+        int reference=certified>=0?certified:StudyHeader?.Invoke(image)??-1;
         if(reference>=0&&score>.91&&margin>.05&&area!=reference)return Array.Empty<Box>();
         bool weak=reference<0&&Signals.Value.Length>0&&score<.65;
         if(weak&&(score<.55||area<0||margin<.01))return Array.Empty<Box>();
@@ -147,6 +148,7 @@ public static class SamiVision
                 if(value==null&&area>0&&score>.885&&margin>.045&&labels.Any(t=>t.Distinct().Count(c=>Areas[area].Contains(c))>=2))value=Areas[area];
                 if(value==null||area>0&&score>.91&&margin>.05&&Areas[area]!=value)return Array.Empty<Box>();
             }else if(i==1){
+                if(certified>=0)continue; // The top-right currency is anchored separately.
                 var gold=labels.Where(k=>k.Length<=4&&k.All(c=>c>='0'&&c<='9')).GroupBy(t=>t).OrderByDescending(g=>g.Count()).ToList();
                 if(gold.Count==1&&gold[0].Count()>=2)value=gold[0].Key;
             }else{

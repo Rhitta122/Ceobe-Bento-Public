@@ -28,6 +28,7 @@ public sealed partial class Shell:Window
         if(journal.Current.Done||journal.Current.Id>1&&journal.Current.Steps.Count==0)
             settlement.WaitForDeparture();
         db=journal;testing=test; forceOffline=sessionOffline; offline=forceOffline||db.Setting("offline")=="1"; autoScan=db.Setting("scan","1")=="1";hotkey=db.Setting("key","Tab");
+        guideEnabled=db.Setting("sweep-tips","1")=="1";guideLearned=db.Setting("sweep-learned")=="1";
         storyLearn=Catalog.Sarkaz&&db.Setting("sarkaz-memory","1")=="1";
         learnMaps=Catalog.Sami&&db.Setting("sami-memory","1")=="1";
         InitFood();
@@ -100,6 +101,8 @@ public sealed partial class Shell:Window
     }
     void DrawRail()=>DrawFieldBar();
     void Nav(int i){
+        if(i!=4)arborHistory=0;
+        if(i!=0&&currentPage==0&&gardenTab==6)ClearArborPreview();
         if(i!=0)onDesk=null;
         if(i!=2){deskHeld=null;deskMarket=null;}
         if(previewHud){hudHeld=null;hudMarket=null;}
@@ -131,11 +134,13 @@ public sealed partial class Shell:Window
         }
         lastSection=identity;
     }
-    void Change(Action<Run> update,bool refresh=true){
+    void Change(Action<Run> update,bool refresh=true)=>CommitEdit(update,refresh);
+    void CommitEdit(Action<Run> update,bool refresh=true,int appraised=-1){
+        int start=run.Steps.Count;
         var prev=JsonSerializer.Serialize(run);
         var possessions=EndingRoute.Possessions(run);
         try{
-            update(run);
+            LunchCoach.EditWithParts(run,update,appraised);
             if(run.Lunch?.Attendance!=null)LunchCoach.TrimAttendance(run);
             if(EndingRoute.SyncConfirmed(run,possessions)){
                 routeOption=0;ResetEndingHit();Say("信物已确认，路线更新为 "+EndingRoute.Chain(run)+"。可在结局页改线或仅提醒。");
@@ -143,7 +148,11 @@ public sealed partial class Shell:Window
             LunchCoach.DropOldOffer(run);
             db.Save();undo.AddFirst(prev);while(undo.Count>35)undo.RemoveLast();
         }catch{db.Restore(prev);throw;}
-        if((refresh||OnHome||currentPage==LunchIndex)&&!previewHud)Nav(currentPage);else DrawRail(); RefreshHud();
+        // Some confirmations only append replay geometry, with no live-map
+        // redraw. Refresh an open follower too, without moving a pinned view.
+        bool following=currentPage==0&&deskRecall is {Follow:true,Joined:true,Trace:false}&&
+            run.Steps.Skip(start).Any(s=>s.board!=null||s.glimpse!=null);
+        if((refresh||following||OnHome||currentPage==LunchIndex)&&!previewHud)Nav(currentPage);else DrawRail(); RefreshHud();
     }
     void Undo(){
         if(undo.Count==0){Say("本次打开后没有可以撤销的操作。");return;}

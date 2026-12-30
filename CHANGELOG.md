@@ -1,5 +1,93 @@
 # 版本记录 · Release notes
 
+## v0.37.0
+
+[GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.0)
+
+四个主题都可以边拖地图边看合图。黑流树海补充了「旧日重燃」的战前准备和零件试算，界园可以按格记下树洞里的选择。新手指南第 19 页有常用操作入口。
+
+**新增功能**
+
+- 开启自动读取后，按住游戏地图空白处慢拖，让相邻两屏重叠一列。按 Tab 可查看合图和查路线。只读片段和上次合图会单独标出，合图不代表整层都已扫完。
+- 界园新增树洞手记。按本局、境和格位分别记录拾遗、易与、祸乱。易与可以先读货架再核实票数和生命价，刷新后另记一页。是否已经买到由你勾选。
+- 黑流树海可按当前格和行动力比较树洞、狭路、据点等目标。首层会区分构型提示与已揭示的商店。打开「结局」可按「旧日重燃」核对信物、灰坑开局和连打准备。
+- 黑流零件箱能试算先卖后买、刷新和丢弃。比较黄商店报价时会为下一步留钱，并按换件后的空间、剩余次数和可达目标核对收益。试算不会改动背包。
+
+**体验改进**
+
+- 四个主题都能在拖图时继续核对顶栏。希望、源石锭等读数分别确认，数字冲突或过期时会暂停使用，缺少的数值可在本局设置手填。
+- 萨卡兹在部分宽屏和带边框画面里能多读到一些边列与行商详情。拖到只剩一列时，可回看先前接好的路。遇到收费标记，先看清游戏确认框。
+- 战前可以先查关键波次，再按能出战的人、首放费用和对空缺口比较补位。黑流通常追猎前会提示希望该留多少，尚未升级时先按当前余额计划。
+- 查藏品时可以从主力干员反查适合的物品，也可以看队里谁能受益。涉及交还或限次触发时，建议会区分已经持有、即将交出和条件还没满足的效果。
+- 新手指南从 38 页扩充到 69 页。第 2 页按问题查找，第 19 页按本局要做的事查找。新增慢拖补图、树洞手记、冲突核对、零件试算等示例。
+
+**问题修复**
+
+- 调整窗口大小或切回游戏后，上一次读到的内容有时会晚到。小刻会检查新画面是否仍来自当前窗口，失效的结果会被丢弃。若画面没有更新，停稳后按 F5。
+- 以前选中两个点查不到路，方向受限也可能被提示补扫。现在先看左侧所选两格的结果。只能反向走时可对调起终点，缺了中间一段才需要回拖。
+- 窄屏滑动时可能漏掉卡片姓名，结果页与已选姓名冲突时还可能误把重复读取当作确认。现在会补核完整卡片，冲突时保留「到达记录待核」，请按实际结果和编队核对。
+- 切换商店、出售或刷新时，旧货架上的价格可能仍在参与比较。现在会等待当前货架和金额稳定。红价、估价和仅供核对的价格不会直接进入购买建议。
+- 萨卡兹长背包翻页后，之前的勾选可能仍被沿用。现在会区分当前页和已看过的物品。改动选择或换了画面后要重新核对，即使勾选件数相同也一样。
+- 确认页和移动面板有时会露出背后的物品名或旧地图。小刻会暂停受影响的提示，回到清晰画面再读。核对实际到账后再用这笔钱安排下一步。
+- 战后画面上的关名有时会被当作新关，展开详情时手动读取又可能记下受遮挡的地图。小刻会避开已识别的结算提示，查路线请先收起详情。
+
+**升级与存档**
+
+- 从 v0.36.1 升级时请先备份便携目录，在「设置 → 08 版本更新」里选择增量或完整包。更新后仍从原目录的中文启动器进入。请勿手工覆盖解压增量包。
+- 完整包请解压到新文件夹，从中文启动器打开。先保留旧文件夹和存档，核实本局记录后再整理。
+
+**已知限制**
+
+- 慢拖时请给相邻两屏留出重叠。低帧率、窗口过小或文字遮挡仍可能漏读节点、标价和姓名。合图只表示已扫到的区域，旧快照和试算都须按实际游戏画面核实。
+- 实战核对使用了开发录像，本次未做新作者整局独立验证。推荐仅供参考，购买、招募和路线请以游戏内的实际信息为准。
+
+### English
+
+Review joined maps while panning in all four themes. Blackflow Forest adds preparation for the fourth ending and parts comparisons. In Sui, save tree hollow notes by cell. Page 19 of the Chinese guide links to common tasks.
+
+**New features**
+
+- With automatic reading on, drag an empty area of the game map slowly. Leave a column of overlap. Press Tab to review the joined map and check paths. Read-only fragments and previous maps are marked separately. A joined view may still be incomplete.
+- Open the new tree hollow journal on the Sui map. Keep notes by run, region and cell. For trade shelves, check ticket counts and life costs before saving. Save a refreshed shelf separately and mark purchases yourself.
+- In Blackflow Forest, compare goals such as tree hollows and outposts using your current location and action points. First-floor layout clues are distinguished from revealed shops. Use the endings screen to check tokens, opening deployments and back-to-back fights for the fourth ending.
+- In the Blackflow parts box, preview selling before buying, refreshing and discarding. Shop comparisons set funds aside for the next step and use the space, charges and reachable goals after the exchange. Previews leave your inventory unchanged.
+
+**Improvements**
+
+- In all four themes the app keeps checking the resource bar as you pan. Hope, ingots and other readings are confirmed separately. Conflicting or expired values are put on hold. Fill in missing values in the run settings.
+- Sarkaz maps can recover more edge columns and merchant details in some wide or bordered views. When only one column is visible, review the earlier joined view. Check the in-game confirmation before paying for a move.
+- Review key waves and compare potential recruits against the available lineup, opening costs and anti-air coverage. Before a normal hunt in Blackflow Forest, check how much Hope to reserve. Plan with the current balance until a level-up is confirmed.
+- Look up relics for a key operator or check who benefits from an item. For returns and limited uses, the comparison distinguishes effects you have, effects you would lose and conditions you have yet to meet.
+- The Chinese beginner’s guide now has 69 pages, up from 38. Find a problem on page 2 or a run task on page 19. New examples cover joining maps, tree hollow notes, conflicting reads and parts comparisons.
+
+**Fixes**
+
+- Resizing the game or switching back could leave a late result on screen. The app checks the window again and discards stale results. If the view has not updated, let it settle and press F5.
+- A one-way path could trigger an unnecessary rescan prompt. Check the result for the two selected cells on the left. Reverse the endpoints for a one-way link. Pan back to scan a gap only when a section is missing.
+- Narrow cards could lose names while scrolling, and repeated reads could clear a conflict between the selection and the result. The app rechecks full cards and keeps conflicting arrivals pending until you verify the result and roster.
+- Old prices could affect a comparison after switching shops, selling or refreshing. The app waits for the current shelf and balance to settle. Red, estimated and review-only prices stay out of purchase recommendations.
+- Selections could carry over after paging through a long Sarkaz inventory. The app separates the current page from previously seen items. Recheck after a selection or snapshot changes, even when the number selected stays the same.
+- Item names or an old map could show through a confirmation or movement panel. Affected prompts are paused until the view is clear. Check what was actually received before planning the next purchase.
+- The previous stage title could be read as a new stage, and a manual read could save part of the map behind a stage panel. Recognized result banners are now filtered. Close the stage panel before checking a route.
+
+**Upgrading and saves**
+
+- From v0.36.1, back up the portable folder and use Settings → 08 版本更新 to apply the delta or full package. Reopen the Chinese launcher in the same folder. Never extract a delta manually.
+- Extract the full package to a new folder and use the Chinese launcher. Keep the previous folder and saves until you have checked your run records.
+
+**Known limitations**
+
+- Keep an overlapping column between views. Low frame rates, small windows and overlays can obscure nodes, prices and names. Joined maps cover only scanned areas. Verify snapshots and estimates against the game.
+- Gameplay checks used development footage. No full run by a previously unseen creator was independently assessed for this release. Verify purchases, recruits and routes in the game.
+
+### 桌面附件 · Release assets
+
+| ZIP | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Ceobe-Bento-v0.37.0-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.37.0-source.zip) | 138,712,528 | `330a170540d9fd06a5f40a0f032568e076f987d71b764dced0fb848e50d528f1` |
+| [Ceobe-Bento-v0.37.0-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.37.0-win-x64.zip) | 263,788,131 | `71b82645c70f6c1a323a79e01a9e4ebb293d083828b99b097e27f5167a106cec` |
+| [Ceobe-Bento-v0.36.1-to-v0.37.0-win-x64.delta.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.36.1-to-v0.37.0-win-x64.delta.zip) | 23,941,103 | `73efc2de57ec22982d257af6f65e7821f3dfdcfcd5d177a0069c7567b9f98f35` |
+
 ## v0.36.1
 
 [GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)

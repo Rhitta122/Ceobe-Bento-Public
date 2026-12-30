@@ -11,7 +11,19 @@ internal static partial class LunchChecks
         foreach(var st in Catalog.Stages){
             var sheet=Dangers.Value[st.id];
             var state=Diagnose(r,st);
-            bool HasCode(string t)=>sheet.enemies.Any(e=>e.marks.Contains(t));
+            // A single chosen rival is mutually exclusive with all other draws.
+            // Keep the all-stage checks, then verify each optional rival separately.
+            bool one=Black&&st.id=="ro6_duel_1";
+            bool HasCode(string t)=>sheet.enemies.Any(e=>e.marks.Contains(t)&&(!one||e.min>0));
+            if(one){
+                var cards=Enumerable.Range(1,3).SelectMany(i=>Opponents(state,i)).ToArray();
+                check(Solo(state)&&sheet.enemies.Length==38&&cards.Length==38&&
+                    cards.Select(e=>e.id).Distinct().Count()==38&&sheet.enemies.All(e=>cards.Contains(e))&&
+                    cards.All(e=>e.min==0&&e.max==1)&&cards.Count(e=>e.marks.Contains("hold3"))==2&&
+                    cards.All(e=>SoloCheck(r,state,e).Contains("三挡")==e.marks.Contains("hold3"))&&
+                    !state.Fit.Needs.Any(n=>n.Role==Role.HoldThree||n.Alternative==Role.HoldThree)&&
+                    PressureHint(state)=="","搏杀只对实际三挡对手提示，另三十六名不借挡数要求");
+            }
             bool HasRole(Role role)=>state.Fit.Needs.Any(n=>n.Role==role);
             check(HasRole(Role.HoldThree)==HasCode("hold3")&&
                 state.Fit.Needs.Any(n=>n.Role==Role.HoldFour||n.Alternative==Role.HoldFour)==HasCode("hold4")&&

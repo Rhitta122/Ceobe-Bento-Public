@@ -16,7 +16,8 @@ namespace Tide;
 /// </summary>
 public sealed partial class GameCapture : IDisposable
 {
-    private sealed record Request(IntPtr Hwnd, int Generation, TaskCompletionSource<BitmapSource?>? Result);
+    private sealed record Request(IntPtr Hwnd, int Generation, TaskCompletionSource<BitmapSource?>? Result,
+        uint ExpectedPid = 0, bool Manual = false);
     private readonly BlockingCollection<Request> _queue = new();
     private readonly object _gate = new();
     private volatile int _generation;
@@ -37,7 +38,9 @@ public sealed partial class GameCapture : IDisposable
         thread.Start();
     }
 
-    public Task<BitmapSource?> GrabAsync(IntPtr hwnd)
+    public Task<BitmapSource?> GrabAsync(IntPtr hwnd) => GrabAsync(hwnd, 0, false);
+
+    internal Task<BitmapSource?> GrabAsync(IntPtr hwnd, uint expectedPid, bool manual)
     {
         lock (_gate)
         {
@@ -48,7 +51,7 @@ public sealed partial class GameCapture : IDisposable
             if (Interlocked.CompareExchange(ref _outstanding, 1, 0) != 0)
                 return Task.FromResult<BitmapSource?>(null);
             var promise = new TaskCompletionSource<BitmapSource?>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _queue.Add(new Request(hwnd, _generation, promise));
+            _queue.Add(new Request(hwnd, _generation, promise, expectedPid, manual));
             return promise.Task;
         }
     }
@@ -77,6 +80,8 @@ public sealed partial class GameCapture : IDisposable
         int hr = RoInitialize(1); // RO_INIT_MULTITHREADED
         var oldDpi = SetThreadDpiAwarenessContext(new IntPtr(-4)); // PerMonitorV2
         Session? current = null;
+        var sizing = new Sizing();
+        (IntPtr Handle, uint Pid, int Generation) bound = default;
         try
         {
             while (!_queue.IsCompleted)
@@ -85,6 +90,9 @@ public sealed partial class GameCapture : IDisposable
                 {
                     current?.Dispose();
                     current = null;
+                    // A timeout releases D3D, not the evidence of size drift.
+                    // An explicit Reset invalidates the entire window binding.
+                    if (req != null) { _published = null; _paused = null; sizing = new(); bound = default; }
                     continue;
                 }
 
@@ -96,25 +104,70 @@ public sealed partial class GameCapture : IDisposable
                     {
                         Check(hr);
                         uint pid = CheckTarget(req.Hwnd);
-                        if (current == null || current.Hwnd != req.Hwnd || current.Pid != pid || current.Resized())
+                        if (req.ExpectedPid != 0 && req.ExpectedPid != pid)
+                            throw new InvalidOperationException("游戏窗口已更换，请重新选择。");
+                        if (bound != (req.Hwnd, pid, req.Generation))
                         {
                             current?.Dispose();
-                            current = OpenSession(req.Hwnd, pid);
+                            current = null;
+                            bound = (req.Hwnd, pid, req.Generation);
+                            sizing = new();
+                            _paused = null;
                         }
-                        output = current.Read(() => req.Generation != _generation);
-                        if (output == null && req.Generation == _generation)
+                        _published = null;
+                        if (_paused != null)
                         {
-                            // WGC delivers only dirty frames for some static windows. Get a
-                            // fresh surface rather than counting the same observation twice.
-                            current.Dispose();
+                            if (!req.Manual && PausedForSize(req.Hwnd, pid))
+                                throw new FrameSizeException(true);
+                            _paused = null;
+                            sizing = new();
+                        }
+                        sizing.Begin();
+                        bool Cancelled() => req.Generation != _generation;
+                        var started = Stopwatch.StartNew();
+                        // A completely static window can return only the first
+                        // frame of each session. Allow idle → first observation
+                        // → confirmation → fresh pixels, under one time budget.
+                        for (int attempt = 0; !Cancelled() && attempt < 4; attempt++)
+                        {
                             if (CheckTarget(req.Hwnd) != pid)
                                 throw new InvalidOperationException("窗口已变化，请重新选择。");
-                            current = OpenSession(req.Hwnd, pid);
-                            output = current.Read(() => req.Generation != _generation);
+                            long after = QpcTicks();
+                            current ??= OpenSession(req.Hwnd, pid, sizing);
+                            output = current.Read(Cancelled, after, started);
+                            if (Cancelled()) break;
+                            if (output != null)
+                            {
+                                _published = new(req.Hwnd, pid, req.Generation, current.Delivered);
+                                RequireCurrentFrame(req.Hwnd, pid);
+                                sizing.Failures = 0;
+                                break;
+                            }
+                            current.Dispose();
+                            current = null;
+                            if (started.ElapsedMilliseconds >= 2100 ||
+                                (attempt != 0 && sizing.Candidate == null && sizing.Rebuilds == 0) ||
+                                (attempt >= 2 && sizing.Rebuilds == 0)) break;
                         }
-                        if (pid != CheckTarget(req.Hwnd) || current.Resized())
-                            throw new InvalidOperationException("游戏窗口已变化，等待重新采集。");
+                        if (!Cancelled() && output == null)
+                        {
+                            if (sizing.Changing || sizing.Rebuilds > 0) throw new FrameSizeException();
+                            if (sizing.RejectedTime) throw new FrameSizeException(stale: true);
+                            throw new InvalidOperationException("窗口采集超时，请确认游戏可见后按 F5。");
+                        }
                     }
+                }
+                catch (FrameSizeException ex)
+                {
+                    current?.Dispose();
+                    current = null;
+                    _published = null;
+                    if (!ex.Paused && req.Generation == _generation && ++sizing.Failures >= 3)
+                    {
+                        _paused = new(req.Hwnd, bound.Pid, req.Generation, Measure(req.Hwnd));
+                        error = new FrameSizeException(true, ex);
+                    }
+                    else error = ex;
                 }
                 catch (Exception ex)
                 {
@@ -144,17 +197,17 @@ public sealed partial class GameCapture : IDisposable
 
     // Run on the capture worker. All session recreation paths (including a
     // resized window and static frames) respect the same explicit permission.
-    private Session OpenSession(IntPtr hwnd, uint pid)
+    private Session OpenSession(IntPtr hwnd, uint pid, Sizing sizing)
     {
         if (_borderMode is BorderMode.AwaitingFrame or BorderMode.Requested)
         {
             try
             {
-                var session = new Session(hwnd, pid, true);
+                var session = new Session(hwnd, pid, true, sizing);
                 _borderMode = BorderMode.Requested;
                 return session;
             }
-            catch (Exception)
+            catch (Exception ex) when (ex is not FrameSizeException)
             {
                 _borderMode = BorderMode.Fallback;
                 if (CheckTarget(hwnd) != pid) throw;
@@ -162,7 +215,7 @@ public sealed partial class GameCapture : IDisposable
                 // Continue with a fresh standard capture, never change the target.
             }
         }
-        return new Session(hwnd, pid, false);
+        return new Session(hwnd, pid, false, sizing);
     }
 
     private static uint CheckTarget(IntPtr hwnd)
@@ -179,13 +232,16 @@ public sealed partial class GameCapture : IDisposable
         internal readonly IntPtr Hwnd;
         internal readonly uint Pid;
         private IntPtr _device, _context, _rtDevice, _item, _pool, _session, _staging;
-        private readonly Size _size;
+        private Size _size;
+        private readonly Sizing _sizing;
+        internal Layout Delivered { get; private set; }
         private bool _first = true;
 
-        public Session(IntPtr hwnd, uint pid, bool withoutBorder)
+        public Session(IntPtr hwnd, uint pid, bool withoutBorder, Sizing sizing)
         {
             Hwnd = hwnd;
             Pid = pid;
+            _sizing = sizing;
             try
             {
                 if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362))
@@ -195,9 +251,8 @@ public sealed partial class GameCapture : IDisposable
                 try { Check(Method<CreateForWindow>(interop, 3)(interop, hwnd, in CaptureItem, out _item)); }
                 finally { Release(ref interop); }
 
-                Check(Method<GetSize>(_item, 7)(_item, out _size));
-                if (_size.Width < 2 || _size.Height < 2 || (long)_size.Width * _size.Height > 4096L * 8192)
-                    throw new InvalidOperationException("游戏窗口尺寸无效，请调整分辨率。");
+                Check(Method<GetSize>(_item, 7)(_item, out var item));
+                _size = sizing.PoolSize(hwnd, item);
 
                 // D3D_DRIVER_TYPE_HARDWARE, BGRA_SUPPORT, D3D11_SDK_VERSION
                 int hr = D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 32, IntPtr.Zero, 0, 7,
@@ -235,68 +290,132 @@ public sealed partial class GameCapture : IDisposable
             catch { Dispose(); throw; }
         }
 
-        internal bool Resized()
+        private void Rebuild(Size size)
         {
-            Check(Method<GetSize>(_item, 7)(_item, out var now));
-            return now.Width != _size.Width || now.Height != _size.Height;
+            // Called only after the producer frame and every borrowed surface
+            // have been closed. Recreate discards queued frames on this pool.
+            Release(ref _staging);
+            int hr = Method<RecreatePool>(_pool, 6)(_pool, _rtDevice, 87, 2, size);
+            if (hr < 0) throw new FrameSizeException(false, Marshal.GetExceptionForHR(hr));
+            _size = size;
         }
 
-        internal BitmapSource? Read(Func<bool> cancelled)
+        internal BitmapSource? Read(Func<bool> cancelled, long after, Stopwatch request)
         {
-            IntPtr frame = IntPtr.Zero;
-            try
+            var next = Method<GetObject>(_pool, 7);
+            // A queued frame can carry a presentation time just ahead of the
+            // CPU clock. Discard the two pre-request slots on a reused pool.
+            if (!_first)
             {
-                var next = Method<GetObject>(_pool, 7);
-                var watch = Stopwatch.StartNew();
-                while (!cancelled())
+                for (int i = 0; i < 2 && !cancelled(); i++)
                 {
-                    Check(next(_pool, out frame));
-                    if (frame != IntPtr.Zero) break;
-                    if (!_first && watch.ElapsedMilliseconds >= 160) return null;
-                    if (watch.ElapsedMilliseconds > 1600)
-                        throw new InvalidOperationException("采集超时，请检查游戏窗口是否可见。");
+                    Check(next(_pool, out var queued));
+                    if (queued == IntPtr.Zero) break;
+                    Close(ref queued);
+                }
+                after = QpcTicks();
+            }
+            var gap = Stopwatch.StartNew();
+            int observed = 0;
+            while (!cancelled() && request.ElapsedMilliseconds < 2200 && observed < 20)
+            {
+                Check(next(_pool, out var frame));
+                if (frame == IntPtr.Zero)
+                {
+                    if (gap.ElapsedMilliseconds >= (_first ? 1450 : _sizing.Changing ? 310 : 190))
+                        return null;
                     Thread.Sleep(10);
+                    continue;
                 }
-                if (frame == IntPtr.Zero || cancelled()) return null;
-                if (_first)
-                {
-                    _first = false;
-                    Thread.Sleep(110);
-                }
-
-                // The two-slot queue may contain a previous frame after an idle interval.
-                Check(next(_pool, out var newer));
-                if (newer != IntPtr.Zero)
-                {
-                    Close(ref frame);
-                    frame = newer;
-                }
-                Check(Method<GetSize>(frame, 8)(frame, out var content));
-                if (content.Width != _size.Width || content.Height != _size.Height)
-                    throw new InvalidOperationException("游戏窗口尺寸变化，等待下一帧。");
-                var crop = ClientCrop(Hwnd, content);
-                Check(Method<GetObject>(frame, 6)(frame, out var surface));
+                observed++;
+                bool rebuild = false;
+                Layout actual = default;
                 try
                 {
-                    var access = Query(surface, DxgiAccess);
-                    try
+                    if (_first)
                     {
-                        Check(Method<GetInterface>(access, 3)(access, in Texture2D, out var texture));
-                        try { return CopyClient(texture, crop); }
-                        finally { Release(ref texture); }
+                        _first = false;
+                        Thread.Sleep(110);
                     }
-                    finally { Release(ref access); }
+                    if (cancelled()) return null;
+                    Check(next(_pool, out var newer));
+                    if (newer != IntPtr.Zero)
+                    {
+                        Close(ref frame);
+                        frame = newer;
+                    }
+                    Check(Method<GetFrameTime>(frame, 7)(frame, out long ticks));
+                    long now = QpcTicks();
+                    if (ticks <= _sizing.LastTime || ticks <= after || ticks > now + 50 * TimeSpan.TicksPerMillisecond)
+                    {
+                        _sizing.RejectedTime = true;
+                        continue;
+                    }
+                    // WGC can timestamp the next presentation (~15 ms ahead
+                    // on a 144-DPI test display). Wait out a short lead, but
+                    // never accept a future timestamp or poison LastTime.
+                    if (ticks > now)
+                    {
+                        Thread.Sleep((int)Math.Ceiling((ticks - now) / (double)TimeSpan.TicksPerMillisecond));
+                        if (cancelled()) return null;
+                        if (ticks > QpcTicks()) { _sizing.RejectedTime = true; continue; }
+                    }
+                    _sizing.RejectedTime = false;
+                    _sizing.LastTime = ticks;
+                    if (CheckTarget(Hwnd) != Pid)
+                        throw new InvalidOperationException("游戏窗口已变化，请重新选择。");
+                    Check(Method<GetSize>(frame, 8)(frame, out var content));
+                    gap.Restart();
+                    if (!TryLayout(Hwnd, content, out actual))
+                    {
+                        _sizing.Changing = true;
+                        _sizing.Candidate = null;
+                        continue;
+                    }
+                    if (_sizing.Ready(_size, actual, out rebuild))
+                    {
+                        if (cancelled()) return null;
+                        var result = CopyFrame(frame, actual.Crop);
+                        Delivered = actual;
+                        return result;
+                    }
                 }
-                finally { Release(ref surface); }
+                finally { Close(ref frame); }
+
+                if (rebuild && !cancelled())
+                {
+                    Rebuild(actual.Content);
+                    after = QpcTicks();
+                    gap.Restart();
+                }
             }
-            finally { Close(ref frame); }
+            return null;
+        }
+
+        private BitmapSource CopyFrame(IntPtr frame, Rect crop)
+        {
+            Check(Method<GetObject>(frame, 6)(frame, out var surface));
+            try
+            {
+                var access = Query(surface, DxgiAccess);
+                try
+                {
+                    Check(Method<GetInterface>(access, 3)(access, in Texture2D, out var texture));
+                    try { return CopyClient(texture, crop); }
+                    finally { Release(ref texture); }
+                }
+                finally { Release(ref access); }
+            }
+            finally { Release(ref surface); }
         }
 
         private BitmapSource CopyClient(IntPtr texture, Rect crop)
         {
             Method<GetDesc>(texture, 10)(texture, out var desc);
-            if (desc.Width != _size.Width || desc.Height != _size.Height || desc.Format != 87)
-                throw new InvalidOperationException("窗口纹理格式已变化，等待重新采集。");
+            if (desc.Width != _size.Width || desc.Height != _size.Height)
+                throw new FrameSizeException();
+            if (desc.Format != 87 || desc.SampleCount != 1 || desc.MipLevels != 1 || desc.ArraySize != 1)
+                throw new InvalidOperationException("窗口纹理格式不支持，请改用窗口或无边框模式。");
             if (_staging == IntPtr.Zero)
             {
                 desc.Usage = 3; // D3D11_USAGE_STAGING
@@ -346,25 +465,4 @@ public sealed partial class GameCapture : IDisposable
         }
     }
 
-    private static Rect ClientCrop(IntPtr hwnd, Size size)
-    {
-        if (!GetClientRect(hwnd, out var area) || area.Right <= 0 || area.Bottom <= 0)
-            throw new InvalidOperationException("无法读取游戏客户区。");
-        if (area.Right == size.Width && area.Bottom == size.Height) return area;
-        Point origin = default;
-        if (!ClientToScreen(hwnd, ref origin)) throw new InvalidOperationException("当前窗口位置不可用。");
-        bool Matches(Rect bounds) => Math.Abs(bounds.Right - bounds.Left - size.Width) <= 2 &&
-                                     Math.Abs(bounds.Bottom - bounds.Top - size.Height) <= 2;
-        if (DwmGetWindowAttribute(hwnd, 9, out var outer, Marshal.SizeOf<Rect>()) != 0 || !Matches(outer))
-        {
-            if (!GetWindowRect(hwnd, out outer) || !Matches(outer))
-                throw new InvalidOperationException("捕获画面和窗口尺寸不一致，请等窗口稳定。");
-        }
-        int x = origin.X - outer.Left, y = origin.Y - outer.Top;
-        if (x < -2 || y < -2 || x + area.Right > size.Width + 2 || y + area.Bottom > size.Height + 2)
-            throw new InvalidOperationException("游戏客户区已移出采集范围。");
-        x = Math.Max(0, x); y = Math.Max(0, y);
-        return new Rect { Left = x, Top = y, Right = Math.Min(size.Width, x + area.Right),
-                          Bottom = Math.Min(size.Height, y + area.Bottom) };
-    }
 }

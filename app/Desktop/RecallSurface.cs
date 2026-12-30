@@ -9,13 +9,14 @@ internal sealed class RecallCursor {
     internal Board Selected;
     internal int SelectedStep;
     internal double Zoom=1, X=.5, Y=.5;
-    internal bool Joined=true,Initial=true,Trace;
+    internal bool Joined=true,Initial=true,Trace,Follow,HeldOverview;
     internal WeakReference<RecallSurface>? Current;
     internal RecallCursor(Run owner,Board selected){
         Owner=owner;Selected=selected;
         SelectedStep=owner.Steps.FindLastIndex(s=>ReferenceEquals(s.board??s.glimpse,selected));
+        Follow=SelectedStep>=0&&SelectedStep==owner.Steps.FindLastIndex(s=>s.board!=null||s.glimpse!=null);
     }
-    internal void Reset(){Zoom=1;X=Y=.5;Initial=true;}
+    internal void Reset(){Zoom=1;X=Y=.5;Initial=true;HeldOverview=false;}
 }
 internal sealed class RecallSurface:Canvas {
     readonly RecallCursor lens;
@@ -86,7 +87,14 @@ internal sealed class RecallSurface:Canvas {
         transform.Matrix=new Matrix(z,0,0,z,ActualWidth*.5-lens.X*w,ActualHeight*.5-lens.Y*h);
         scale.Text=z.ToString("P0");
     }
+    internal Action? Paused;
+    void Pause(){
+        if(!lens.Follow)return;
+        lens.Follow=false;
+        Paused?.Invoke();
+    }
     internal void ZoomAt(Point p,double factor){
+        Pause();
         double before=lens.Zoom;
         lens.Zoom=Math.Clamp(before*factor,1/span,4);
         lens.X+=(p.X-ActualWidth*.5)/WidthOfMap*(1/before-1/lens.Zoom);
@@ -95,7 +103,7 @@ internal sealed class RecallSurface:Canvas {
     }
     internal void Zoom(double factor)=>ZoomAt(new Point(ActualWidth/2,ActualHeight/2),factor);
     internal void Fit(){lens.Zoom=1/span;lens.X=lens.Y=.5;Paint();}
-    internal void Begin(Point p){down=p;startX=lens.X;startY=lens.Y;overshoot=0;Cursor=Cursors.SizeAll;}
+    internal void Begin(Point p){Pause();down=p;startX=lens.X;startY=lens.Y;overshoot=0;Cursor=Cursors.SizeAll;}
     internal void MoveTo(Point p){
         if(down is not Point origin)return;
         var delta=p-origin;

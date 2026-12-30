@@ -96,10 +96,34 @@ public sealed partial class Shell{
         var body=iceTab switch{1=>IceStages(f),2=>IceEvents(game),3=>IceChaos(game),4=>DraftBoard(),5=>LearningPage(game),6=>CoachPage(game),_=>IceMap(game,f)};
         return MapSurface(Area(header,body),game,game?16:12);
     }
+    UIElement? PreviousIceOverview(bool game,Board latest){
+        var frames=RecallMaps.Frames(run);
+        int index=frames.Length-1;
+        if(index<1||!ReferenceEquals(frames[index].Map,latest)||run.Floor!=latest.floor||run.Done)return null;
+        int prior=RecallMaps.PriorSweep(run,frames,index);
+        if(RecallMaps.EarlierOverview(run,frames,index,prior) is not {} old)return null;
+        var map=old.Map;
+        var canvas=new IceBoard(map){RecallSpan=old.Span};
+        EnableRecallDrag(canvas,game,latest);
+        var raw=RecallPill("原视野",()=>{iceSingle=latest;ShowIcePanel(game,0);},false,true,28,7);
+        var zoom=RecallPill("放大回看",()=>SetRecall(game,new RecallCursor(run,latest)),true,true,28,7);
+        var line=Pair(T($"上次合图  {frames[prior].Map.time:HH:mm:ss}  ·  {map.nodes.Count} 格 / {map.edges.Count} 线",12,Sub),
+            H(raw,zoom,Pill("查看本区关卡",()=>ShowIcePanel(game,1))));
+        line.Margin=M(2,7);
+        var side=MapSide(Scroll(V(T("当前位置待确认",15,Amber,true),Gap(6),
+            WrapText("左侧保留本层上次合图。最新视野重叠不足，暂不接入路线。",12,Sub),Rule(10),
+            T($"最新视野  {latest.time:HH:mm:ss}",14,Mint,true),Gap(6),
+            WrapText(string.Join("  /  ",latest.nodes.Select(n=>n.type)),13,Ink),Gap(7),
+            T($"{latest.nodes.Count} 个节点  ·  {latest.edges.Count} 条线",12,Sub),Rule(10),
+            WrapText("往回拖到和上次重叠的路段，再缓慢向前拖。看清后会自动更新。",12,Sub))),12);
+        side.Margin=M(12);side.Width=game?339:324;
+        return Pair(Area(new Border(),MarginOf(canvas,M(14,0,14,0)),line),side);
+    }
     UIElement IceMap(bool game,int f){
         var b=IceLatest(f);
         var whole=b==null?null:FloorSnapshot(b);
         if(iceSingle!=b)iceSingle=null;
+        if(b is {nodes.Count:<=3,floor:>=1 and <=6}&&b!=iceSingle&&whole is {Count:1}&&PreviousIceOverview(game,b) is {} held)return held;
         if(b!=null&&whole is {Count:>1,Geometry:not null}&&b!=iceSingle&&whole.Map.Valid()&&
            whole.Map.nodes.Count<=36&&whole.Map.edges.Count<=90&&whole.Map.edges.Count>0)
             return WholeIcePage(game,b,whole);

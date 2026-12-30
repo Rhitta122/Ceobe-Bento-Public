@@ -1,4 +1,4 @@
-# 整层路线、升级希望与四主题地图 · Windows v0.36.0
+# 整层路线、升级希望与四主题地图 · Windows v0.37.0
 
 [返回首页](../README.md) · [English](../README_EN.md) · [操作指南](../使用说明.md)
 
@@ -8,9 +8,9 @@ The desktop app rendered these screens offscreen using four demo profiles. Open 
 
 ## 整层路线与升级希望 · Long floors and Hope
 
-下图都是 v0.36.0 自带演示局。合并需要相邻画面有足够重叠。断开的位置请先回拖复核，不能据此认定有路。
+下图都是 v0.37.0 自带演示局。合并需要相邻画面有足够重叠。先看选中两格的说明。方向不通时可尝试对调，只有缺口才需要回拖。
 
-These are v0.36.0 demo profiles. Views need sufficient overlap. Rescan gaps before assuming a connection.
+These are v0.37.0 demo profiles. Views need sufficient overlap. Read the message for the chosen pair. Try reversing the direction for a one-way route. Rescan an actual gap.
 
 ### 萨米 · 本层合图 / Sami
 

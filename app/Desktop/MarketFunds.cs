@@ -30,8 +30,28 @@ public sealed partial class Shell
         int debit=(first.Debited??0)+(b.Debited??0);
         return "买后再刷"+(coins>0?"合计需取 "+coins+" 锭，扣存款 "+debit:"")+"，身上余 "+b.Final+" 锭";
     }
+    // Keep the original Pair and the shop decision independent of the unconfirmed reward.
+    // If the receipt were confirmed, the refresh could require a different withdrawal.
+    static string RevealReceiptText(MB.Shop s,MB.Trial buy,int amount,bool cup){
+        if(s.Theme!=6||!s.Valid||s.Locked||s.Short||!buy.Meets||buy.Price is not (>0)||
+           buy.Final is not int paid||amount is <1 or >999)return "";
+        int net=paid+amount;
+        string note=(buy.UsesBank?$"若已确认取出 {buy.Received} 锭，":"")+$"先付足标价，付款后余 {paid} 锭。";
+        if(net>999)return note+"到账后余额待核，暂不推算刷新。";
+        note+=$"若确认到账 {amount} 锭，预计有 {net} 锭。";
+        if(cup)note+=$"到账后金酒单件攻速 +{MB.Cup(net)}。";
+        var credited=s with{Cash=net,Bank=s.Bank-(buy.Debited??0),Used=s.Used+buy.Count,Series=s.Series+buy.Count};
+        var next=MB.Roll(credited);
+        if(next is {Meets:true,Currency:MB.Unit.Coin,Price:>0,Final:int left}){
+            note+=$"若到账后仍可按 {next.Price} 锭刷新，"+
+                (next.UsesBank?BillText(next):$"刷后余 {left} 锭")+"。";
+            if(cup)note+=$"此时金酒单件攻速 +{MB.Cup(left)}。";
+        }
+        return note+"实收后重读，本次预算不预支。";
+    }
     void PlanShelf(Border host,MarketFrame active,QuoteBoard q,Func<bool> valid,Action close)
     {
+        if(!valid()||active.Paused&&LunchCoach.Black)return;
         var topic=LunchCoach.Theme;
         var quoted=active.Quote;
         int hard=LunchCoach.Read(run).ReserveHope;
@@ -50,49 +70,59 @@ public sealed partial class Shell
         var current=active.Estimate??new MB.Shop(topic,quoted.Money,q.Data.Reserve,
             Short:quoted.Short,Locked:LunchCoach.ChainLocked(run),Hope:actual.Hope,GardenTier:topic==5?MB.GardenPriceBand(run.Difficulty):null);
         current=current with{Cash=quoted.Money,Reserve=q.Data.Reserve,Short=quoted.Short,Locked=LunchCoach.ChainLocked(run)};
-        bool Blocked()=>!Alive()||LunchCoach.ChainLocked(run)||quoted is not {Short:false,Detail:false};
-        void Set(MB.Shop next){
-            if(Blocked())return;
-            Remember();
-            active.Estimate=current=next;
-            Show();
-        }
-        void Enter(string name,int? start,Action<int> apply){
-            if(Blocked())return;
-            Remember();
-            string num="";
-            var top=T(start.HasValue?"现值 "+start.Value:"点数字填写",20,Ink,true);
-            var pad=new System.Windows.Controls.Primitives.UniformGrid{Columns=3,Width=321};
-            foreach(var digit in new[]{"1","2","3","4","5","6","7","8","9","退格","0","确认"}){
-                var key=Named(Pill(digit,()=>{
-                    if(Blocked())return;
-                    if(digit=="确认"){
-                        if(int.TryParse(num,out var z))apply(z);
-                        else top.Text="先填新值。取消可保留原值。";
-                        return;
-                    }
-                    if(digit=="退格")num=num.Length==0?"":num[..^1];else if(num.Length<4)num+=digit;
-                    top.Text=num.Length==0?"点数字填写":num;
-                },digit=="确认",true,34),"筹款 · "+digit);
-                key.Margin=M(3);pad.Children.Add(key);
-            }
-            host.Child=Boxed(Area(Pair(T(name+"   /   仅本次试算",17,Ink,true),
-                Named(Pill("取消",Show,false,true,30),"筹款 · 取消")),Scroll(V(top,Gap(10),pad))),panel,0,16);
-        }
+        bool Locked()=>!Alive()||LunchCoach.ChainLocked(run)||quoted is not {Short:false,Detail:false,ButtonUnknown:false};
         void Show(){
             if(!Alive()||quoted==null)return;
+            UIElement? sheet=null;
+            bool Here()=>Alive()&&sheet!=null&&ReferenceEquals(host.Child,sheet);
+            bool Blocked()=>Locked()||!Here();
+            void Set(MB.Shop next){
+                if(Blocked())return;
+                Remember();
+                active.Estimate=current=next;
+                ShelfEdited(host);
+                Show();
+            }
+            void Enter(string name,int? start,Action<int> apply){
+                if(Blocked())return;
+                Remember();
+                UIElement? editor=null;
+                bool InEditor()=>Alive()&&editor!=null&&ReferenceEquals(host.Child,editor);
+                string num="";
+                var top=T(start.HasValue?"现值 "+start.Value:"点数字填写",20,Ink,true);
+                var pad=new System.Windows.Controls.Primitives.UniformGrid{Columns=3,Width=321};
+                foreach(var digit in new[]{"1","2","3","4","5","6","7","8","9","退格","0","确认"}){
+                    var key=Named(Pill(digit,()=>{
+                        if(!InEditor()||Locked())return;
+                        if(digit=="确认"){
+                            if(int.TryParse(num,out var z)){
+                                // This confirmed editor is now the owner of the update.
+                                sheet=editor;
+                                apply(z);
+                            }
+                            else top.Text="先填新值。取消可保留原值。";
+                            return;
+                        }
+                        if(digit=="退格")num=num.Length==0?"":num[..^1];else if(num.Length<4)num+=digit;
+                        top.Text=num.Length==0?"点数字填写":num;
+                    },digit=="确认",true,34),"筹款 · "+digit);
+                    key.Margin=M(3);pad.Children.Add(key);
+                }
+                host.Child=editor=Boxed(Area(Pair(T(name+"   /   仅本次试算",17,Ink,true),
+                    Named(Pill("取消",()=>{if(InEditor())Show();},false,true,30),"筹款 · 取消")),Scroll(V(top,Gap(10),pad))),panel,0,16);
+            }
             var s=current;
             var page=V();
             string text=active.Paused?"已暂停 · 上次货架":active.File?"截图试算":"货架试算";
-            var back=Named(Pill("回到商品",()=>{if(Alive())close();},true,true,32),"筹款 · 返回");
+            var back=Named(Pill("回到商品",()=>{if(Here())close();},true,true,32),"筹款 · 返回");
             var title=Pair(T(Skin.Name+"   /   刷新与取锭",18,Ink,true),back);
             void Note(string info,string tone=Sub,string tag=""){
                 var label=WrapText(info,13,tone,M(0,2,0,6));if(tag!="")label.Uid="筹款 · "+tag;page.Children.Add(label);
             }
             Note(text+"   ·   "+active.Seen.ToString("HH:mm:ss")+"   /   随身 "+(s.Cash?.ToString()??"待核")+" 锭   /   保留 "+s.Reserve+" 锭",Skin.Accent);
-            if(Blocked()){
+            if(Locked()){
                 Note("先回到仍可操作的行商货架。购买确认、余额不足或战前锁定时不估可买项。",Amber,"暂缓");
-                host.Child=Boxed(Area(title,Scroll(page)),panel,0,16);return;
+                host.Child=sheet=Boxed(Area(title,Scroll(page)),panel,0,16);return;
             }
             void Add(Button btn,WrapPanel dock,string name){btn.Margin=M(0,0,6,4);dock.Children.Add(Named(btn,"筹款 · "+name));}
             void Num(string label,int? amount,WrapPanel dock,Action<int> set){
@@ -129,7 +159,7 @@ public sealed partial class Shell
             }
             if(topic==6&&s.Used>0){
                 var x=Pill(s.Series.HasValue?"回店重计价 ✓":"回店首笔为 1",()=>Set(s with{Series=s.Series.HasValue?null:0}),s.Series.HasValue,true,32);
-                x.ToolTip="只在已经回到原节点、确认首笔只扣存款 1 时使用。回店后已取过要再填回店已取。总额度不重置。";
+                x.ToolTip="只限真正离开再回到原节点，并确认首笔只扣存款 1。同店重开面板不算回店。回店已取另填，总次数不重置。";
                 Add(x,bank,"回店");
                 if(s.Series.HasValue)Drop("回店已取",s.Series,s.Used.Value,bank,v=>Set(s with{Series=v}));
             }
@@ -140,7 +170,7 @@ public sealed partial class Shell
                 (can>0?(s.DoubleDraw?"下一次扣 ":"下一锭扣 ")+MB.Charge(s,1)+"，取满这 "+can+(s.DoubleDraw?" 次共扣 ":" 锭共扣 ")+MB.Charge(s,can.Value)+"。":"");
             memo+="同一节点共 "+s.Max+" 次，单次最多扣 "+s.FeeMax+"。";
             if(topic==3&&s.Echo>0)memo+=s.Echo==2?"已核协语，仅试算即时锭和希望翻倍。":"仅即时锭翻倍，希望照常。";
-            if(topic==6&&s.Used>0)memo+=s.Series.HasValue?"按这次回店已取数计费，节点总次数不重置。":"若已回店，请重核下笔费用及能否继续取。";
+            if(topic==6&&s.Used>0)memo+=s.Series.HasValue?"按这次回店已取数计费，节点总次数不重置。":"同店重开面板、买卖零件都接着算。离店后返回，先核实下笔费用。";
             if(topic==4&&s.Fixed==null)memo+="固化未核，先按基础规则试算。";
             Note(memo,Sub,"额度");
             page.Children.Add(T("02    /    现在刷新",14,Ink,true,M(0,4,0,5)));
@@ -205,7 +235,7 @@ public sealed partial class Shell
             var controls=Scroll(page);
             controls.Margin=M(0,0,12,0);
             page=V();
-            page.Children.Add(T(empty?"05    /    本页已售罄":"05    /    买一件，或先买再刷",16,Skin.Accent,true,M(0,2,0,5)));
+            page.Children.Add(T("05    /    "+(ShelfReadNotice(quoted,q.Lines.Length)??"买一件，或先买再刷"),16,Skin.Accent,true,M(0,2,0,5)));
             if(empty){
                 string why=redraw.Extra?"已按额外免票试算。刷新后要重新确认整架，旧架免票不能沿用。":
                     topic==5?"确认自己买完整架并看到免票提示后，分别核对午商梭、售罄和实价。普通刷新次数另算。":"没有可比较的藏品。核对剩余次数和费用后再决定是否刷新。";
@@ -214,6 +244,7 @@ public sealed partial class Shell
                 foreach(var row in quoted.Rows)page.Children.Add(StyleKit.Left(
                     MarginOf(Picture(row.Item.id,row.Item.name,31),M(8,4,12,4)),T(row.Item.name+"    /    已售罄",14,Sub)));
             }
+            else if(q.Lines.Length==0)Note("先核对其余格的名称、标价和售罄标记，再重读货架。");
             else Note("各行独立算，取款只补差额。下列余额只扣实价，奖励到手后再读。不会提款、刷新、下单或改存档。");
             bool Covers(RelicLadder.Line x)=>gap is {Gap:>0} h&&x.Pick.Entry is {} offer&&
                 offer.Candidate.Item is {} a&&MarketMargin.Direct(a)>0&&!ShopChoice.LifeRisk(q.Data,a)&&
@@ -292,6 +323,10 @@ public sealed partial class Shell
                     if(RelicEconomy.Read(a) is {Gold:>0} income)
                         note+="先付足标价，确认到账再加 "+(income.Gold*s.GoldRate)+" 锭"+(s.GoldRate==2?"（憧憬）":"")+
                             (buy.Final is int paidLeft&&paidLeft+income.Gold*s.GoldRate<=999?"，到账后余 "+(paidLeft+income.Gold*s.GoldRate)+" 锭。":"。");
+                    if(buy.Price>0&&buy.Final!=null&&RelicEconomy.RevealGold(a) is >0 and var reveal){
+                        if(note.Length>0)note="未计奖励，"+note;
+                        note+=RevealReceiptText(s,buy,reveal,knownCup);
+                    }
                     if(mark&&window==null)note+=s.Echo==2?"印记和协语的叠加以实收为准。":"已带印记，成交后另核希望 +1。";
                     note+=MarketMargin.ClassNote(q.Data,a,actual);
                     if(name=="古旧铸物")note+="先核对能进阶的主力。";
@@ -317,7 +352,7 @@ public sealed partial class Shell
             body.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(55,GridUnitType.Star)});
             body.Children.Add(controls);
             Grid.SetColumn(quotes,1);body.Children.Add(quotes);
-            host.Child=Boxed(Area(V(title,Rule(8)),body,V(Rule(8),bar)),panel,0,14);
+            host.Child=sheet=Boxed(Area(V(title,Rule(8)),body,V(Rule(8),bar)),panel,0,14);
             lhs=controls;rhs=quotes;
             controls.ScrollToVerticalOffset(left);
             quotes.ScrollToVerticalOffset(right);

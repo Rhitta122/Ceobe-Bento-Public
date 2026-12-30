@@ -46,6 +46,9 @@ internal static partial class LunchCoach
                 var foe=rows[0];bool certain=foe.min>0;
                 string num=foe.min==foe.max?foe.min.ToString():foe.min+"–"+foe.max;
                 evidence.Add((certain?"":"可选 · ")+foe.name+" × "+num+"　"+advice);
+                // In 搏杀 the player chooses one rival. Only the revealed
+                // opponent belongs in the comparison, not every optional mark.
+                if(!certain&&SoloStage(target))return;
                 needs.Add(new(job,certain?weight:Math.Max(5,weight/3),certain?count:1,instead));
             }
             int air=sheet.enemies.Where(x=>x.marks.Contains("air")).Sum(x=>x.min);
@@ -56,7 +59,18 @@ internal static partial class LunchCoach
             Alert("hidden",Role.Reveal,19,"核对隐匿条件，备反隐或阻挡");
             Alert("cloak",Role.Reveal,22,"会让其他单位隐匿，核对反隐范围");
             Alert("hold2",Role.Block,29,"至少留出两挡，别用单挡硬接");
-            Alert("hold3",Role.HoldThree,34,"同一人留足三挡，分开部署不相加");
+            if(target.id=="ro6_c_2"){
+                Tip("先看蓝门四周的可放格。想守右边，可依次在门左、上、下各放一块路障，门右留通路给守点干员。每放一块都看改道，别把最后一个入口堵死。");
+                Tip("先按本战费用算。每块 10 费时，三块就要 30 费，另留回费和守点费用。来不及就先接敌，等路障转好再补。");
+            }
+            bool decoys=target.id=="ro6_t_2";
+            Alert("hold3",Role.HoldThree,34,decoys
+                ?"只拦真车时，单人须空出三挡。另两车会掉坑，不必为三路各招一名重装。"
+                :"同一人留足三挡，分开部署不相加");
+            if(decoys){
+                Tip("先盯真圆仔上了哪辆车。按最初车位看，上排去中路，中排去下路，下排去上路。换位后别按眼前排位猜。");
+                Tip("没看清就留一手能转火的输出和部署费。先核战斗栏里的实际费用，再考虑换人。打掉真车后留伤害处理圆仔。");
+            }
             Alert("hold4",Role.HoldFour,31,"同一人留足四挡，或提前击杀");
             Alert("weaken",Role.Relief,21,"可能减挡，留一格给后手接线");
             Alert("hitcount",Role.Flurry,35,"每十次有效掉血叠流血。优先多段命中，正面拦截要单人四挡",instead:Role.HoldFour);
@@ -78,7 +92,7 @@ internal static partial class LunchCoach
             }
             else if(sheet.enemies.Any(e=>e.marks.Contains("boss")))
                 Alert("boss",Role.Burst,21,"有领袖分支，确认出现后再留爆发");
-            if(Black && sheet.enemies.Any(x=>x.id=="enemy_2137_shsdgo"))
+            if(Black && sheet.enemies.Any(x=>x.id=="enemy_2137_shsdgo"&&(!SoloStage(target)||x.min>0)))
             {
                 Add(Role.Control,22); Add(Role.Relief,16);
                 Tip("猎犬附着会压低物理、法术命中。让副手先接，保住主输出。"+
@@ -133,10 +147,44 @@ internal static partial class LunchCoach
                 cues.Insert(0,"转阶段前把最大生命最高的干员与主力隔开一圈。灾厄之口锁定后尽量保住目标，离场会延长技能。");
                 Tip("关键治疗别全押在危朽上。提前落地，第三形态起飞时留对空。"+(r.Difficulty>=13?"未熄之地附带灼燃。":""));
                 break;
+            case "ro6_s_1":
+                // Never buy DP at the expense of the first sustained AA source.
+                bool hasAir=all.Any(m=>BG.Rank(r,m.Id)>=0&&m.Options.Any(skill=>(skill.Primary&Role.Air)!=0));
+                if(hasAir)Add(Role.Income,24);
+                cues.Insert(0,"探险者在保护点左边 4 格，不再回费，也不能直接治疗。治疗留给接敌干员。"+
+                    (hasAir?"有对空人选，先核射程和首轮费用。开场费不够再补回费。":"先补对空。近战能打空中也要核射程，回费手别挤掉唯一的防空人选。"));
+                Tip("若有两只 5 费路障，可先堵探险者正下方，冷却后再堵正上方。来敌已近就先下人，别等凑齐 10 费。路障挡不住空中敌人。");
+                if(all.Any(m=>m.Id=="望"&&BG.Rank(r,m.Id)>=2&&m.Options.Any(skill=>skill.Slot==3)))
+                    Tip("望若带「天下劫」，部署位用完也可看棋子。先核剩余枚数和落点，开技后再看补回几枚。");
+                Tip("保护探险者到 240 技力，他会自动开技结束战斗。战后核对祭日之契。持契后，移动用的加工品只够单程。");
+                Tip("黯锋助祭被阻挡时每秒流失 5% 最大生命。能稳接就先挡住，爆发留给威胁探险者的敌人。");
+                break;
             case "ro6_b_7":
                 Add(Role.Reach,23);Add(Role.Area,26);Add(Role.Heal,32);Add(Role.Income,22);
-                cues.Insert(0,"法伤推日照，物伤推日蚀。看信仰条再集中输出，别让两条一起满。日照分支留意灼目神使。");
+                cues.Insert(0,"两条信仰都会自己涨。打出实际掉血时，法伤推日照，物伤推日蚀。日照形态减免 95% 法伤，改用物理。日蚀形态减免 95% 物伤，改用法术。");
+                Tip("变形后优先标记最后部署的 2 个单位，强化时增到 4 个。避开主力上下左右相邻格，等蓄力无敌结束再开爆发。");
+                Tip("日蚀时，干员撤退或倒下会让首领回复 3% 最大生命。强化后无法阻挡，别靠轮流撤换拖住。");
                 Add(Role.Air,24);Tip(Carry(r,"生命蓝图")?"生命蓝图会追加猎犬，给第二阶段留清杂。":"召唤随形态与蓝图改变，先看分支。");
+                if(Black){
+                    // The final tally and the number of lost lives do not establish
+                    // ownership or tell us whose cooldown expired.
+                    bool Recorded(string name,string type,string id)=>r.Bag.Any(g=>!g.used&&g.Layers is not <=0&&g.type==type&&
+                        RelicLabel(g.name)==name&&(string.IsNullOrEmpty(g.id)||g.id==id));
+                    bool grass=Recorded("恋心草","零件","rogue_6_scrap_G_17");
+                    bool urn=Recorded("彩虹瓮","收藏品","rogue_6_relic_legacy_135");
+                    if(grass)Tip("恋心草会让敌人进点时多扣 1 点目标生命。换线前先留人守门，战后增加的估价补不回这点生命。");
+                    if(urn)Tip("彩虹瓮在敌人进点时随机清零一名单位的再部署倒计时。别故意放怪。先看谁能再次上场，再核部署费、剩余人数和可部署地块。"+
+                        (Recorded("祭日之契","收藏品","rogue_6_relic_final_8")?"带着祭日之契，先备好第二人接线。":""));
+                    if(Recorded("小格兰法洛","收藏品","rogue_6_relic_legacy_116")){
+                        bool puppet=Recorded("悬丝傀儡","收藏品","rogue_6_relic_legacy_114");
+                        bool doll=Recorded("童趣玩偶","收藏品","rogue_6_relic_legacy_115");
+                        string onControl=puppet&&doll?"悬丝傀儡和童趣玩偶":puppet?"悬丝傀儡":doll?"童趣玩偶":"";
+                        Tip("敌人进点后，“小格兰法洛”会尝试让全场敌人晕眩 5 秒。"+
+                            (urn?"":"先守门，别为触发效果放怪。")+
+                            (onControl.Length>0?onControl+"只对正处于晕眩、冻结或束缚的敌人造成持续法伤。":"")+
+                            "看清哪些敌人还在走，先补那一路。别赌首领会被控。");
+                    }
+                }
                 break;
         }
         if(Black)
@@ -175,7 +223,11 @@ internal static partial class LunchCoach
         int cap=Catalog.Sarkaz&&target!=null?StoryCoach.DuelSlots(target):0;
         if(setup.Capacity is >0 and <=24)cap=cap==0?setup.Capacity:Math.Min(cap,setup.Capacity);
         var fit=new Roster(needs,all,Hope(r),Math.Clamp(setup.ReserveHope,0,999),cap);
-        DistrictCrew(r,target,fit.Before,actual,cues);
+        if(SoloStage(target)){
+            cues.Insert(0,"先看三名对手，只选一名干员单挑。能打空中吗？能独自撑到开技吗？没把握就换对手，刷新后重看。");
+            cues.Insert(1,"缺零件先看左、中，想拿收藏品再看右。胜利还可拿招募券，先看希望够不够。失败不扣目标生命，但会错过这份奖励。");
+            cues.Insert(2,"先按战斗倒计时核对击杀窗口。预选显示 0 费，进场要另付部署费。带召唤物的干员还要给召唤物留费。");
+        }else DistrictCrew(r,target,fit.Before,actual,cues);
         var field=new Field(target,actual,names.Except(actual).ToArray(),actual.Count(n=>BG.Rank(r,n)<0),
             TeamRisk(r,fit),fit,evidence.Distinct().ToArray(),cues.Distinct().ToArray(),team){Conditions=effects};
         return trial==null?field with {Prep=Pursue(r,field)}:field;

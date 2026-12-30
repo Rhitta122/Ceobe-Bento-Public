@@ -7,6 +7,7 @@ namespace Tide;
 internal sealed class StoryChart:FrameworkElement
 {
     readonly Board board;
+    internal bool GeometryOnly {get;init;}
     readonly SarkazPath? route;
     readonly SarkazEffects env;
     readonly int link,cols;
@@ -226,7 +227,7 @@ internal sealed class StoryChart:FrameworkElement
         for(int i=0;i<cols;i++){
             double x=Pos(i,0).X;
             g.DrawLine(new(C("#28E9E5F8"),1){DashStyle=DashStyles.Dot},new(x,24),new(x,h-12));
-            Label(g,$"{i+1:00}",x,12,12,"#A9ADB7",true,true);
+            if(!GeometryOnly)Label(g,$"{i+1:00}",x,12,12,"#A9ADB7",true,true);
             if(edit)for(int row=0;row<=6;row++){
                 var p=Pos(i,row);Label(g,"＋",p.X,p.Y,16,"#BD97B2BB",true);
             }
@@ -251,6 +252,7 @@ internal sealed class StoryChart:FrameworkElement
             if(same){
                 if(!primary)pen.DashStyle=DashStyles.Dash;
                 g.DrawLine(pen,p,q);
+                if(GeometryOnly)continue; // No costs from an unconfirmed fragment.
                 var z=new Point(p.X+25,(p.Y+q.Y)/2);
                 g.DrawGeometry(C("#251F29"),new(C(shade),1),ClipBox(z.X-17,z.Y-9,34,18,4));
                 int dest=board.nodes[i].current?j:board.nodes[j].current?i:-1;

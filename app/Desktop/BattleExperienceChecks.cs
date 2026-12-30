@@ -48,6 +48,8 @@ public sealed partial class Shell {
                 }
             }
         }
+        if(!LunchCoach.Black)ok(XP.HuntBudget(1,HB.Account(2,0,1,new(HB.Horizon.Together,2)),2,23,false)=="",
+            "其他主题不套用通常追猎");
         Nav(0);tap("升级希望");
         var s=onDesk!;s.Level=2;s.XP=8;s.Money=6;s.Target=3;s.Battle.Floor=2;s.Battle.Cost=3;s.Battle.Price=6;
         Nav(0);paint("branch",1366,768);paint("narrow",950,580);
@@ -60,6 +62,87 @@ public sealed partial class Shell {
             s.Battle.Floor=6;s.Battle.Blade=4;Nav(0);paint("blade",950,580);
             ok(Seen("+70 经验")&&Seen("按基础 36 推算"),"六层按断刃条件推算");
             s.Level=2;s.XP=8;s.Money=6;s.Battle.Floor=2;
+        }
+        if(LunchCoach.Black){
+            var saved=run.Bag;int savedFloor=run.Floor;int home=run.Floor;
+            var vip=new Goods("竞技场贵宾券","收藏品",id:"rogue_6_relic_fight_26");
+            try{
+                run.Floor=1;run.Bag=new(){new Goods("失落之钥","收藏品",id:"rogue_6_relic_legacy_93")};
+                var keyXp=XP.Held(run);
+                ok(keyXp.Percent==30&&keyXp.Preview(1,false,1)==17&&keyXp.Preview(1,true,1)==20&&
+                   XP.After(2,3,keyXp.Preview(1,true,1),false)==new XP.Result(2,23,0)&&
+                   XP.After(2,23,0,false)==new XP.Result(2,23,0),"黑流 · 一层失落之钥紧急 3→23，通常追猎仍差 1 经验");
+                var reserved=HB.Account(2,0,1,new(HB.Horizon.Together,2));
+                string Hunt(int floor,HB.Balance? quote)=>XP.HuntBudget(floor,quote,2,23,false);
+                ok(new[]{1,2,4}.All(f=>Hunt(f,reserved).Contains("本券先不花，留给下张"))&&
+                   new[]{0,3,5,6,7}.All(f=>Hunt(f,reserved)==""),
+                   "黑流 · 仅非首领层的通常追猎，不将险路恶敌和未知层当零经验");
+                ok(Hunt(1,HB.Account(5,2,3,new(HB.Horizon.Separate,2))).Contains("最多花 1 希望")&&
+                   Hunt(1,HB.Account(4,1,2,new(HB.Horizon.Together,3))).Contains("最多花 1 希望")&&
+                   Hunt(1,HB.Account(2,0,0,new(HB.Horizon.Together,3))).Contains("全留也差 1 希望"),
+                   "黑流 · 硬预留与目标可分可合，不花仍差单独说明");
+                ok(Hunt(1,null)==""&&Hunt(1,HB.Account(2,2,1,new(HB.Horizon.Together,2)))==""&&
+                   Hunt(1,HB.Account(3,0,1,new(HB.Horizon.Together,2)))==""&&
+                   Hunt(1,HB.Account(2,0,1,new()))==""&&XP.HuntBudget(1,reserved,2,24,false)==""&&
+                   XP.HuntBudget(1,reserved,0,0,false)==""&&XP.HuntBudget(1,reserved,10,0,false)==""&&
+                   XP.HuntBudget(1,reserved,2,23,true)=="",
+                   "黑流 · 数据不明、无法支付、已够、无目标、满级和不适用状态不加追猎建议");
+                s.Level=2;s.XP=23;s.Money=2;s.Battle.Floor=1;s.Battle.Mode=1;
+                s.Battle.Cost=1;s.Battle.Price=2;
+                Nav(0);paint("black-hunt",1366,768);paint("black-hunt-narrow",950,580);
+                ok(Seen("失落之钥")&&Seen("普通 13→17")&&Seen("紧急 15→20")&&Seen("本券先不花，留给下张")&&
+                   Seen("下券前需拿 1 经验"),"黑流 · 临界券桌面同时给出常规战和无经验追猎的预算");
+                var firstPage=ThemeElements<TextBlock>(page.Child).Single(t=>t.Text.Contains("本券先不花，留给下张"));
+                int viewCount=0;bool fits=true;
+                for(DependencyObject? parent=firstPage;parent!=null;parent=VisualTreeHelper.GetParent(parent)){
+                    if(parent is not System.Windows.Controls.ScrollContentPresenter scroller)continue;
+                    var pos=firstPage.TranslatePoint(new Point(0,0),scroller);
+                    viewCount++;
+                    fits&=pos.Y>=-1&&pos.Y+firstPage.ActualHeight<=scroller.ActualHeight+1;
+                }
+                ok(firstPage.Visibility==Visibility.Visible&&firstPage.ActualHeight>0&&viewCount>0&&fits,"黑流 · 950×580 首屏看清追猎提醒");
+                var huntTicket=TicketBattle(reserved,new CommandForecast.Meter(2,23));
+                ok(huntTicket!=null&&ThemeElements<TextBlock>(huntTicket).Any(t=>t.Text.Contains("本券先不花，留给下张")),
+                   "黑流 · 临界券在招募内使用相同追猎预算");
+                s.Battle.Mode=4;s.Battle.Custom=0;Nav(0);paint("black-hunt-manual",1100,680);
+                ok(!Seen("通常追猎，经验")&&Seen("自定")&&Seen("23/24"),"黑流 · 手填覆盖追猎分支");
+                run.Floor=3;run.Floor=3;run.Bag=new(){vip};
+                var buff=XP.Held(run);
+                ok(buff.Percent==40&&buff.Preview(3,false,1)==24&&buff.Preview(3,true,1)==46&&
+                   buff.Preview(3,true,0)==35&&buff.Preview(3,true,4)==null,"经验藏品 · 常规战先乘再取整，手填不重复加");
+                ok(XP.After(6,11,buff.Preview(3,true,1),false)==new XP.Result(6,57,0)&&
+                   XP.After(6,57,buff.Preview(3,true,1),false)==new XP.Result(7,38,6)&&
+                   XP.After(7,38,buff.Preview(3,false,1),false)==new XP.Result(7,62,0),
+                   "经验藏品 · 两紧急一普通，未结算不借希望");
+                s.Level=7;s.XP=38;s.Money=0;s.Battle.Floor=3;s.Battle.Mode=1;
+                s.Battle.Cost=0;s.Battle.Price=3;
+                Nav(0);paint("black-exp",1366,768);paint("black-exp-small",950,580);
+                ok(Seen("竞技场贵宾券")&&Seen("普通 17→24")&&Seen("紧急 33→46")&&Seen("62/75")&&
+                   Seen("精英敌人生命 +10%"),"经验藏品 · 桌面显示代价与两种经验前后");
+                var inside=TicketBattle(HB.Account(0,0,0,new(HB.Horizon.Together,3)),
+                    new CommandForecast.Meter(7,38));
+                ok(inside!=null&&ThemeElements<TextBlock>(inside).Any(x=>x.Text.Contains("竞技场贵宾券")),
+                    "经验藏品 · 招募使用本局实际持有");
+                run.Bag.Add(vip);
+                Nav(0);paint("black-exp-conflict",1100,680);
+                ok(XP.Held(run).Uncertain&&Seen("叠加待核")&&!Seen("62/75"),"经验藏品 · 无叠加依据不给折算额");
+                run.Bag=new(){vip with{used=true}};
+                ok(XP.Held(run).Percent==0&&XP.Held(run).Preview(3,false,1)==17,"经验藏品 · 用掉后恢复原表");
+                run.Bag=new(){vip with{Layers=2}};
+                ok(XP.Held(run).Uncertain,"经验藏品 · 层数不明等复核");
+                run.Bag=new(){vip with{id="rogue_4_relic_fight_26"}};
+                ok(XP.Held(run).Uncertain,"经验藏品 · 同名跨主题不套用");
+                run.Bag=new(){vip};
+                s.Battle.Mode=4;s.Battle.Custom=24;
+                Nav(0);paint("black-exp-manual",1100,680);
+                ok(Seen("自定")&&Seen("62/75")&&!Seen("普通 17→24"),"经验藏品 · 最终经验只用一次");
+                ok(LunchCoach.RepriceHint("凛御银灰",1,2).Contains("一张")&&
+                   LunchCoach.RepriceHint("凛御银灰",1,2).Contains("11 费")&&
+                   LunchCoach.RepriceHint("凛御银灰",1,2).Contains("不能当成已经回费"),
+                   "经验藏品 · 单张重排后实价与当前费用分开");
+            }finally{
+                run.Floor=home;run.Floor=savedFloor;run.Bag=saved;s.Level=2;s.XP=8;s.Money=6;s.Battle.Floor=2;s.Battle.Cost=3;s.Battle.Price=6;
+            }
         }
         s.Battle.Mode=4;s.Battle.Custom=16;Nav(0);paint("custom",1100,680);
         ok(Seen("自定")&&Seen("0/36"),"手填含加减成的最终经验");

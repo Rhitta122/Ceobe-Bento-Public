@@ -5,6 +5,14 @@ internal sealed class SignalMeter {
     private int? hint;
     private long seen;
     public int? Verified{get;private set;}
+    // Keep the same active lifetime as LiveWallet. Expiration must also
+    // invalidate the first half of a future pair, without touching notes.
+    internal bool Expire(long now){
+        if(Verified==null||now-seen is >=0 and <=15000)return false;
+        Verified=null;hint=null;
+        return true;
+    }
+
     public bool Observe(BitmapSource? next,bool sameView,bool window,long now){
         int? old=Verified;
         int? number=SignalReader.Read(next);
@@ -20,6 +28,8 @@ internal sealed class SignalMeter {
     public static int? Budget(Run run,Board board,int? number,bool agreed){
         if(board.source is not ("窗口 · 可见节点" or "导入 · 可见节点"))return SamiRoute.Budget(run);
         if(agreed&&number.HasValue)return number;
+        if(ReferenceEquals(run.Map,board)&&run.Floor==board.floor&&board.source=="窗口 · 可见节点"&&
+           run.AutoNumber("抗干扰指数") is int meter&&number==meter)return meter;
         // A resource recorded before this map is no longer proof of payment.
         // On a map with a single, conflicting reading require an explicit choice.
         if(!ReferenceEquals(run.Map,board)||run.Floor!=board.floor)return null;

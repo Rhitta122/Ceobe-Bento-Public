@@ -87,15 +87,34 @@ def confirm_dark(source,layout,edges,grid,scores,wordmap):
         if min(out.values())<base.NET_THRESHOLD:return None
     return edge
 
-def locate(frame,labels,kernels):
+def _small_controls(gray,kernels):
+    # A normal map can still have small controls. Require the active
+    # magnifier AND the aligned upper button. Ignore an open HUD drawer.
+    sizes=(.79,.81,.83,.84,.85,.87,.89,.9)
+    top=gray[517:578,9:88]
+    bottom=gray[574:631,9:88]
+    (top_score,ux,uy),us=peak_at(top,kernels['MapZoomIn'],sizes)
+    if top_score<.73:return
+    active=[peak_at(bottom,kernels[k],sizes)for k in ('MapZoomIn','MapZoomOut')]
+    (z,x,y),scale=max(active)
+    if z<.91 or abs(active[0][0][0]-active[1][0][0])<.075:return
+    if abs(x-ux)>4 or abs(us-scale)>.09 or not 40<=57+y-uy<=55:return
+    if abs(x+9-44)>10 or abs(y+574-600)>13:return
+    return z,active[1]>active[0]
+
+def locate(frame,labels,kernels,small=False):
     h,w=frame.shape[:2]
     gray=cv.cvtColor(frame,cv.COLOR_BGR2GRAY)
-    # The zoom buttons belong to the viewport, not the map's zoomed content.
-    zoom=gray[498:636,12:min(w//5,240)]
-    keys=[peak_at(zoom,kernels[k],(.92,1.,1.08))[0]for k in ('MapZoomIn','MapZoomOut')]
-    z,x,y=max(keys)
-    if z<.798 or x<18 or abs(y+498-572)>43:return None
-    enlarged=keys[1]>keys[0]
+    if small:
+        controls=_small_controls(gray,kernels)
+        if not controls:return None
+        z,enlarged=controls
+    else:
+        zoom=gray[498:636,12:min(w//5,240)]
+        keys=[peak_at(zoom,kernels[k],(.92,1.,1.08))[0]for k in ('MapZoomIn','MapZoomOut')]
+        z,x,y=max(keys)
+        if z<.798 or x<18 or abs(y+498-572)>43:return None
+        enlarged=keys[1]>keys[0]
     pitch=propose(labels)[0]
     if enlarged and pitch<111 and len(labels)<5:return None
     # The player silhouette grows with the map. Search a small scale interval.
@@ -122,23 +141,150 @@ def locate(frame,labels,kernels):
         if abs(tune-pitch)<2.6:d=tune
     return z,enlarged,score,px,py,d,len(good)
 
-def scan_image(source,hint,ocr_file,debug=None,predict=None):
+def _primary_complete(layout,edges):
+    """Compare the observed left component, excluding separate islands."""
+    if not edges or not layout:return False
+    left=min(c for e in edges for _,c in e)
+    main={e for e in edges if min(e[0][1],e[1][1])<left+layout['columns']}
+    top=min(r for e in main for r,_ in e)
+    return main=={tuple(sorted(((r+top,c+left),(s+top,t+left))))
+                  for (r,c),(s,t) in layout['edges']}
+
+def _hud_overlap(frame,grid,layout,edges,here,wordmap):
+    """Filter only a detached, untitled component over the resource
+    bar. A primary with a single missing corridor can only be used to
+    restore the local coordinates for review, never to infer that edge.
+    The colours locate the live hope/ingot pair, not a map coordinate.
+    """
+    if not edges or not layout or layout['floor']<3:return edges
+    left=min(c for e in edges for _,c in e)
+    gap=left+layout['columns']
+    main={e for e in edges if min(e[0][1],e[1][1])<gap}
+    if len(main)<len(layout['edges'])-1 or len(main)==len(edges):return edges
+    top=min(r for e in main for r,_ in e)
+    if not top:return edges
+    expected={tuple(sorted(((r+top,c+left),(s+top,t+left))))for (r,c),(s,t)in layout['edges']}
+    if not main.issubset(expected):return edges
+    if max(r for e in main for r,_ in e)-top+1!=layout['rows']:return edges
+    remaining=edges-main
+    if not any(r<top for e in remaining for r,c in e):return edges
+    h,w=frame.shape[:2]
+    keep=set(edges)
+    while remaining:
+        unit={remaining.pop()}
+        pts=set(next(iter(unit)))
+        while True:
+            link={e for e in remaining if pts.intersection(e)}
+            if not link:break
+            remaining-=link
+            unit|=link
+            pts.update(p for e in link for p in e)
+        if here in pts or pts.intersection(wordmap):continue
+        if min(c for _,c in pts)<gap:continue
+        upper=[p for p in pts if p[0]<top]
+        if len(upper)<2 or len(pts)-len(upper)>1:continue
+        xy=[tuple(map(float,grid[p])) for p in upper]
+        if min(x for x,y in xy)<w*.60 or max(y for x,y in xy)>h*.105:continue
+        if len(set(r for r,c in upper))!=1:continue
+        y=int(round(xy[0][1]))
+        bar=frame[max(0,y-26):min(h,y+17),int(.57*w):].astype(np.int16)
+        if not bar.size:continue
+        b,g,r=cv.split(bar)
+        gold=np.nonzero((r>155)&(g>114)&(r-b>105)&(g-b>75)&(r>g))[1]
+        mint=np.nonzero((g>118)&(g-r>70)&(b-r>58)&(g>b))[1]
+        if len(gold)<170 or len(mint)<90:continue
+        x1=float(np.median(gold))+.57*w
+        x2=float(np.median(mint))+.57*w
+        if not (w*.64<x1<w*.84 and w*.79<x2<w*.95 and .08*w<x2-x1<.23*w):continue
+        if min(x for x,_ in xy)<x1-42 or max(x for x,_ in xy)<x2-30:continue
+        keep-=unit
+    return keep
+
+# Offset caption feature. Each row represents quantized, row-centred contrast,
+# not a colour image. The icon check must also agree. Missing evidence abstains.
+_TWIN_CAPTION=np.array([[2,0,-1,1,-1,-2,0,1,-1,-1,0,-2,0,1,1,1,1,0,-1,0,1,0,1,0,-1,0],
+    [3,2,-3,1,1,-5,-3,2,2,1,5,-2,-5,0,3,3,3,0,-4,-2,2,-1,-1,3,-2,-4],
+    [3,3,1,2,3,0,-2,2,1,1,2,-4,-8,-4,0,-2,0,-3,-6,-1,4,2,1,4,2,-3],
+    [3,1,-1,-1,-2,-4,-4,1,-2,-2,4,0,-4,0,4,4,4,2,-3,-3,2,0,1,3,0,-3],
+    [4,2,0,0,1,-3,-2,3,1,2,3,3,-3,-1,0,0,-2,-2,-2,-1,2,-1,-2,4,-1,-5],
+    [1,-3,-2,1,3,-2,-1,4,-1,0,1,-1,-5,1,2,-1,0,0,-1,1,1,1,0,4,1,-5],
+    [2,-2,0,1,1,0,-2,-2,-3,0,2,2,-2,-1,1,3,2,-1,-2,0,0,1,0,-1,1,0]],np.float32)
+
+def _twin_boss(frame,x,y,pitch):
+    """Visible third-floor alternate boss only. Never turn a fog label into a result."""
+    if not 86<=pitch<=182:return False
+    h,w=frame.shape[:2]
+    if min(x,y,w-x,h-y)<.51*pitch:return False
+    z=100.0/pitch
+    tile=cv.warpAffine(frame,np.float32([[z,0,50-x*z],[0,z,50-y*z]]),(100,100),flags=cv.INTER_LINEAR)
+    # Two separate lavender cores; bright and dim states. Check the gaps
+    # between them and both outside tips before looking for the caption.
+    def band(x,y):
+        return cv.mean(tile[y-4:y+4,x-4:x+4])[:3]
+    for xx,yy,bx,by in ((60,33,29,29),(34,51,62,57)):
+        b,g,r=band(xx,yy)
+        if g<63 or b-g<7 or r-g<3 or g-band(bx,by)[1]<38:return False
+    if min(band(14,47)[1],band(85,27)[1])<42:return False
+    return _boss_caption(tile)
+
+def _red_boss(frame,x,y,pitch,kernels):
+    # A crest above a red face and an independently visible printed caption.
+    # The template's terminal location is not evidence of identity.
+    h,w=frame.shape[:2]
+    if not(.075*h<=pitch<=.24*h and min(x,y,w-x,h-y)>.52*pitch):return False
+    z=100.0/pitch
+    tile=cv.warpAffine(frame,np.float32([[z,0,50-x*z],[0,z,50-y*z]]),(100,100),flags=cv.INTER_LINEAR)
+    b,g,r=cv.mean(tile[36:63,37:63])[:3]
+    if r<43 or r-max(b,g)<26 or not _boss_caption(tile):return False
+    gray=cv.cvtColor(tile,cv.COLOR_BGR2GRAY)
+    model=kernels.get('battle_boss_cadejo')
+    if model is None or model.shape!=(66,67):return False
+    # Both scores must align around the same animation centre.
+    _,body,_,(u,v)=cv.minMaxLoc(cv.matchTemplate(gray[4:96,5:96],model,cv.TM_CCOEFF_NORMED))
+    if body<.50 or abs(u-12)>10 or abs(v-13)>9:return False
+    crown=gray[4+v-3:4+v+23,5+u-2:5+u+69]
+    return cv.minMaxLoc(cv.matchTemplate(crown,model[:20],cv.TM_CCOEFF_NORMED))[1]>=.37
+
+def _boss_caption(tile):
+    # A visible four-character caption, below the normal fog-title line.
+    text=tile[74:100,18:82].min(axis=2).astype(np.float32)
+    cells=text[7:20,6:58].reshape(13,4,13)
+    if np.min(cells.mean(axis=(0,2)))<26 or np.min(cells.std(axis=(0,2)))<14:return False
+    high=cv.resize(text-cv.GaussianBlur(text,(0,0),2.2),(32,13),interpolation=cv.INTER_AREA)
+    high-=high.mean(axis=1)[:,None]
+    peak=cv.minMaxLoc(cv.matchTemplate(high,_TWIN_CAPTION,cv.TM_CCOEFF_NORMED))
+    return peak[1]>=.62 and abs(peak[3][0]-3)<=2 and abs(peak[3][1]-3)<=2
+
+def scan_image(source,hint,ocr_file,debug=None,predict=None,*,compact_retry=False,shared=None):
     stop=base.fail
     h,w=source.shape[:2]
     ratio=w/h
-    if h<480 or ratio<1.60 or ratio>2.52 or hint not in range(6):return stop("请截取完整横屏游戏窗口。")
+    compact_view=h<480
+    if h<400 or ratio<1.60 or ratio>2.52 or hint not in range(6):return stop("请截取完整横屏游戏窗口。")
+    # 'crop:' is set only by the secondary OCR pass. These are registration
+    # hints, never a reason to overwrite an emergency node.
+    repeat=[z for z in ocr_file if isinstance(z,dict) and z.get('text')=='crop:作战'] if isinstance(ocr_file,list) else []
     words=base.read_words(ocr_file,w,h)
     title=base.read_floor(words)
     if title>5 or (title and hint and hint!=title):return stop("请核对当前楼层。本图只支持常规前五层。")
     if any(any(tag in text for tag in ('本局参谋','小刻的肉鸽便当','核对余额','预览浮栏')) for _,_,text in words):
         return stop("跳过助手自身画面。")
     width=round(ratio*720)
-    normal=cv.resize(source,(width,720),interpolation=cv.INTER_AREA if h>=720 else cv.INTER_CUBIC)
     texts,names=labels(words,width,720)
-    if len(texts)<3:return stop("没有足够的地图标记，请收起遮挡后重读。")
+    if len(texts)<(4 if compact_view else 3):return stop("没有足够的地图标记，请收起遮挡后重读。")
+    normal=cv.resize(source,(width,720),interpolation=cv.INTER_AREA if h>=720 else cv.INTER_CUBIC)
     with np.load(ROOT/'detectors.npz',allow_pickle=False) as data:kernels=dict(data)
     info=locate(normal,texts,kernels)
+    if shared is not None and not compact_retry:
+        shared['retry']=not info and not repeat
+    if compact_retry and (info or repeat or not title or compact_view or ratio>=1.75):
+        return stop("请核实窗口比例与当前楼层。")
+    small=not info and (compact_retry or (title==1 and len(texts)>=4))
+    if small:
+        info=locate(normal,texts,kernels,small=True)
+        if debug is not None:debug['small']=True
     if debug is not None:debug['info']=info;debug['labels']=len(texts)
+    if repeat and not small:return stop('复读仅用于首层紧凑视图。')
     if not info:return stop("地图比例或人物位置待确认，请切到完整全图。")
     zoom,large,marker,x,y,d,n=info
     if n<3 or math.hypot((x-width/2)/width,(y-360)/880)>.70:
@@ -157,19 +303,36 @@ def scan_image(source,hint,ocr_file,debug=None,predict=None):
         pos=int(np.argmin(abs(ys-cy))),int(np.argmin(abs(xs-tx)))
         if math.dist((tx,cy),grid[pos])>min(.22*d,28):continue
         wordmap[pos]=name if pos not in wordmap or name==wordmap[pos] else '未知'
-    scores=base.corridor_scores(normal,grid,predict)
+    # Fail before running the corridor model on a view that cannot
+    # satisfy the evidence requirements after that expensive pass.
+    if compact_view and (marker<.81 or zoom<.85 or n<4 or len(wordmap)<4):
+        return stop("可见标记不足，请在地图停稳后重新读取。")
+    if compact_retry and (marker<.81 or zoom<.91 or n<3 or len(wordmap)<3 or
+                          any(v=='未知' for v in wordmap.values())):
+        return stop("请在地图停稳后重读人物及标记。")
+    if (compact_retry and shared and 'grid' in shared and np.array_equal(shared['grid'],grid)
+          and np.array_equal(shared['pixels'],normal)):
+        scores=shared['scores']
+    else:
+        scores=base.corridor_scores(normal,grid,predict)
+        if small and not compact_retry and shared is not None:
+            shared.update(grid=grid,pixels=normal,scores=scores)
     edges=base.keep_boards({e for e,v in scores.items()if v>=base.NET_THRESHOLD},here,wordmap)
     layout=base.identify_layout(edges,title or hint)
-    if not layout:
+    if not layout and not small:
         clean=trim_margins(edges,title,here,wordmap,grid.shape[:2])
         if clean:
             if debug is not None:debug['spurs']=sorted(edges-clean[1])
             layout,edges=clean
-    if layout and large and title==layout['floor'] and marker>=.75 and zoom>=.85:
+    if not small and layout and large and title==layout['floor'] and marker>=.75 and zoom>=.85:
         back=confirm_dark(source,layout,edges,grid,scores,wordmap)
         if back is not None:
             edges.add(back)
             if debug is not None:debug['dark_confirmation']=back
+    original_edges=edges
+    edges=_hud_overlap(normal,grid,layout,edges,here,wordmap)
+    masked=original_edges!=edges
+    if debug is not None and masked:debug['filtered_bar']=sorted(original_edges-edges)
     cells={pt for edge in edges for pt in edge}
     supported=len(cells.intersection(wordmap))
     if debug is not None:
@@ -181,7 +344,16 @@ def scan_image(source,hint,ocr_file,debug=None,predict=None):
     confidence=marker>=.695 and zoom>=.815 and (title==layout['floor'] or supported>=5)
     # For expanded maps a visible partial graph isn't enough. Require the complete
     # main board and all its terminals in frame before accepting a route.
+    # An island can have enough corridors to hide missing ones on the
+    # main map. It cannot stand in for any of the primary corridors.
+    expanded=max(c for _,c in cells)-min(c for _,c in cells)>=layout['columns']
     partial=False
+    if compact_view or masked or expanded:
+        # Never promote a weak registration. A cropped or uncertain map
+        # may only contribute a read-only observation, not a route.
+        if compact_view and (marker<.81 or zoom<.85 or n<4 or supported<4):
+            return stop("可见标记不足，请在地图停稳后重新读取。")
+        partial=not confidence or not _primary_complete(layout,edges)
     if large:
         main=[e for e in edges if min(e[0][1],e[1][1])<min(c for r,c in cells)+layout['columns']]
         if len(main)!=len(layout['edges']):
@@ -199,13 +371,51 @@ def scan_image(source,hint,ocr_file,debug=None,predict=None):
     for r,c in order:
         cx,cy=map(float,grid[r,c])
         name=wordmap.get((r,c)) or base.local_icon(gray,cx*101/d,cy*101/d,kernels,names)
+        if (name=='未知' and layout['floor']==3 and (r,c)!=here and (r,c) not in wordmap
+            and _twin_boss(normal,cx,cy,d)):
+            name='险路恶敌'
         nodes.append(dict(row=r-min_r,col=c-min_c,x=round(cx/width,6),y=round(cy/720,6),
                           type=name,current=(r,c)==here))
     paths=[[order[u],order[v]]for u,v in sorted(edges)]
     floor=layout['floor']
+    if compact_retry:
+        # Do not use an independent island to excuse a missing primary road.
+        # Keep real fog symbols, even on a possible exit cell.
+        if (title!=floor or masked or partial or not confidence or
+                not set(wordmap)<=cells or not _primary_complete(layout,edges)):
+            return stop("请等人物、主路和出口同时显示。")
+    elif small:
+        # No missing, inferred or cropped edge is permitted on a new match.
+        visible={tuple(sorted(((r-min_r,c-min_c),(sr-min_r,sc-min_c)))) for (r,c),(sr,sc) in edges}
+        expected={tuple(sorted((tuple(a),tuple(b)))) for a,b in layout['edges']}
+        terminals={tuple(a)for a in layout['terminals']}
+        found={(n['row'],n['col']) for n in nodes if n['type']=='险路尽头'}
+        if (not confidence or partial or layout['floor']!=1 or n<4 or marker<.78 or supported<4
+            or not set(wordmap)<=cells or visible!=expected or found!=terminals or
+            any(n['current'] and (n['row'],n['col']) in terminals for n in nodes)):
+            return stop("请在整图停稳，核对首层人物、出口和实线。")
+    if repeat:
+        raw=base.read_words([z for z in ocr_file if z not in repeat],w,h)
+        clean,_=labels(raw,width,720)
+        if len(clean)<2 or not 2<=len(repeat)<=6 or len(wordmap)!=len(texts):
+            return stop("请核实首层标记。")
+        used=set()
+        for box in repeat:
+            xx=(box['x']+box['w']/2)*width/w
+            yy=(box['y']+box['h']/2)*720/h-.215*d
+            pos=int(np.argmin(abs(ys-yy))),int(np.argmin(abs(xs-xx)))
+            cx,cy=map(float,grid[pos])
+            if (pos not in cells or pos in used or pos==here or math.hypot(xx-cx,yy-cy)>.12*d
+                or wordmap.get(pos)!='作战' or base.local_icon(gray,cx*101/d,cy*101/d,kernels,names)!='作战'):
+                return stop("复读战斗标记与图标未相互印证。")
+            used.add(pos)
     if partial:
-        return dict(ok=False,auto=False,source='局部回看',floor=floor,template=layout['id'],
-                    nodes=nodes,edges=paths,message='局部地图仅供回看，请缩小全图后规划路线。')
+        # A verified grid can still be one observed road short. Keep its
+        # scale for a second icon read, never for filling the missing road.
+        detail = {'pitch': round(float(d), 1)} if (
+            expanded and confidence and not (compact_view or masked or large)) else {}
+        return dict(ok=False,auto=False,source='局部回看',floor=floor,template=layout['id'],**detail,
+                    nodes=nodes,edges=paths,message=("仅记已见格线，请移开遮挡并等地图停稳。" if compact_view or masked or expanded else "局部地图仅供回看，请缩小全图后规划路线。"))
     return dict(ok=True,auto=bool(confidence),floor=floor,template=layout['id'],nodes=nodes,edges=paths,
             markerScore=round(marker,3),zoomScore=round(zoom,3),pitch=round(float(d),1),
             message=f"第 {floor} 层 · {len(nodes)} 格 · {len(paths)} 条连线 · 已按画面比例核对")
@@ -403,6 +613,11 @@ def _zoom_rim(frame,gray,grid,pitch,cells,tags,edges,covered,kernels,names,ring,
     return extra
 
 def zoom_fragment(source,words,predict=None):
+    prior=_ring_fragment(source,words,predict)
+    if prior is not None:return prior
+    return _caption_grid(source,words,predict)
+
+def _ring_fragment(source,words,predict=None):
     """Read-only, title-optional view of an enlarged Blackflow grid.
     Use the game zoom controls plus multiple rows of circular junctions.
     No map template, inferred edge, account data or guessed player position.
@@ -593,7 +808,7 @@ def _flat_band(frame,pitch,pt,vert):
         if (np.max(np.abs(middle-vals[i]),axis=2)<=2).mean()>.58:return True
     return False
 
-def _game_view(source):
+def _game_view(source, *, insets=False):
     # Locate the game inside a broadcast by the exit tile, health strip,
     # hope and ingot markers. Work in reduced pixels even on a 4K stream.
     h,w=source.shape[:2]
@@ -629,9 +844,76 @@ def _game_view(source):
                 if not 1.54<=(right-left)/height<=2.45:continue
                 if top+height>h+2:continue
                 hits.append((left,top,right,min(h,top+round(height))))
+    # On a downsampled game the health bar loses its narrow white divider.
+    # Do not reuse this rectangle for route entry: only test a separate
+    # complete 16:9 inset with a visible map zoom control and a live marker.
+    recovered=not hits
+    if recovered and insets:
+        possible=set()
+        for rx,ry,rw,rh in red[:10]:
+            cx=rx+rw*.5
+            for gx,gy,gw,gh in cyan[:48]:
+                if not .8<=gw/gh<=1.5:continue
+                height=(gx+.5*gw-cx)/1.493
+                if not .60*h<=height<=.941*h or height*16/9>.939*w:continue
+                if not .057<=rw/height<=.085 or not .060<=rh/height<=.10:continue
+                if not .03<=gw/height<=.057 or not .027<=gh/height<=.061 or abs(gy-ry)>.018*height:continue
+                if not any(.142*height<xx-cx<.182*height and abs(yy-ry)<.012*height and
+                       .105*height<tw<.20*height and .018*height<th<.068*height
+                       for xx,yy,tw,th in cyan):continue
+                if not any(abs((gx+.5*gw-ax)/height-.32)<.014 and abs(ay-ry)<.011*height and
+                       .051<aw/height<.158 and .041<ah/height<.067 for ax,ay,aw,ah in gold):continue
+                top=round(ry-.012*height);left=round(cx-.06*height)
+                right=left+round(height*16/9);bottom=top+round(height)
+                if left< -2 or top< -2 or right>w+2 or bottom>h+2:continue
+                possible.add((max(0,left),max(0,top),min(w,right),min(h,bottom)))
+        hits=list(possible)
     if len(hits)!=1:return
-    return tuple(round(u/scale) for u in hits[0])
+    box=tuple(round(u/scale) for u in hits[0])
+    return (box,recovered) if insets else box
 
+def _spacing_from_dots(gray,grid,dot,marker,icons=None,*,square=False):
+    """Fit independent column and row steps only from this frame's junctions and confirmed icons."""
+    if dot is None or max(dot.shape)>32:return
+    h,w=gray.shape
+    hits=[];conf=[]
+    for i,j in np.ndindex(grid.shape[:2]):
+        x,y=map(float,grid[i,j])
+        if min(x,w-x)<43 or min(y,h-y)<33:continue
+        if icons and (i,j) in icons:
+            tile=cv.getRectSubPix(gray,(134,74),(x,y))
+            sim,u,v=max(base.peak(tile,glyph)for glyph in icons[i,j])
+            if sim>.83:
+                conf.append(sim);hits.append((j,i,u-67,v-31))
+                continue
+        score,u,v=base.peak(cv.getRectSubPix(gray,(85,65),(x,y)),dot)
+        if score>=.65:conf.append(score);hits.append((j,i,u-42.5,v-32.5))
+    if len(hits)<6:return
+    p,d=np.split(np.float32(hits),2,axis=1)
+    steps=[]
+    for ix in range(2):
+        span=p[:,None,ix]-p[None,:,ix]
+        far=span>=(3 if ix==0 else 2)
+        if far.sum()<3:return
+        steps.append(np.median((d[:,None,ix]-d[None,:,ix])[far]/span[far]))
+    error=d-p*np.float32(steps)
+    keep=np.linalg.norm(error-np.median(error,axis=0),axis=1)<=2.9
+    if keep.sum()<max(6,len(hits)*.68) or (np.array(conf)[keep]>.78).sum()<2:return
+    p,d=p[keep],d[keep]
+    if np.ptp(p[:,0])<4 or np.ptp(p[:,1])<2:return
+    if min(len(np.unique(col)) for col in p.T)<3:return
+    a=p-p.mean(axis=0)
+    step=np.sum(a*(d-d.mean(axis=0)),axis=0)/np.sum(a*a,axis=0)
+    offset=np.median(d-step*p,axis=0)
+    if np.max(np.linalg.norm(d-step*p-offset,axis=1))>3.2:return
+    spread=abs(step[0]-step[1])
+    if np.max(abs(step))>5.6 or spread>6.8:return
+    if spread<1.5 and (not square or np.max(abs(step))>3):return
+    delta=(grid-grid[0,0])*(step/100)+offset
+    if np.max(abs(delta))>49:return
+    output=grid+delta
+    if np.min(np.linalg.norm(output-marker,axis=2))>5:return
+    return output
 
 def _focus_circle(gray):
     # The pulsing selection halo is distinct from a player marker.
@@ -643,7 +925,7 @@ def _focus_circle(gray):
     return base.peak(sm,pat)
 
 
-def _seen_grid(frame,pitch,origin,kernels,detail,predict,dbg=None,player=None,words=(),panel=True):
+def _seen_grid(frame,pitch,origin,kernels,detail,predict,dbg=None,player=None,words=(),panel=True,review=None,*,anchor=None,aligned=None,require_fit=False,measured=False):
     h,w=frame.shape[:2]
     gray=cv.cvtColor(frame,cv.COLOR_BGR2GRAY)
     def axis(a,lo,hi):
@@ -652,6 +934,13 @@ def _seen_grid(frame,pitch,origin,kernels,detail,predict,dbg=None,player=None,wo
     ys=axis(origin[1],69,623 if detail else 603)
     if not 3<=len(xs)<=19 or not 2<=len(ys)<=6:return
     grid=np.stack(np.meshgrid(xs,ys),axis=-1)
+    if require_fit and aligned is None and not detail and not panel and player is not None and pitch==100:
+        aligned=_spacing_from_dots(gray,grid,kernels.get('empty'),player,square=measured)
+    if require_fit and aligned is None:return
+    if aligned is not None:
+        if detail or panel or grid.shape!=aligned.shape:return
+        grid=aligned
+        xs=grid[0,:,0];ys=grid[:,0,1]
     names=base.load_json(ROOT/'labels.json')
     y,x=np.mgrid[-16:17,-16:17]
     rad=np.hypot(x,y)
@@ -681,7 +970,10 @@ def _seen_grid(frame,pitch,origin,kernels,detail,predict,dbg=None,player=None,wo
         cx,cy=map(float,grid[u])
         if np.ptp(cv.GaussianBlur(tile(u,23,23),(5,5),1.2))<17:continue
         extra=residual_symbol(frame,cx,cy,pitch,kernels)
-        label=base.local_icon(small,cx*101/pitch,cy*101/pitch,kernels,names)
+        # The small image is not resampled. Coordinates on the fitted
+        # lattice are already in that image, unlike the detail crop.
+        factor=1. if aligned is not None else 101/pitch
+        label=base.local_icon(small,cx*factor,cy*factor,kernels,names)
         if extra:label=names[extra];strong.add(u)
         elif detail:
             glyph=zoom_symbol(gray,(cx,cy),pitch,kernels,names,ring)
@@ -707,11 +999,45 @@ def _seen_grid(frame,pitch,origin,kernels,detail,predict,dbg=None,player=None,wo
             if u in labels or math.dist(grid[u],(tx,ty-.215*pitch))>pitch*.14:continue
             crop=tile(u,48,45)
             if crop.std()>16 and np.ptp(crop)>75:labels[u]=word
+    if review is not None:
+        review.endpoints(gray,grid,pitch,labels,strong,dots,kernels,names,detail,player)
+        from blackflow_badge import observed,confirm
+        badge_points=observed(gray,grid,pitch,labels,strong,dots,kernels,names,detail)
+    if aligned is not None:
+        from blackflow_badge import observed
+        extra=_bright_floor_dots(gray,grid,labels,kernels)-{center}
+        for u in extra:labels[u]='空节点'
+        dots.update(extra)
+        size=float(grid[0,1,0]-grid[0,0,0])
+        added=observed(gray,grid,size,labels,strong,dots,kernels,names,False)
+        for u in added:
+            if labels[u]=='不期而遇' and u!=center:extra.add(u)
+            else:
+                labels.pop(u,None)
+                strong.discard(u)
+        captioned=set()
+        for u in np.ndindex(grid.shape[:2]):
+            if u==center or u in labels:continue
+            name=_inset_named(frame,*grid[u],kernels)
+            if name:
+                labels[u]=name
+                captioned.add(u)
     if dbg is not None:dbg['labels']=dict(labels)
     if len(labels)<7 or len(labels)-len(dots)<3:return
     center=(int(np.argmin(abs(ys-origin[1]))),int(np.argmin(abs(xs-origin[0]))))
     if math.dist(grid[center],origin)>12:return
-    scores=base.corridor_scores(frame,grid,predict)
+    eligible=None
+    if review is not None:
+        from blackflow_perf import useful_pairs
+        eligible=useful_pairs(grid,labels,center,detail,badge_points)
+    elif not detail and not panel and (anchor is not None or aligned is not None):
+        # Only the two label sets plus the marker and the optional directly
+        # observed glyph can enter the graph. Avoid scoring unused strips.
+        ends=set(labels)|{center}
+        if anchor is not None:
+            distances=np.linalg.norm(grid-anchor,axis=2)
+            ends.add(np.unravel_index(np.argmin(distances),distances.shape))
+        eligible=lambda a,b:a in ends and b in ends
     def road(edge):
         a,b=edge
         x,y=np.rint((grid[a]+grid[b])*.5).astype(int)
@@ -722,7 +1048,28 @@ def _seen_grid(frame,pitch,origin,kernels,detail,predict,dbg=None,player=None,wo
         # A uniform bar with text may have a high centre contrast.
         if _flat_band(frame,pitch,(x,y),a[1]==b[1]):return False
         return np.ptp(cv.GaussianBlur(tile,(5,5),1.2))>=6 and np.mean(abs(tile.astype(float)-np.median(tile))<4)<.81
-    links=[e for e,v in scores.items() if v>=base.NET_THRESHOLD and road(e)]
+    # The caption pass can push a 48-strip board into a third native
+    # batch. Apply the very same pixel vetoes first, only on the two
+    # inset stages. No labels, predictions or geometry survive the frame.
+    regular=None
+    if review is None and not detail and not panel and (anchor is not None or aligned is not None):
+        regular=set()
+        def eligible(a,b):
+            if a not in ends or b not in ends:return False
+            if (aligned is None or a not in captioned and b not in captioned) and road((a,b)):
+                regular.add((a,b))
+                return True
+            return aligned is not None and _inset_line(frame,grid[a],grid[b])
+    scores=base.corridor_scores(frame,grid,predict,select=eligible)
+    links=[e for e,v in scores.items() if v>=base.NET_THRESHOLD and
+           (e in regular if regular is not None else road(e))]
+    if review is not None:
+        links=review.links(frame,grid,scores,links,labels,center,predict)
+        confirm(badge_points,labels,strong,links,scores,base.NET_THRESHOLD)
+    if aligned is not None:
+        links=_inset_roads(frame,grid,labels,scores,links,extra,captioned)
+    if not detail and not panel and (anchor is not None or aligned is not None):
+        links=_below_boss(frame,grid,labels,links,anchor)
     if dbg is not None:dbg['links']=links
     if detail:
         if center not in labels and len(links)>=9 and any(center in e for e in links) and np.ptp(tile(center,32,32))>45:labels[center]='未知'
@@ -758,21 +1105,318 @@ def _seen_grid(frame,pitch,origin,kernels,detail,predict,dbg=None,player=None,wo
     else:
         if len(cells)<10 or len(cells-dots)<5:return
     # Independently confirmed isolated terminals do not imply a link.
-    cells.update(u for u in strong if labels[u]=='险路尽头')
+    cells.update(u for u in strong if labels.get(u)=='险路尽头')
     cells=sorted(cells)
     if dbg is not None:dbg.update(cells=cells,edges=edges)
     return grid,cells,labels,edges
 
 
-def inset_fragment(source,words,hint,predict=None,dbg=None):
-    bounds=_game_view(source)
-    if bounds is None:return
+def _below_boss(frame,grid,labels,links,anchor):
+    # The long white title casts a dark sliver over a bright node below
+    # it. A high score alone is unreliable there. Check the exposed ribbon
+    # in each downward direction, even for a boss found only on re-read.
+    tops={u for u,t in labels.items() if t=='险路恶敌'}
+    if anchor is not None:
+        distance=np.linalg.norm(grid-anchor,axis=2)
+        u=tuple(np.unravel_index(np.argmin(distance),distance.shape))
+        if distance[u]<=16 and u not in labels and _inset_title(frame,*anchor):tops.add(u)
+    if not tops:return links
+    return [(a,b) for a,b in links if a not in tops or b[0]!=a[0]+1 or
+            _inset_line(frame,grid[a],grid[b])]
+
+def _inset_anchor(frame,gray,kernels):
+    kernel=kernels.get('battle_mid_boss_shwksc')
+    if kernel is None:return
+    # Locate using the original silhouette, independent of grid quantisation.
+    corr=cv.matchTemplate(gray,kernel,cv.TM_CCOEFF_NORMED)
+    _,best,_,(ix,iy)=cv.minMaxLoc(corr)
+    if best<.82:return
+    corr[max(0,iy-22):iy+23,max(0,ix-22):ix+23]=-1
+    if cv.minMaxLoc(corr)[1]>best-.08:return
+    x=ix+kernel.shape[1]/2
+    y=iy+kernel.shape[0]/2+6
+    if min(x,y,frame.shape[1]-x,frame.shape[0]-y)<51:return
+    return x,y
+
+def _inset_title(frame,x,y):
+    text=cv.getRectSubPix(frame,(64,26),(float(x-.5),float(y+36.5))).min(axis=2).astype(np.float32)
+    chars=text[7:20,6:58].reshape(13,4,13)
+    if min(chars.mean(axis=(0,2)))<24 or min(chars.std(axis=(0,2)))<13:return
+    high=cv.resize(text-cv.GaussianBlur(text,(0,0),2.2),(32,13),interpolation=cv.INTER_AREA)
+    high-=high.mean(axis=1)[:,None]
+    peak=cv.minMaxLoc(cv.matchTemplate(high,_TWIN_CAPTION,cv.TM_CCOEFF_NORMED))
+    if peak[1]<.55 or max(abs(peak[3][0]-3),abs(peak[3][1]-3))>2:return
+    return True
+
+def _visible_inset_boss(frame,grid,cells,labels,edges,raw,anchor):
+    if not raw or anchor is None or '险路恶敌' in labels.values():return
+    x,y=anchor
+    errs=np.linalg.norm(grid-(x,y),axis=2)
+    u=tuple(map(int,np.unravel_index(np.argmin(errs),errs.shape)))
+    if errs[u]>16 or u in labels or u in cells:return
+    attach=[e for e in raw if u in e and e not in edges and
+            abs(e[0][0]-e[1][0])+abs(e[0][1]-e[1][1])==1 and
+            (e[0] if e[1]==u else e[1]) in cells]
+    if not attach:return
+    if not _inset_title(frame,x,y):return
+    labels[u]='险路恶敌'
+    cells.append(u)
+    cells.sort()
+    edges.extend(attach)
+
+# Signed, quantised local contrast in a short title; sampled from the
+# public calibration game. Not a lookup of a position, run or route.
+_ELITE_TITLE=np.array([[-1, 0, 1, 1, 2, 2, 0, -2, 0, 2, 1, 0, -2, -2, 0, 0, 0, -1, -1, -1, 0, 1, -2, 0, 2, 0],
+    [-1, 1, 1, -2, 0, 2, -2, -1, 2, 0, 1, 1, -2, -2, 1, -1, 2, 2, 2, -1, -2, 2, 0, 0, 1, 0],
+    [-1, -1, 1, 1, 1, 0, 0, -2, 0, 0, 0, 2, 0, -1, 3, 0, -1, 1, 1, -2, -1, 2, -1, 1, 1, 0],
+    [-1, -1, 2, 2, 0, 0, -2, -2, 1, 1, 1, 2, -1, -2, 1, -1, -2, 2, 0, -1, 1, 0, 1, -1, 2, -1],
+    [-1, -1, 2, 1, 1, 2, 0, -1, 1, -1, 1, -1, 1, -2, 2, -1, -1, 3, 1, -1, 1, -2, 1, 0, 2, -1],
+    [-1, 0, 0, 1, 0, 0, 0, -1, 1, 1, 1, 1, 1, -2, 1, -1, -1, 1, -2, -2, 2, 1, 2, 0, 2, 1]],np.float32)
+_FATE_TITLE=np.array([[-1, -2, -2, 2, 2, -2, -2, 0, 1, 0, 2, 1, 0, -2, 1, 1, -1, 1, 2, -2, 0, 0, 1, 1, 1, -1],
+    [-1, 0, 2, 1, 1, 2, 0, -2, 0, -1, 0, 0, -1, -1, 2, -1, 0, 0, -3, -2, 3, 1, 2, 0, 0, 0],
+    [-1, 0, 1, -1, 0, 1, 0, 0, 1, -1, 2, 1, -1, -2, 1, 1, 1, 2, 2, -2, 0, 0, -1, 0, 1, -1],
+    [-1, 0, 1, 0, 1, 0, 0, -2, 1, -1, 1, 1, 0, -2, 2, 0, 1, 0, 0, -2, 3, 0, 0, 0, 2, 0],
+    [-1, 0, 3, 0, 2, 1, 0, -2, 2, 1, 1, 0, 0, -1, 0, -3, 2, 0, 1, -3, 0, -1, 1, 0, 2, 0],
+    [-1, 0, 0, -2, 2, 0, -2, 0, 1, 1, 1, 1, 0, 1, -1, -1, 1, -1, 1, -2, 2, -1, 1, 0, 2, 0]],np.float32)
+_FATE_CORE=np.array([[-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -2],
+    [-1, -1, -1, -1, 0, 0, -1, -1, -1, -1, -1, -1],
+    [-1, -1, 1, 3, 3, 2, 0, 0, -1, -2, -1, -1],
+    [-1, 0, 3, 3, 2, 2, 2, 0, 0, -1, -1, -1],
+    [-1, 2, 3, 2, 1, 1, 2, -1, -1, -1, -1, 0],
+    [-1, 2, 3, 1, 0, 2, 3, -1, -1, -1, 0, 1],
+    [-1, 1, 3, 3, 3, 3, 2, -1, 0, -1, -1, -1],
+    [-1, -1, 1, 3, 3, 2, -1, 2, 2, 1, 0, 0],
+    [-2, -1, -1, -1, -1, -1, -1, 1, -1, 0, -1, -1],
+    [-2, -1, -1, -1, -1, -1, -1, 0, 0, 0, -1, -1]],np.float32)
+
+def _inset_named(frame,x,y,kernels):
+    """Read a caption only when the local colour and symbol also agree."""
+    if min(x,y,frame.shape[1]-x,frame.shape[0]-y)<49:return
+    patch=cv.getRectSubPix(frame,(84,96),(float(x-.5),float(y-.5)))
+    b,g,r=cv.split(patch[22:62,18:66].astype(np.int16))
+    if (r-np.maximum(b,g)>17).mean()>.27:
+        elite=kernels.get('battle_elite')
+        if elite is None or elite.shape!=(40,50):return
+        roi=cv.cvtColor(patch[16:68,12:72],cv.COLOR_BGR2GRAY)
+        score,u,v=base.peak(roi,elite)
+        if score<.73 or math.hypot(u-30,v-26)>2.6:return
+        name,positive,negative='紧急作战',_ELITE_TITLE,_FATE_TITLE
+    elif (np.minimum(g,b)-r>17).mean()>.36:
+        core=patch[19:67,15:71].min(axis=2).astype(np.float32)
+        small=cv.resize(core,(14,12),interpolation=cv.INTER_AREA)
+        match=cv.minMaxLoc(cv.matchTemplate(small,_FATE_CORE,cv.TM_CCOEFF_NORMED))
+        if match[1]<.84 or match[3]!=(1,1):return
+        name,positive,negative='命运所指',_FATE_TITLE,_ELITE_TITLE
+    else:return
+    text=patch[58:82,10:74].min(axis=2).astype(np.float32)
+    chars=text[6:18,6:58].reshape(12,4,13)
+    if min(chars.mean(axis=(0,2)))<27 or min(chars.std(axis=(0,2)))<15:return
+    high=cv.resize(text-cv.GaussianBlur(text,(0,0),2.2),(32,12),interpolation=cv.INTER_AREA)
+    high-=high.mean(axis=1)[:,None]
+    def score(kernel):
+        return cv.minMaxLoc(cv.matchTemplate(high,kernel,cv.TM_CCOEFF_NORMED))
+    found=score(positive)
+    if found[1]<.48 or found[1]-score(negative)[1]<.12:return
+    if max(abs(z-3)for z in found[3])>1:return
+    return name
+
+def _bright_floor_dots(gray,grid,labels,kernels):
+    """Confirm the point, dark moat and rim of an empty mark against bright floors."""
+    dot=kernels.get('empty')
+    if dot is None or dot.shape!=(18,18):return set()
+    y,x=np.mgrid[-15:16,-15:16]
+    radius=np.hypot(x,y)
+    pts=set()
+    for u in np.ndindex(grid.shape[:2]):
+        if u in labels:continue
+        cx,cy=map(float,grid[u])
+        if min(cx,cy,gray.shape[1]-cx,gray.shape[0]-cy)<20:continue
+        crop=cv.getRectSubPix(gray,(31,31),(cx,cy))
+        score,tx,ty=base.peak(crop,dot)
+        if score<.38 or math.hypot(tx-15.5,ty-15.5)>2:continue
+        core=crop[radius<2]
+        moat=crop[(radius>=4)&(radius<6)]
+        rim=crop[(radius>=6)&(radius<8)]
+        outer=crop[(radius>=12)&(radius<15)]
+        if (outer.std()<=13 and core.mean()-moat.mean()>30 and
+            rim.mean()-moat.mean()>10 and min(core)>np.median(moat)+16 and
+            np.mean(rim>=np.median(moat)+6)>.65):
+            pts.add(u)
+    return pts
+
+def _changing_ribbon(frame,a,b):
+    # A plain UI rule scores well on the corridor network and has two
+    # clean flanks. Reject a constant cross-section or a straight gradient.
+    delta=b-a
+    normal=np.float32((-delta[1],delta[0]))
+    along=np.linspace(.30,.70,41,dtype=np.float32)
+    across=np.linspace(-.13,.13,27,dtype=np.float32)
+    xy=a+along[:,None,None]*delta+across[None,:,None]*normal
+    strip=cv.remap(frame,xy[:,:,0],xy[:,:,1],cv.INTER_LINEAR)
+    pix=cv.GaussianBlur(strip,(3,3),.7).astype(np.float32)
+    left=np.median(pix[:,:4],axis=1)
+    right=np.median(pix[:,-4:],axis=1)
+    outside=np.maximum(pix-np.maximum(left,right)[:,None],np.minimum(left,right)[:,None]-pix)
+    shape=outside.max(axis=2)[:,4:-4].clip(0)
+    strength=shape.max(axis=1)
+    if np.count_nonzero(strength>=6)<36:return False
+    profile=shape/strength[:,None].clip(1)
+    width=profile.sum(axis=1)
+    centre=(profile*np.arange(-9,10)).sum(axis=1)/width.clip(1)
+    return profile.std(axis=0).mean()>=.08 and width.std()>=.55 and centre.std()>=.45
+
+def _inset_line(frame,a,b):
+    from line_evidence import cross_profile
+    visible,section=cross_profile(frame,a,b)
+    return (visible and section['contrast']>=10 and 2<=section['spread']<=18
+            and section['drift']<=5 and _changing_ribbon(frame,a,b))
+
+def _inset_roads(frame,grid,labels,scores,links,extra,captioned=frozenset()):
+    """Require independent transverse contrast for a narrow, measured strip."""
+    confirmed={e for e in links if captioned.isdisjoint(e)}
+    for e,v in scores.items():
+        if e in confirmed or not math.isfinite(v) or v<base.NET_THRESHOLD:continue
+        a,b=e
+        if a not in labels or b not in labels:continue
+        if _inset_line(frame,grid[a],grid[b]):confirmed.add(e)
+    # Every new point must lead to an independently recognised neighbour.
+    # Dots/badges require two. For a caption and a matching symbol require
+    # a visible, non-uniform road to at least one old neighbour. Two new
+    # labels cannot establish each other or connect disconnected islands.
+    new=extra|captioned
+    old=set(labels)-new
+    for u in new:
+        count=sum(u in e and any(v in old for v in e)for e in confirmed)
+        if count<(1 if u in captioned else 2):labels.pop(u,None)
+    return sorted(e for e in confirmed if all(u in labels for u in e))
+
+def _measured_inset(gray,grid,dot):
+    """Estimate one scale from repeated visible intersections. No map prior."""
+    if dot is None or max(dot.shape)>32:return
+    h,w=gray.shape
+    hits=[]
+    for i,j in np.ndindex(grid.shape[:2]):
+        x,y=map(float,grid[i,j])
+        if min(x,y,w-x,h-y)<29:continue
+        score,u,v=base.peak(cv.getRectSubPix(gray,(57,57),(x,y)),dot)
+        if score>=.73:hits.append((j,i,u-28.5,v-28.5))
+    if len(hits)<5:return
+    p,d=np.split(np.float32(hits),2,axis=1)
+    delta=p[:,None]-p[None,:]
+    diff=d[:,None]-d[None,:]
+    far=abs(delta)>=2
+    if not far.any():return
+    scale=np.median(diff[far]/delta[far])
+    error=d-scale*p
+    keep=np.linalg.norm(error-np.median(error,axis=0),axis=1)<2.2
+    if keep.sum()<max(5,len(hits)*.70):return
+    p,d=p[keep],d[keep]
+    span=np.ptp(p,axis=0)
+    if min(span)<2 or max(span)<4:return
+    a=p-p.mean(axis=0)
+    scale=np.sum(a*(d-d.mean(axis=0)))/np.sum(a*a)
+    if not .5<=abs(scale)<=3:return
+    offset=np.median(d-scale*p,axis=0)
+    if np.max(np.linalg.norm(d-scale*p-offset,axis=1))>2.5:return
+    basis=grid+(grid-grid[0,0])*(scale/100)+offset
+    if np.max(abs(basis-grid))>27:return
+    return basis
+
+def _refine_fragment(frame,gray,original,marker,here,kernels,predict,anchor):
+    """Never replace a better board. Only revise a known review in this frame."""
+    if anchor is None:return
+    grid,cells,labels,edges=original
+    aligned=_measured_inset(gray,grid,kernels.get('empty'))
+    if aligned is None or math.dist(aligned[here],marker)>5:return
+    dist=np.linalg.norm(aligned-anchor,axis=2)
+    u=tuple(map(int,np.unravel_index(np.argmin(dist),dist.shape)))
+    if u==here or dist[u]>3.5 or u in labels and labels[u]!='险路恶敌':return
+    if not _inset_title(frame,*map(float,aligned[u])):return
+    check=_seen_grid(frame,100.,marker,kernels,False,predict,player=marker,panel=False,aligned=aligned)
+    if not check:return
+    _,nodes,read,roads=check
+    if u not in nodes or read[u]!='险路恶敌' or list(read.values()).count('险路恶敌')!=1:return
+    if any(v in read and read[v]!=label for v,label in labels.items()):return
+    if not set(cells).issubset(nodes) or not set(edges).issubset(roads):return
+    if len(nodes)==len(cells) and len(roads)==len(edges):return
+    return check
+
+def _header_patches(z):
+    h,w=z.shape[:2]
+    b,g,r=cv.split(z[:int(h*.33)].astype(np.int16))
+    def rect(mask):
+        stats=cv.connectedComponentsWithStats(np.uint8(mask))[2][1:]
+        return [tuple(map(int,[x,y,a,t]))for x,y,a,t,n in stats if n>=12 and t>=7 and a>=2]
+    red=[v for v in rect((r-b>45)&(r-g>45)) if v[0]<w*.42 and .66<=v[2]/v[3]<=1.46 and v[3]>h*.032]
+    cyan=rect((b-r>74)&(g-r>44))
+    gold=rect((r-b>95)&(g-b>64))
+    return red,cyan,gold
+
+def _inset_hud(source,kernels):
+    """Estimate crop from window-local anchors and a separate map control."""
+    h,w=source.shape[:2]
+    if h<395 or not 1.38<=w/h<=2.52:return
+    old_h,old_w=h,w
+    scale=min(1.,540/h)
+    view=source if scale==1 else cv.resize(source,None,fx=scale,fy=scale,interpolation=cv.INTER_AREA)
+    h,w=view.shape[:2]
+    red,cyan,gold=_header_patches(view)
+    boxes=set()
+    for rx,ry,rw,rh in red[:10]:
+        cx=rx+.5*rw
+        for x,y,a,t in cyan[:48]:
+            gx=x+a*.5
+            if gx-cx<.49*w or not .71<=a/t<=1.68:continue
+            for ax,ay,aw,ah in gold[:36]:
+                if not .080<=(gx-ax)/w<=.26:continue
+                for ratio in (16/9,1.60):
+                    height=(gx-cx)/(ratio-.274)
+                    offset=(gx-ax)/height
+                    if not .276<=offset<=.356:continue
+                    correction=.265 if offset<.31 else .292
+                    height=(gx-cx)/(ratio-correction)
+                    if not .60*h<=height<=1.022*h:continue
+                    if max(abs(ry-y),abs(ry-ay))>.019*height:continue
+                    if not .049<=rw/height<=.087 or not .053<=rh/height<=.105:continue
+                    if not .023<=a/height<=.064 or not .020<=t/height<=.059:continue
+                    if not .045<aw/height<.171 or not .035<ah/height<.072:continue
+                    if not any(.115*height<xx-cx<.195*height and abs(yy-ry)<.014*height and
+                            .082*height<tw<.204*height and .017*height<th<.08*height
+                            for xx,yy,tw,th in cyan):continue
+                    top=round(ry-.012*height);left=round(cx-.057*height)
+                    right=left+round(height*ratio);bottom=top+round(height)
+                    if left< -5 or top< -5 or right>w+6 or bottom>h+6:continue
+                    if abs(left)<4:left=0
+                    if abs(top)<4:top=0
+                    if abs(right-w)<6:right=w
+                    if abs(bottom-h)<6:bottom=h
+                    boxes.add((max(0,left),max(0,top),min(w,right),min(h,bottom)))
+                    if len(boxes)>3:return
+    votes=[]
+    for box in boxes:
+        x,y,r,b=box
+        crop=cv.cvtColor(view[y:b,x:round(x+.26*(b-y))],cv.COLOR_BGR2GRAY)
+        gray=cv.resize(crop,(187,720),interpolation=cv.INTER_CUBIC)
+        zscores=[peak_at(gray[505:630,12:166],kernels[k],(.92,1.,1.08))[0] for k in ('MapZoomIn','MapZoomOut')]
+        plus,u,v=zscores[0]
+        if plus<.83 or plus-zscores[1][0]<.05 or not 36<u+12<72 or abs(v+505-582)>19:continue
+        votes.append(box)
+    if len(votes)!=1:return
+    return tuple(round(q*s) for q,s in zip(votes[0],(old_w/w,old_h/h)*2))
+
+def inset_fragment(source,words,hint,predict=None,dbg=None,*,calibrated=False,window=None):
+    measured=window is not None
+    if measured and not calibrated:return
+    found=(window,True) if measured else _game_view(source,insets=calibrated)
+    if found is None:return
+    bounds=found[0] if calibrated else found
     left,top,right,bottom=bounds
     h,w=source.shape[:2]
     vh=bottom-top
     vw=right-left
     width=round(vw*720/vh)
     if vh<315 or width<1080:return
+    if calibrated and not measured and vh>=.94*h and vw>=.93*w:return
     frame=cv.resize(source[top:bottom,left:right],(width,720),interpolation=cv.INTER_AREA if vh>=720 else cv.INTER_CUBIC)
     gray=cv.cvtColor(frame,cv.COLOR_BGR2GRAY)
     local=[((x*w-1280*left)/vw,(y*h-720*top)/vh,t)for x,y,t in words]
@@ -782,6 +1426,14 @@ def inset_fragment(source,words,hint,predict=None,dbg=None):
     zscores=[peak_at(gray[505:630,12:166],kernels[k],(.92,1.,1.08))[0] for k in ('MapZoomIn','MapZoomOut')]
     z,zx,zy=max(zscores)
     small=(vh<.94*h or vw<.93*w) and zscores[0]>zscores[1] and z>=.855 and abs(zy+505-583)<14
+    if measured:
+        # Independent HUD anchors and zoom control are mandatory in this path.
+        small=zscores[0]>zscores[1] and z>=.835 and abs(zy+505-583)<18
+        # The zoom control can stay visible underneath the stage information.
+        block=[txt for px,py,txt in local if 830<px<1280 and 170<py<282]
+        if sum('一'<=ch<='鿿' for txt in block for ch in txt)>=16:return
+        if any('情报' in t or '步行前往' in t for px,py,t in local if px>800 and 100<py<610):return
+    if calibrated and (not small or not title):return
     if not small and not title:return
     if vw<.93*w and vh<.94*h and zscores[1]>zscores[0] and z>.84:
         part=zoom_fragment(frame,[(640,20,base.FLOORS[title])],predict)
@@ -814,12 +1466,140 @@ def inset_fragment(source,words,hint,predict=None,dbg=None):
         panel=z<.80
         origin=marker
     elif s<.81 and (z<.835 or confidence<.55):return
-    result=_seen_grid(frame,pitch,origin,kernels,detail,predict,dbg,marker if s>=.82 else None,local,panel)
+    recheck=small and not detail and title==3 and s>=.82
+    evidence={} if recheck and dbg is None else dbg
+    anchor=_inset_anchor(frame,gray,kernels) if recheck else None
+    result=_seen_grid(frame,pitch,origin,kernels,detail,predict,evidence,marker if s>=.82 else None,local,panel,anchor=anchor,require_fit=calibrated,measured=measured)
     if not result:return
     grid,cells,labels,edges=result
     here=next((u for u in cells if math.dist(grid[u],marker)<.08*pitch and s>=.81),None)
     if not detail and here is None:return
+    if recheck:
+        _visible_inset_boss(frame,grid,cells,labels,edges,evidence.get('rawlinks'),anchor)
+        precise=_refine_fragment(frame,gray,result,marker,here,kernels,predict,anchor)
+        if precise is not None:
+            grid,cells,labels,edges=precise
     order={u:i for i,u in enumerate(cells)}
     nodes=[dict(row=i,col=j,x=round(float(left+grid[i,j,0]*vw/width)/w,6),y=round(float(top+grid[i,j,1]*vh/720)/h,6),type=labels[i,j],current=(i,j)==here)for i,j in cells]
     return dict(ok=False,auto=False,floor=title or hint,template='zoom-grid',source='局部回看',nodes=nodes,
                 edges=[[order[a],order[b]]for a,b in edges],message='节点详情或画中画 · 仅回看已确认的格与线。请收起详情并缩小全图后规划路线。')
+
+def _caption_grid(source,words,predict=None):
+    """Fallback when dark intersections cannot register an enlarged grid.
+    Captions set the lattice only. Require the matching controls, independent
+    glyphs, visible endpoints and observed roads. This cannot authorize a move.
+    """
+    h,w=source.shape[:2]
+    floor=base.read_floor(words)
+    if floor not in range(1,6) or h<480 or not 1.56<=w/h<=2.52:return
+    texts,names=labels(words,1280,720)
+    if not 6<=len(texts)<=35:return
+    if any(any(k in v for k in ('装载后','移动方式','剩余次','选择零件','可移动次','移动至','确认前往'))
+           for x,y,v in words if x>760):return
+    # Require the screen bounds independently of captions or the route.
+    bounds=_game_view(source)
+    if not bounds or bounds[1]>h*.02 or bounds[3]<h*.98:return
+    width=round(w*720/h)
+    left,right=bounds[0]*width/w,bounds[2]*width/w
+    step=propose(texts)[0]
+    if not 166<=step<=178:return
+    frame=cv.resize(source,(width,720),interpolation=cv.INTER_AREA if h>=720 else cv.INTER_CUBIC)
+    gray=cv.cvtColor(frame,cv.COLOR_BGR2GRAY)
+    with np.load(ROOT/'detectors.npz',allow_pickle=False)as data:kernels=dict(data)
+    # On small UI the inactive magnifier and active lens scale together.
+    l=max(0,round(left)+9)
+    buttons=gray[481:640,l:l+90]
+    if buttons.shape!=(159,90):return
+    (a,ax,ay),sa=peak_at(buttons,kernels['MapZoomIn'],(.78,.82,.85,.88,.92,.96,1.))
+    (b,bx,by),sb=peak_at(buttons,kernels['MapZoomOut'],(.78,.82,.85,.88,.92,.96,1.))
+    if a<.70 or b<.89 or b<a+.045 or abs(ax-bx)>4 or abs(sa-sb)>.12 or not 40<=by-ay<=55:return
+    if abs(bx+l-left-45)>13 or abs(by+481-600)>16:return
+    pts=[]
+    for x,y,off,t in texts:
+        if not left+29<x*width/1280<right-29:continue
+        pts.append((x*width/1280,y-off*step,t))
+    if len(pts)<6:return
+    uv=np.array([p[:2] for p in pts])
+    delta=uv[:,None,:]-uv[None,:,:]
+    agree=np.max(np.abs(delta-np.rint(delta/step)*step),axis=2)<12
+    m=int(agree.sum(axis=1).argmax())
+    if agree[m].sum()<max(6,len(pts)*.8):return
+    origin=np.median(uv[agree[m]]-np.rint(delta[agree[m],m]/step)*step,axis=0)
+    def axis(v,lo,hi):
+        return np.arange(v+step*math.ceil((lo-v)/step),hi,step,dtype=np.float32)
+    xs=axis(origin[0],left+29,right-29)
+    ys=axis(origin[1],74,615)
+    if not 3<=len(xs)<=13 or not 2<=len(ys)<=4:return
+    grid=np.stack(np.meshgrid(xs,ys),axis=-1)
+    def nearest(x,y):
+        return int(np.argmin(np.abs(ys-y))),int(np.argmin(np.abs(xs-x)))
+    wordsAt={}
+    for x,y,t in pts:
+        u=nearest(x,y)
+        if math.dist((x,y),grid[u])>=12:continue
+        if u in wordsAt and wordsAt[u]!=t:return
+        wordsAt[u]=t
+    if len(wordsAt)<6 or len({i for i,j in wordsAt})<2 or len({j for i,j in wordsAt})<3:return
+
+    y,x=np.mgrid[-16:17,-16:17]
+    r=np.hypot(x,y)
+    ring=(130*np.exp(-((r-10)/2.2)**2)+165*np.exp(-(r/4.5)**2)).astype(np.uint8)
+    faint=(65*np.exp(-(r/4.)**2)-99*np.exp(-((r-7)/2.6)**2)+24*np.exp(-((r-11)/2.5)**2)+101).astype(np.uint8)
+    scale=step/101
+    small=cv.resize(gray,None,fx=1/scale,fy=1/scale,interpolation=cv.INTER_AREA)
+    tokens={}
+    matched=set()
+    dots=set()
+    for u in np.ndindex(grid.shape[:2]):
+        x,y=map(float,grid[u])
+        patch=cv.getRectSubPix(gray,(61,61),(x,y))
+        if np.ptp(cv.GaussianBlur(patch[9:-9,9:-9],(5,5),1.2))<18:continue
+        if x<left+80 and y>508:continue
+        if x>right-155 and y<132:continue
+        if u not in wordsAt:
+            score,xx,yy=max(base.peak(patch,k)for k in (ring,faint))
+            if score>=.59 and math.hypot(xx-30.5,yy-30.5)<10.5:
+                tokens[u]='空节点'
+                dots.add(u)
+            continue
+        label=wordsAt[u]
+        glyph=base.local_icon(small,x/scale,y/scale,kernels,names)
+        if glyph=='未知':
+            glyph=zoom_symbol(gray,(x,y),step,kernels,names,ring)
+        if glyph and glyph!='未知':
+            if glyph.replace('“','').replace('”','')!=label:continue
+            matched.add(u)
+        else:
+            # A second caption elsewhere cannot rescue a cropped label.
+            offset=.38 if label in ('险路尽头','险路恶敌','险路小径') else .215
+            if not any(t.replace('耒知','未知').replace('末知','未知')==label and
+                       math.dist((tx*width/1280,ty-offset*step),(x,y))<12
+                       for tx,ty,t in words):continue
+        if patch.std()<12:
+            matched.discard(u)
+            continue
+        tokens[u]='“居民”据点' if label=='居民据点' else label
+    if len(dots)<3 or len(matched)<2 or len(tokens)-len(dots)<5:return
+    (s,x,y),sz=peak_at(gray[42:649,17:-17],kernels['current_marker'],[scale*t for t in (.97,1.,1.03)])
+    marker=(x+17+24*sz,y+42+4*sz)
+    here=nearest(*marker)
+    if s<.84 or math.dist(marker,grid[here])>12:here=None
+    if here is not None and here not in tokens:tokens[here]='未知'
+    scores=base.corridor_scores(frame,grid,predict)
+    links=[]
+    for (u,v),strength in scores.items():
+        if not strength>=base.NET_THRESHOLD or u not in tokens or v not in tokens:continue
+        x,y=np.rint((grid[u]+grid[v])*.5).astype(int)
+        if _flat_band(frame,step,(x,y),u[1]==v[1]):continue
+        tile=gray[y-17:y+17,x-17:x+17]
+        if tile.shape!=(34,34) or np.ptp(cv.GaussianBlur(tile,(5,5),1.2))<6:continue
+        if np.mean(abs(tile.astype(float)-np.median(tile))<4)>=.81:continue
+        links.append((u,v))
+    cells={u for pair in links for u in pair}
+    if len(links)<8 or len(cells&dots)<3 or len(cells&matched)<2 or len(cells&wordsAt.keys())<5:return
+    cells=sorted(cells)
+    order={u:i for i,u in enumerate(cells)}
+    nodes=[dict(row=i,col=j,x=round(float(xs[j])/width,6),y=round(float(ys[i])/720,6),
+                type=tokens[i,j],current=(i,j)==here) for i,j in cells]
+    return dict(ok=False,auto=False,source='局部回看',floor=floor,template='zoom-grid',nodes=nodes,
+                edges=[[order[u],order[v]] for u,v in links],message='放大地图 · 只回看本次已见格线。请缩小全图后规划路线。')

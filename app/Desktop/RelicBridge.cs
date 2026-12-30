@@ -8,7 +8,27 @@ internal static class RelicBridge
 {
     static readonly Lazy<Benefit[]> table=new(()=>Catalog.Read<TopicInput>("data/meal/effects.json").Build());
     static readonly Lazy<Growth[]> trained=new(()=>Catalog.Read<Growth[]>("data/meal/people.json"));
-    static readonly Lazy<ActorSpec[]> actors=new(()=>People.Select(r=>r.Actor).ToArray());
+    internal static ActorSpec WithMoves(Growth row)
+    {
+        var who=row.Actor;
+        var source=IceReach.Info;
+        if(source==null||!source.actors.TryGetValue(row.Name,out var a)||a==null||
+            a.id!=row.Id||a.name!=row.Name||a.branch!=who.Branch||
+            !string.Equals(a.tile,who.Tile,StringComparison.OrdinalIgnoreCase)||
+            !string.Equals(a.profession,who.Job,StringComparison.OrdinalIgnoreCase)||
+            a.skills==null||a.skills.Length!=row.Skills.Length||a.skills.Length>3)return who;
+        var moves=new SkillUse[a.skills.Length];
+        for(int i=0;i<moves.Length;i++){
+            var m=a.skills[i];
+            if(m==null||m.slot!=i+1||m.rank!=row.Skills[i].Phase||m.name!=row.Skills[i].Name||
+                m.type is not ("AUTO" or "MANUAL" or "PASSIVE")||m.levels is not {Length:>0})return who;
+            bool timed=m.levels.All(z=>z.ValueKind==System.Text.Json.JsonValueKind.Array&&z.GetArrayLength()>2&&
+                z[2].ValueKind==System.Text.Json.JsonValueKind.Number&&z[2].TryGetDouble(out double duration)&&duration>0);
+            moves[i]=new(m.name,m.rank,m.type=="MANUAL",m.type=="PASSIVE",m.ammo,timed);
+        }
+        return who with{Uses=new SkillSet(row.Name,row.Job,row.Branch,row.Tile,moves)};
+    }
+    static readonly Lazy<ActorSpec[]> actors=new(()=>People.Select(WithMoves).ToArray());
     static readonly Lazy<Dictionary<int,Benefit[]>> chapters=new(()=>All.GroupBy(r=>r.Theme).ToDictionary(g=>g.Key,g=>g.ToArray()));
     internal static Benefit[] All=>table.Value;
     internal static Growth[] People=>trained.Value;
@@ -80,11 +100,10 @@ internal static class RelicBridge
                 !active.Contains(name),slot>0?slot:null,skill?.Primary??Role.None)
                 {UpgradeJob=job,UpgradeRank=GradeForBook(r,name,job)};
         }).ToArray();
-        int parts=r.Bag.Count(g=>!g.used&&g.type=="零件");
         var env=new Situation(LunchCoach.Theme,LunchCoach.Gold(r)){
             Hearts=LunchCoach.Life(r),Ceiling=LunchCoach.VerifyFirst(r)?null:LunchCoach.Stat(r,"目标生命值",true),
             RecordedSignal=LunchCoach.Theme==3&&!LunchCoach.VerifyFirst(r)?SamiRoute.Budget(r):null,
-            Box=LunchCoach.Black&&parts>0?parts:null
+            Box=ForestExchange.VerifiedBox(r)
         };
         var needs=plan==null?Role.None:plan.Plan.Missing.Concat(plan.Plan.Partial).Aggregate(Role.None,(z,k)=>z|k);
         if(plan!=null&&needs==Role.None&&plan.Fit.Needs.Length>0){
@@ -111,6 +130,8 @@ internal static class RelicBridge
             string summary=links.TryGetValue(q.Name,out var proof)?LinkDossier.Line(proof,common):"";
             string direct=FieldLinks.ForBid(context,q.Name,q.Own);
             string opening=q.Fits?FieldLinks.FrontBid(context,People,q.Name,q.Result.Slot,q.Grade,q.Own):"";
+            string path=q.Fits&&q.Spend&&!hire?FieldTriggers.ForBid(context,q.Name,q.Result.Slot,q.Grade,q.Own,q.Quoted):"";
+            if(path!="")direct=direct==""?path:direct+"　"+path;
             if(opening!="")direct=direct==""?opening:opening+"　"+direct;
             if(direct!="")summary=summary==""?direct:summary+"　"+direct;
             bool shared=q.Spend&&!q.Own&&a.Change==0&&a.Effect is {LostSurvival:false,Items.Length:>0} hit&&hit.Items.All(z=>common.Contains(z.Id));

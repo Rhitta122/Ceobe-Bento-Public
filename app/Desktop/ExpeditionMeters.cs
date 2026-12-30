@@ -19,6 +19,9 @@ public sealed partial class Shell
                 "抗干扰指数"=>"M1,11A10,10 0 0,1 20,7 M21,11A10,10 0 0,1 2,15 M5,11A6,6 0 1,0 17,11 M11,1V11L15,7 M9,11H13",
                 "坍缩值"=>"M1,20L11,2L21,20Z M6,13H16L11,20Z M11,2V13",
                 "构想"=>"M1,18Q2,6 11,6L21,6 M4,21Q5,10 11,10L19,10 M9,21Q9,14 14,14H18 M15,1L21,6L18,14",
+                "票券"=>"M1,5H21V9A2,2 0 0,0 21,13V17H1V13A2,2 0 0,0 1,9Z M8,5V8M8,10V12M8,14V17",
+                "烛火"=>"M11,1Q3,10 11,11Q18,10 11,1Z M7,13H15V20H7Z M4,21H18",
+                "负荷"=>"M7,6A4,4 0 1,1 15,6Z M5,7H17L21,20H1Z M11,10V17 M8,14L11,17L14,14",
                 _=>"M10,1H18L13,9H20L6,22L9,13H2Z"
             };
             figure=Geometry.Parse(outline);figure.Freeze();seals[name]=figure;
@@ -27,13 +30,17 @@ public sealed partial class Shell
             StrokeLineJoin=PenLineJoin.Round,Width=size,Height=size,Stretch=Stretch.Uniform,
             HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
     }
-    FrameworkElement ResourceField(string label,string value,string tint,bool imageReading,bool compact){
+    FrameworkElement ResourceField(string label,string value,string tint,bool imageReading,bool compact,string mode=""){
         bool major=label==Skin.KeyResource||label=="抗干扰指数";
         string caption=imageReading?"抗干扰·图":label=="抗干扰指数"?"抗干扰":label=="目标生命值"?"生命值":label;
         string fg=value=="—"?Muted:tint;
-        double width=label=="目标生命值"?86:major?91:label=="指挥等级"?82:72;
+        if(!imageReading&&mode.Length>0)caption+="·"+mode;
+        if(mode=="待核")fg=Sub;
+        double width=label=="指挥等级"?108:label.Length>=3||major?99:84;
         var number=Latin(value,compact?16:18,fg);
-        var text=V(T(caption,11,major?Ink:Sub,false),
+        var title=new Viewbox{Child=T(caption,11,major?Ink:Sub,false),Height=15,
+            HorizontalAlignment=HorizontalAlignment.Left,StretchDirection=StretchDirection.DownOnly};
+        var text=V(title,
             new Viewbox{Child=number,Height=compact?17:19,StretchDirection=StretchDirection.DownOnly,
                 HorizontalAlignment=HorizontalAlignment.Left});
         text.VerticalAlignment=VerticalAlignment.Center;
@@ -43,7 +50,9 @@ public sealed partial class Shell
         cell.Background=ExpeditionSkin.Gradient(major?Skin.Active:Skin.Canvas,Skin.Deep,70);
         cell.BorderThickness=major?M(0,1,0,1):M(0,0,1,0);
         cell.BorderBrush=C(ExpeditionSkin.Alpha(major?tint:Alloy,major?"9E":"4C"));
-        cell.ToolTip=imageReading?"本图两帧读数，手记保留 "+Stock(label):label+"  "+value;
+        cell.ToolTip=mode=="待核"?"上次读数 "+value+"，等待画面复核，暂不用于推荐。":
+            mode=="图"&&!imageReading?"游戏画面连续两次一致，未写入手记。":
+            mode=="手"?"沿用本局手记。清空手填值可恢复自动读取。":imageReading?"本图两帧读数，手记保留 "+Stock(label):label+"  "+value;
         AutomationProperties.SetName(cell,label+" "+value+(imageReading?" 图示":""));return cell;
     }
 

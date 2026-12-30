@@ -26,6 +26,82 @@ def crop(a):
         n=round(w*9/16);p=(h-n)//2
         if p>0 and max(a[:p-1].mean(),a[p+n+1:].mean())<16:return a[p:p+n]
 
+def _covered_selection(reader,pick,im,q,keep):
+    """Recover a selected plate under a HUD tooltip, never a hidden link.
+    The small tag and selection arrows are separate from the large detail
+    icon and heading. Demand both pairs in the same frame. Limit this to
+    a pre-accepted, one-column map with an existing vertical connection.
+    """
+    nodes=q['nodes']
+    if (len(keep)<2 or len(keep)!=len(nodes) or min(q['hud'])<65 or q['zs']<75
+            or q.get('at',-1)!=-1 or q.get('cost') or not q.get('vert')):return
+    x=nodes[0][0]
+    if not 220<=x<=355 or any(px!=x or u<85 or v<75 for px,_,_,u,v in nodes):return
+    rows={p[1] for p in nodes}
+    if len(rows)!=len(nodes):return
+    m=levels(im)
+    # The right-hand chevrons must be unique, including on known plates.
+    lanes=[y for y in range(95,336,40) if any(abs(y-z) in (0,80) for z in rows)]
+    chosen=[y for y in lanes if max(score(m[y-13:y+14,x+55:x+100],p)
+                                    for p in pick.e[:3])>=.88]
+    if len(chosen)!=1 or chosen[0] in rows:return
+    y=chosen[0]
+    tag=m[y+19:y+39,x-71:x-15]
+    ranked=sorted(((max(score(tag,p) for p in pats),k)
+                   for k,pats in reader.tags.items()),reverse=True)
+    strength,key=ranked[0]
+    # Do not infer combat difficulty from the shared crossed-arrows icon.
+    if key in (1,2) or strength<.92 or strength-ranked[1][0]<.05:return
+    detail=cv.resize(m[105:157,572:638],None,fx=.375,fy=.375,interpolation=cv.INTER_AREA)
+    icons=[(score(detail,p),k) for k,p in reader.tokens]
+    best,kind=max(icons)
+    if kind!=key or best<.86 or best-max(c for c,k in icons if k!=key)<.15:return
+    # Compare actual caption glyphs with the larger detail heading. A
+    # flat ribbon is not a title. No text dictionary or remembered frame.
+    tail=m[y+23:y+36,x+25:x+59]
+    if tail.std()<25:return
+    heading=m[110:151,635:819]
+    if max(score(cv.resize(heading,None,fx=s,fy=s,interpolation=cv.INTER_AREA),
+                 tail) for s in (.58,.60,.62))<.78:return
+    # If the additional plate needs any extra vertical edge, abstain.
+    for _,z,k,*_ in nodes:
+        if abs(z-y)==80 and reader.vertical(m,x,min(z,y),k if z>y else key):return
+    return dict(col=0,row=round((y-95)/40),x=round((x-17)/820,6),
+                y=round(y/480,6),type=NAMES[key],current=False)
+
+def _confirm_glyph():
+    # Canonical 480px prompt. A tick cut out of a round confirmation button.
+    y,x=np.ogrid[-17:18,-17:18]
+    glyph=np.uint8(x*x+y*y<=14*14)*255
+    cv.line(glyph,(10,17),(15,22),0,4)
+    cv.line(glyph,(15,22),(25,12),0,4)
+    return glyph
+
+_CONFIRM_GLYPH=_confirm_glyph()
+
+def _refresh_fade(price,popup,m):
+    """Only suppress a fading free-refresh prompt, never infer its outcome."""
+    if score(m[301:347,607:664],_CONFIRM_GLYPH)<.72:return False
+    # The red confirmation strip must have two independent horizontal edges.
+    band=popup[286:364,447:610]
+    red=band[:,:,2].astype(np.int16)-band[:,:,1]
+    stripe=red[16:62]
+    if (stripe>2).mean()<.6 or stripe.mean()-max(red[:13].mean(),red[65:].mean())<6:return False
+    # During the fade the map dominates raw brightness. Look for BOTH
+    # parts of the refresh question on one baseline, using existing glyphs.
+    def high(a):
+        f=a.astype(np.float32)
+        return f-cv.GaussianBlur(f,(0,0),1.5)
+    positions=[]
+    for key,left,right in (('first',247,411),('free',402,604)):
+        roi=high(m[143:185,left:right])
+        pat=high(price.patterns[key][0])
+        _,value,_,(x,y)=cv.minMaxLoc(cv.matchTemplate(roi,pat,cv.TM_CCOEFF_NORMED))
+        if value<.18 or abs(y-10)>3:return False
+        positions.append((left+x,y))
+    (x,y),(u,v)=positions
+    return abs(y-v)<=1 and abs(u-x-151)<=4
+
 class Live:
     def __init__(self):
         self.reader=Reader()
@@ -36,6 +112,13 @@ class Live:
         self.pick.actors['不容拒绝']=self.reader.bank['title']
 
     def scan(self,a):
+        result=self._native(a)
+        try:
+            from hud_adapt import rescue
+            return rescue(a,result,self.reader,self._native,False)
+        except (ImportError,ValueError,TypeError,KeyError,IndexError,cv.error,OSError):
+            return result
+    def _native(self,a):
         if a is None:return fail('读取窗口图像失败')
         z=crop(a)
         if z is None:return fail('请用 16∶9 客户区，或手动录入地图')
@@ -56,6 +139,10 @@ class Live:
         if reader.pop(m):
             tag=self.price.read(m)[0]
             return fail('正在确认纵向通路' if tag=='open'else '节点操作中，等画面稳定',Prompt=tag)
+        if q.get('edges') and _refresh_fade(self.price,popup,m):
+            # A nonempty context prevents the HUD fallback from resurrecting
+            # the backdrop. No action, selection, price or refresh is asserted.
+            return fail('节点操作中，等画面稳定',Prompt=None)
         if not q.get('edges'):
             # On loading screens the HUD signatures cannot determine the
             # viewport. Require a strong, unique title under either layout.
@@ -69,8 +156,7 @@ class Live:
         # The right pane obscures the next column. An enemy portrait, a
         # button or the word COMBAT can match a faint, inactive icon.
         has_panel=len(hit)==1 and min(hit[0][1:])>=65 and 220<=nodes[hit[0][0]][0]<=355
-        keep={j:i for i,j in enumerate(k for k,t in enumerate(nodes)
-              if 69<=t[0]<786 and not (has_panel and t[0]>=485 and (t[3]<66 or t[4]<46)))}
+        keep=reader.visible(im,nodes,q.get('edges',[]),has_panel,mode)
         special=bool(min(q['hud'])>=41 and len(keep)==1 and
             (zone==8 and nodes[next(iter(keep))][2]==14 or
              zone in (6,7) and nodes[next(iter(keep))][2]==5 and nodes[next(iter(keep))][4]>=62))
@@ -117,6 +203,13 @@ class Live:
                   UiMode=mode,Changed=reader.changed(levels(im))>=60)
         strong=sum(1 for k in keep if nodes[k][3]>=68 and nodes[k][4]>=48)
         ok=bool(zone and (special or column_only or strong>=2)and min(q['hud'])>=38)
+        if ok and links and not hit and mode==820 and not unclear and not prices:
+            plate=_covered_selection(reader,self.pick,im,q,keep)
+            if plate is not None:
+                pos=sum(n['row']<plate['row'] for n in positions)
+                positions.insert(pos,plate)
+                links=[[i+int(i>=pos),j+int(j>=pos)] for i,j in links]
+                data['Selected']=pos
         note=(ZONES[zone]if zone else '请核对区域')+'  ·  '+str(len(positions))+' 格  ·  '+str(len(links))+' 条线'
         if current not in keep and not special:note+='  ·  需定位'
         return dict(ok=True,auto=ok,floor=zone,template='sarkaz',nodes=positions,edges=links,MindMap=data,message=note,source='窗口识别')

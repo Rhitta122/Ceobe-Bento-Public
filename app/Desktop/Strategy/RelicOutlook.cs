@@ -12,6 +12,7 @@ public sealed record RelicOutlook(int Theme,int Floor,RouteNeed[] Needs,int? Eli
 {
     internal int Keep {get;init;}
     internal int LifeNeeded {get;init;}
+    internal int? RecordedLevel {get;init;}
     public static RelicOutlook Empty(int theme)=>new(theme,0,Array.Empty<RouteNeed>());
 }
 
@@ -90,6 +91,11 @@ internal static class ExpeditionAdvice
         RelicEconomy.GoldBands(s.Held,before,after,notes);
         if(notes.Count==0)return row;
         string bands=string.Join("；",notes);
+        if(p.Entry.Price is >0 and var cost&&RelicEconomy.RevealGold(p.Entry.Candidate.Item) is >0 and var reward&&
+           after==before-cost+reward){
+            bands="按到账后余额试算，"+bands;
+            if(after<before)return row with{Grade=Band.Check,Reason=bands+"。"};
+        }
         if(after<before)return row with{Grade=Band.Check,Reason=bands+"。核对付款后净收益"};
         var g=RelicEconomy.Read(p.Entry.Candidate.Item);
         if(g==null||g.Gold<=0||after-before!=g.Gold-(p.Entry.Price??0))return Note(row,bands);
@@ -157,17 +163,61 @@ internal static class ExpeditionAdvice
                 return Note(row,"仅自己出战，不能把给其他干员的技力算给自己");
             return outRow with{Synergy=true};
         }
-        if(item.Name is "战术背心" or "赐福新生"&&shelf.Held.Any(h=>h.Item.Name==(item.Name=="战术背心"?"赐福新生":"战术背心")))
-            return Note(row,"只核对首位部署者的屏障覆盖期，屏障消失后不按常驻增伤计算");
+        if(item.Name=="赐福新生"&&FieldTriggers.BarrierPair(row.Pick.Entry.Candidate,shelf) is {Length:>0} first)
+            return Note(row,first);
         return row;
     }
+    // Only explain a conditional benefit. Keep grades, balances and eligible picks unchanged.
+    static Line ForestChoice(Line row,RelicShelf shelf,RelicOutlook plan)
+    {
+        var offer=row.Pick.Entry;
+        var item=offer.Candidate.Item;
+        if(plan.Theme!=6||item.Theme!=6||row.Grade!=Band.Check||!offer.Confirmed||offer.RequiredForGoal||
+            offer.Price is not int cost||cost<0||shelf.Has(item)||shelf.Item(item.Id)!=item||
+            offer.Candidate.Stacks.HasValue||HasUnknownChange(row.Pick)||row.GoalReview)return row;
+        var parts=item.Parts;
+        if(parts.Length==0)return row;
+        var part=parts[0];
+        if(item.Id=="rogue_6_relic_legacy_93"&&item.Name=="失落之钥"&&parts.Length==2&&
+            part.key=="up_reward"&&part.blackboard.Length==3&&part.S("id")=="rogue_6_exp"&&
+            part.N("up")==.3m&&part.S("mask")=="battle"&&parts[1].key=="player_level_rewards"&&
+            parts[1].blackboard.Length==3&&parts[1].N("level")==10&&parts[1].N("count")==50&&
+            parts[1].S("id")=="rogue_6_gold"){
+            string tip=plan.RecordedLevel switch{
+                10=>"按记录已到 10 级。满级后取得也有补发 50 锭的战例，先核实到账和下一处用途。",
+                >=1 and <10=>"战斗指挥经验 +30%。若能升到 10 级再看 50 锭，先核对还要打几场。",
+                _=>"先核指挥等级。未满级可加 30% 战斗经验，10 级的 50 锭要看实际到账。"
+            };
+            if(cost>0&&shelf.Scene.Coins is int coins&&coins>=cost&&row.Pick.Remaining==coins-cost){
+                int left=coins-cost;
+                tip+=$"先付 {cost} 锭，余 {left}。";
+                if(plan.RecordedLevel==10)tip+=$"若实收 50 锭才有 {(long)left+50}。";
+            }
+            return row with{Reason=tip+"未到账不计入可用余额。"};
+        }
+        if(parts.Length!=1)return row;
+        if(item.Id=="rogue_6_relic_legacy_123"&&item.Name=="Blaze的电锯"&&part.key=="global_buff_normal"&&
+            part.blackboard.Length==4&&part.Effect=="rogue_6_damage_scale_by_distance"&&
+            part.N("damage_scale")==1&&part.N("min_dist",-1)==0&&part.N("max_dist")==4)
+            return row with{Reason="主力能贴近敌人持续输出时再优先看电锯。按伤害来源与敌人的距离算，远处输出不能按最高增伤 100% 估。"};
+        if(item.Id=="rogue_6_relic_legacy_52"&&item.Name=="几丁质刺刃"&&part.key=="char_random_target_attribute"&&
+            part.blackboard.Length==5&&part.N("cnt")==1&&part.N("multiplier@atk")==1&&part.N("multiplier@max_hp")==1&&
+            part.S("effect")=="relic_1_m17_buff_01_start"&&part.S("selector.profession")=="warrior|sniper|tank|medic|support|caster|special|pioneer")
+            return row with{Reason="开战时随机一名干员攻击、生命各 +100%。多人能接战时再看，不能指望必给核心或靠它补固定生存缺口。"};
+        return row;
+    }
+
     internal static Line Apply(Line row,RelicShelf shelf,RelicOutlook plan)
     {
         if(row.Grade==Band.Blocked||shelf.Missing.Length!=0)return row;
         var i=row.Pick.Entry.Candidate.Item;
         var goals=plan.Needs.Where(g=>g.Name==Describe(i.Name)).ToArray();
         string goal=string.Join("；",goals.Select(g=>g.Branch+" · "+g.Step+(g.Delay==""?"，需手动确认":"，"+g.Delay)));
-        if(row.Grade==Band.Risk)return goal==""?row:Note(row,goal);
+        if(row.Grade==Band.Risk){
+            if(i.Name=="液体化肥"&&FieldTriggers.BarrierPair(row.Pick.Entry.Candidate,shelf) is {Length:>0} cost)
+                row=Note(row,cost);
+            return goal==""?row:Note(row,goal);
+        }
         if(row.Grade==Band.T0){
             if(row.Pick.Priority==Tier.Goal&&goals.Length>0&&goals.All(g=>g.Delay!=""))
                 return row with{Grade=Band.Check,Reason="手动前置与当前进度冲突，先核对。"+goal};
@@ -189,6 +239,7 @@ internal static class ExpeditionAdvice
         }
         if(row.Pick.Remaining>shelf.Scene.Coins)row=Money(row,shelf);
         row=Combo(row,shelf);
+        row=ForestChoice(row,shelf,plan);
         var g=RelicEconomy.Read(i);
         if(plan.Keep>0&&shelf.Scene.Coins<plan.Keep&&row.Pick.Remaining>=plan.Keep&&g?.Gold>0&&
             row.Grade is Band.T1 or Band.T2)

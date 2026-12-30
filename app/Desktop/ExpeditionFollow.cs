@@ -78,7 +78,7 @@ internal sealed class ExpeditionFollow
                 var matches=GardenData.Areas.Skip(1).Where(top.Contains).ToArray();
                 if(matches.Length>0){
                     if(matches.Length!=1||sets.Where(v=>v.id!="sui").Any(v=>v.areas.Skip(1).Any(top.Contains)))return null;
-                    var sui=await StoryVision.Parse(frame,true).ConfigureAwait(false);
+                    var sui=await StoryVision.ParseLive(frame,true).ConfigureAwait(false);
                     if(sui is {template:"sui",auto:true,Garden:not null}&&sui.Valid()&&GardenData.Area(sui.floor)==matches[0]
                        &&sui.nodes.Count>=3&&sui.edges.Count>=2)return new Marker("sui",matches[0]);
                     return null;
@@ -90,7 +90,7 @@ internal sealed class ExpeditionFollow
                 if(read.RosterCandidates?.Eligible==true||read.Words.Any(t=>t.text.Trim() is "代理指挥" or "行动开始" or "剩余可放置干员"))return null;
                 var points=read.Words.Where(t=>t.y<frame.PixelHeight*.15).Select(t=>t.text.Trim()).ToHashSet();
                 if(Catalog.IceAreas.Skip(1).Any(points.Contains)||Catalog.BlackNames.Skip(1).Any(points.Contains))return null;
-                var grid=await StoryVision.Parse(frame).ConfigureAwait(false);
+                var grid=await StoryVision.ParseLive(frame).ConfigureAwait(false);
                 return StoryIdentity(read,grid);
             }
         }catch(Exception e)when(e is not OutOfMemoryException){/* Optional clues may be unavailable. */}

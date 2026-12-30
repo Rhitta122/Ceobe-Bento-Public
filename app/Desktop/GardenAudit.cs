@@ -21,7 +21,7 @@ internal static class GardenAudit
         int i=b.nodes.FindIndex(n=>Cell(n)==tile);
         return i<0||b.Garden!.Weak.Contains(i)?null:b.nodes[i];
     }
-    internal static bool Trust(Board b)=>b.observed&&b.auto&&b.source=="窗口识别"&&b.floor is 9 or 10&&b.Garden is {DeskFit:false}&&!b.rewrite&&b.Valid();
+    internal static bool Trust(Board b)=>b.observed&&b.auto&&b.source=="窗口识别"&&b.floor is 9 or 10&&b.Garden is {DeskFit:false,HudFit:false}&&!b.rewrite&&b.Valid();
     static bool Early(Board b){
         var g=b.Garden!;
         var secure=b.nodes.Where((n,i)=>!g.Weak.Contains(i)).ToArray();

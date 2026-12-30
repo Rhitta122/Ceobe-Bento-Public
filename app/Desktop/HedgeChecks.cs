@@ -96,6 +96,118 @@ public sealed partial class Shell
             Add("击坠“神明”");ok(Show(3)!.Lead.Contains("齐备"),"三件齐不交钥匙");
             run.Bag.Clear();Add("怦然信标");Add("源私钥");
             EndingRoute.Set(run,new[]{4});ok(Show(4)==null,"互斥不劝走四线");
+            run.Bag.Clear();run.Floor=2;
+            var siege=new[]{Bento.Strategy.Role.Air};
+            var follow=siege.Append(Bento.Strategy.Role.Income).ToArray();
+            bool Offers(params Bento.Strategy.Role[] roles)=>Show(4)?.Posts.SequenceEqual(roles)==true;
+            ok(Show(4)?.Lead.Contains("10 锭")==true&&!Words(4).Contains("自动开技"),"一二层先留救援费");
+            run.Floor=3;ok(Words(4).Contains("核已经做过")&&!Offers(follow),"信物未核不能假定已跨区");
+            EndingRoute.Mark(run,EndingBook.All[3],0,1);
+            ok(!Offers(follow)&&!Words(4).Contains("自动开技"),"只勾救援不借用祈");
+            EndingRoute.Mark(run,EndingBook.All[3],0,1);
+            Add("谒日之祈");
+            for(int floor=3;floor<=5;floor++){
+                run.Floor=floor;
+                ok(Offers(follow)&&Words(4).Contains("不能直接治疗")&&Words(4).Contains("接敌干员")&&
+                    Words(4).Contains("不回费")&&Words(4).Contains("240 技力")&&Words(4).Contains("自动开技")&&
+                    Words(4).Contains("核对祭日之契")&&!Words(4).Contains("240 秒"),floor+" 层有稳定对空，才把回费列为下一抓位");
+            }
+            run.Floor=4;
+            var plan=Meal.Edit(run);plan.TeamOnly=true;
+            run.Team.Remove("克洛丝");
+            ok(Offers(siege)&&Show(4)!.Crew.Contains("对空")&&!Show(4)!.Crew.Contains("回费"),"没编入的克洛丝不能替代防空");
+            plan.TeamOnly=false;
+            ok(Offers(follow)&&Show(4)!.Crew.Contains("回费"),"允许以可上场干员试编才考虑回费");
+            string Bid(string inputs){
+                var field=Meal.Diagnose(run,Catalog.Stages.Single(v=>v.id=="ro6_s_1"),false);
+                var list=Meal.Compare(run,field,inputs);
+                var hit=Meal.RehearseBid(X(),field,list,new Bento.Strategy.HopeBudget.Aim());
+                return hit?.Reason??"";
+            }
+            const string income="补「旧日重燃」的回费";
+            var original=JsonSerializer.Serialize(run);
+            ok(Bid("芬=0").Contains(income)&&Bid("德克萨斯=3").Contains(income),"实际券面试编能解释零价与付费回费位");
+            ok(!Bid("夜刀=0").Contains(income)&&!Bid("德克萨斯").Contains(income),"不靠职业或缺价硬推回费位");
+            ok(original==JsonSerializer.Serialize(run),"比较真实券面不记消费");
+            run.HudStats["希望"]="2/30";ok(!Bid("德克萨斯=3").Contains(income),"希望不足不抬付费回费位");
+            run.HudStats["希望"]="19/30";
+            run.Team.Add("克洛丝");
+            var savedAttendance=plan.Attendance;
+            foreach(string why in new[]{"once","blocked","left"}){
+                plan.Attendance=new(){[BossGuide.Identity("克洛丝")]=new BattleNote{Run=run.Id,Floor=4,State=why}};
+                ok(Offers(siege),"不可长期用的对空不提前算入灰坑 "+why);
+            }
+            plan.Attendance=savedAttendance;
+            plan.TeamOnly=true;
+            run.Team.Remove("米格鲁");
+            ok(Offers(Bento.Strategy.Role.Air,Bento.Strategy.Role.Block)&&Show(4)!.Lead.Contains("接敌"),"先保留对空再补独立接敌位");
+            run.Team.Add("米格鲁");plan.TeamOnly=false;
+            Add("缠梦古堡模型");
+            bool Once()=>Offers(Bento.Strategy.Role.Air,Bento.Strategy.Role.Block)&&Words(4).Contains("首放估计");
+            ok(Once()&&Words(4).Contains("+30 费")&&!Bid("芬=0").Contains(income),"开场加费单独够首放不为灰坑硬补先锋");
+            int previous=plan.Capacity;
+            plan.Capacity=1;
+            ok(Offers()&&!Once()&&Show(4)!.Lead.Contains("上限")&&!Bid("芬=0").Contains(income),"单人上限不承诺两人也不借机劝抓先锋");
+            plan.Capacity=previous;
+            foreach(string disc in new[]{"沙盘α","沙盘β"}){
+                Add(disc);ok(!Once()&&Offers(follow),"加入"+disc+"后两人费用越过开局加费");
+                run.Bag.RemoveAt(run.Bag.Count-1);
+            }
+            ok(Once(),"移除部署费加价后恢复可用预算");
+            ok(Meal.PitOpening(20,30).Contains("加费就够")&&Meal.PitOpening(19,30).Contains("仍要等路障冷却")&&
+                Meal.PitOpening(21,30).Contains("还差 1，"),"双路障估算临界值和冷却提醒");
+            {
+                var fit=new Run{Id=run.Id,Floor=5,Lunch=new LunchSettings{Topic=Catalog.Topic,Capacity=4,TeamOnly=true}};
+                EndingRoute.Set(fit,new[]{4});
+                foreach(string n in new[]{"机械师","灵知","提丰","凛御银灰"}){
+                    fit.Roster.Add(n);fit.Team.Add(n);BossGuide.SetRank(fit,n,2);
+                }
+                fit.Bag.Add(new("谒日之祈","收藏品"));fit.Bag.Add(new("缠梦古堡模型","收藏品"));
+                Meal.Hedge? Pit()=>Meal.CounterFor(Meal.Fork(fit,Meal.ForkInput.From(fit)),4);
+                var pair=Pit();
+                ok(pair!=null&&pair.Detail.Contains("灵知和凛御银灰首放估计共 26 费")&&pair.Crew.Contains("接敌 凛御银灰"),"灰坑核所有稳定人选再选可负担的两人");
+                ok(pair!=null&&pair.Detail.Contains("连人共 36 费")&&pair.Detail.Contains("还差 6，先看场上余费"),"首放与双路障分账，固定加费不是场上余额");
+                fit.Team.Reverse();fit.Roster.Reverse();
+                ok(Pit()?.Detail==pair!.Detail&&Pit()?.Crew==pair.Crew,"灰坑倒序不改变本轮首放预算");
+                fit.Bag.Add(new("沙盘α","收藏品"));
+                ok(Pit()?.Detail.Contains("首放估计共 30 费")==true,"灰坑计入沙盘涨价后刚好够");
+                ok(Pit()?.Detail.Contains("连人共 40 费")==true&&Pit()?.Detail.Contains("还差 10")==true,"沙盘只抬两名干员的首放估价，路障仍依现场报价");
+                fit.Lunch.Out.Add("凛御银灰");
+                ok(Pit()?.Detail.Contains("首放估计")==false,"灰坑暂离不能凑低费组合");
+                ok(Pit()?.Detail.Contains("连人共")==false,"首发有缺口不借离场干员计算总费");
+                fit.Lunch.Out.Clear();fit.Bag[1]=fit.Bag[1] with{used=true};
+                ok(Pit()?.Detail.Contains("首放估计")==false,"灰坑已消耗加费不可据此留希望");
+            }
+            var held=JsonSerializer.Serialize(run);
+            OpenEndings(4);shot("pit-start",1280,780);
+            ok(held==JsonSerializer.Serialize(run),"核首放不消耗藏品或希望");
+            run.Bag[^1]=run.Bag[^1] with{used=true};
+            ok(Offers(follow)&&!Words(4).Contains("+30"),"已用的开场加费不能重复使用");
+            Add("微缩舞台模型");Add("人偶之家");ok(Once()&&Words(4).Contains("+30 费"),"两件不同加费藏品相加");
+            Add("人偶之家");ok(Once()&&Words(4).Contains("+30 费"),"同一件藏品不可重复入账");
+            Add("他缚");ok(!Once()&&Offers(follow),"首放价不确定时不保送开场");
+            run.Bag.Clear();Add("谒日之祈");Add("人偶之家");
+            ok(!Once(),"10 费不足不能假定摆下两人");
+            run.Bag.Clear();Add("谒日之祈");
+            run.StageId="ro6_s_1";ok(Offers(follow),"预查灰坑不会冒充熄日或拿到契");run.StageId="";
+            EndingRoute.Mark(run,EndingBook.All[3],1,4);
+            ok(Offers()&&Words(4).Contains("没核到契"),"只勾灰坑不重复安排抓位和过图");
+            EndingRoute.Mark(run,EndingBook.All[3],1,4);
+            run.Floor=6;ok(!Offers(follow)&&!Words(4).Contains("大红按钮"),"六层不回找大红按钮");
+            run.Floor=5;EndingRoute.Set(run,new[]{2,4});
+            ok(Offers(follow)&&Words(2).Contains("部署费")&&Words(4).Contains("跳过制图桌"),"二接四保留沙盘成本和可选跳过蓝图");
+            Add("生命蓝图");ok(Offers(follow)&&Words(4).Contains("登场后的前 30 秒")&&!Words(4).Contains("跳过"),"已有蓝图明确首轮减伤");
+            Add("祭日之契");ok(!Offers(follow)&&Words(4).Contains("50%")&&!Words(4).Contains("大红按钮"),"契到手后转为再部署轮换");
+            run.Bag.Clear();Add("谒日之祈");
+            EndingRoute.Set(run,new[]{4});run.Floor=4;
+            string baseline=JsonSerializer.Serialize(run);
+            OpenEndings(4);shot("pit",1260,750);
+            ok(EvidenceText("结局对策 · 题头").Contains("灰坑")&&EvidenceText("结局对策 · 说明")==Words(4),"结局页显示同一份灰坑对策");
+            tap("取舍 · 打开结局");shot("pit-seat",1100,670);
+            ok(EvidenceText("取舍 · 取舍4")==Words(4)&&EvidenceText("取舍 · 抓位4").Contains("回费"),"连打取舍挂接灰坑下一张券");
+            tap("取舍 · 返回");
+            ok(baseline==JsonSerializer.Serialize(run),"灰坑对策两页不改档、不授予契");
+            run.Bag.Clear();Add("怦然信标");Add("源私钥");run.Floor=3;
         }
         EndingRoute.Set(run,new[]{target});
         string before=JsonSerializer.Serialize(run);

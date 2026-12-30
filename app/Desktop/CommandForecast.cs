@@ -53,6 +53,15 @@ internal static class CommandForecast {
         return TillDigits.Read(sample,new Int32Rect(0,0,w,h),4) is int nRead&&nRead<1000?nRead:null;
     }
     internal static Meter? Read(Reading r){
+        // XP and level coordinates are relative to the game, not its black
+        // bars. A text-only retry in ObserveLevel has no verified frame.
+        if(r.Map?.Garden is {Framed:true}){
+            if(r.Frame is not {} frame||!LiveHeader.RestoreClient(ref r,ref frame))return null;
+            r=r with{Frame=frame};
+        }
+        return ReadClient(r);
+    }
+    internal static Meter? ReadClient(Reading r){
         if(r.Width<640||r.Height<360||r.Map is not {ok:true}||r.Held!=null||r.Shop!=null||r.Ambiguous)return null;
         var top=r.Words.Where(b=>(b.y+b.h*.5)/r.Height is >.004 and <.092).ToArray();
         double X(Box z)=>(z.x+z.w*.5)/r.Width;
@@ -108,7 +117,7 @@ public sealed partial class Shell {
     int levelFloor;
     long levelAt;
     void ClearLevelReadings(){
-        priorMeter=lastMeter=null;levelRun=null;levelFloor=0;levelAt=0;
+        run.Wallet=null;run.UnclearLayer=false;priorMeter=lastMeter=null;levelRun=null;levelFloor=0;levelAt=0;
     }
     void ObserveLevel(Reading read,bool file){
         if(file||levelRun!=run||run.Done||read.Map?.floor!=levelFloor||Environment.TickCount64-levelAt>10000){
@@ -125,7 +134,7 @@ public sealed partial class Shell {
         if(!run.Done&&run==levelRun&&run.Floor==levelFloor&&Environment.TickCount64-levelAt<15000&&lastMeter!=null)return lastMeter;
         return null;
     }
-    int ManualLevel()=>int.TryParse(run.HudStats.GetValueOrDefault("指挥等级"),out int n)&&n>=1&&n<=CommandForecast.Limit(true)?n:0;
+    int ManualLevel()=>int.TryParse(run.Balance("指挥等级"),out int n)&&n>=1&&n<=CommandForecast.Limit(true)?n:0;
     Button HopeEntry(bool game){
         var meter=ActiveLevel();int level=meter?.Level??ManualLevel();
         int next=CommandForecast.NextGain(level,meter);
@@ -152,8 +161,8 @@ public sealed partial class Shell {
             int xp=Math.Clamp(state.XP,0,Math.Max(0,cost-1));state.XP=xp;
             int goal=state.Target=Math.Clamp(state.Target,Math.Min(level+1,max),max);
             var meter=ActiveLevel();
-            int? balance=state.Money>=0?state.Money:meter?.Balance??LunchCoach.Hope(run);
-            int? cap=state.Money<0?meter?.Cap:null;
+            int? balance=state.Money>=0?state.Money:LiveWallet.Manual(run,"希望")!=null?LunchCoach.Hope(run):meter?.Balance??LunchCoach.Hope(run);
+            int? cap=state.Money<0&&LiveWallet.Manual(run,"希望")==null?meter?.Cap:null;
             var plan=CommandForecast.Until(level,xp,goal,state.Extended);
             var go=RecallPill("返回地图",Back,true,true,32);
             var head=Pair(H(T("升级希望",21,Ink,true),T("  /  指挥等级",13,Skin.Accent,true,M(6,5))),go);

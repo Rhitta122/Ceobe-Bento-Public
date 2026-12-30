@@ -99,6 +99,7 @@ public sealed partial class Shell {
         })));
     }
     void ToggleFloating(string via){
+        guideMuteUntil=floating?Environment.TickCount64+5200:0;
         if(floating)Off();
         else{
             if(previewHud)Nav(currentPage);

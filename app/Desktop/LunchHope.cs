@@ -22,6 +22,13 @@ internal static partial class LunchCoach
         return KeepHopeChoice(r,f,slate,wish,quotes,reading);
     }
 
+    // A saved hope budget can coexist with a genuine zero-price bench option.
+    // Leave spending, formation, target selection and ranking to their original gates.
+    internal static bool FreeReserve(Quote q)=>Black&&q.Quoted&&q.Price==0&&q.Fits&&!q.Own&&!q.Returning&&
+        q.Verb is ("临招" or "首招")&&q.Note==""&&q.Result.Status==Actionability.Save&&
+        q.Result.Slot.HasValue&&!q.Result.Limited&&q.Result.Bid is {Eligible:true,CanField:true,Cost:0}&&
+        q.Impact?.Effect?.LostSurvival!=true;
+
     // A stronger conditional score is not itself a reason to spend a full
     // hire when a free card still covers every reliable post. Keep both.
     static HPlan.Reading KeepHopeChoice(Run r,Field f,Slate slate,HPlan.Aim aim,HPlan.Option[] list,HPlan.Reading old)
@@ -93,10 +100,10 @@ public sealed partial class Shell
         }
         return s+"。";
     }
-    UIElement HopeView(Meal.Field field,Meal.Slate slate,HPlan.Aim plan,HPlan.Aim saved,Action<HPlan.Aim> change,out string headline,bool compareSeat=false)
+    UIElement HopeView(Meal.Field field,Meal.Slate slate,HPlan.Aim plan,HPlan.Aim saved,Action<HPlan.Aim> change,out (string Headline,bool Verify) result,bool compareSeat=false)
     {
         var note=Meal.LookAhead(run,field,slate,plan);
-        headline=HopeTitle(note);
+        string headline=HopeTitle(note);
         var choices=Meal.Targets(run,field,slate,plan);
         var current=choices.FirstOrDefault(x=>x.Tag==plan.Here);
         bool stale=plan.Here!=null&&current==null;
@@ -151,6 +158,16 @@ public sealed partial class Shell
             headline="请重新核对目标";
             body="报价、阶段或本券可选范围变化，继续保留原预算。";
         }else if(note.Budget==null&&hope.HasValue){
+            if(Meal.Black&&!compareSeat&&note.What==Spend.Hold&&note.Pick==null&&
+                note.Partial==null&&slate.Hire==null&&slate.Skipped.Length==0&&
+                lunchKind is (Meal.Voucher.Normal or Meal.Voucher.Retrieved or Meal.Voucher.Initial)&&
+                slate.Options.FirstOrDefault(q=>Meal.FreeReserve(q)&&q.Result.Left==hope) is {} spare){
+                headline="不花希望，也会用掉本券";
+                bool protectedQuote=slate.Options.Any(q=>q.Quoted&&q.Price>0&&q.Result.Status==Actionability.Save&&
+                    q.Result.Left>=0&&q.Result.Left<hard);
+                body=(protectedQuote?"保住手动预留。":"")+spare.Name+"可按 0 希望"+spare.Verb+
+                    "，对当前阵容补强有限。需要替补再选，确认后本券就用掉了";
+            }
             var prices=slate.Options.Where(o=>o.Quoted&&o.Fits&&o.Result.Status is Actionability.Take or Actionability.Save)
                 .Select(x=>HPlan.Account(hope,hard,x.Price,plan))
                 .OfType<HPlan.Balance>().Where(x=>x.Allowed).Select(x=>x.Price).Distinct().OrderBy(x=>x).ToArray();
@@ -184,6 +201,7 @@ public sealed partial class Shell
         Add(Meal.ResetAdvice(window,reset),"清空提醒");
         if(current==null&&!stale)Add(Meal.KeepTicket(run,lunchKind,note,plan),"存券");
         pane.ToolTip="后手是下一张目标的假设报价，「进阶」是为之后进阶另留的希望。默认包含手动预留，若是两件事可切到「另加预留」。末券和点墨都只暂停后手试算，不动手动预留。仅试算当前券，不改存档，不提前加升级收入。";
+        result=(headline,current==null&&!stale&&note.What==Spend.Verify);
         return pane;
     }
     UIElement? KeepHistory(Meal.Quote q,HPlan.Aim plan,Dictionary<string,int> before,Action refresh)

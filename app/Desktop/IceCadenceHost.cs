@@ -21,13 +21,17 @@ public sealed partial class Shell {
             var match=await Task.Run(()=>SamiScale.ReadAsync(image,floor,false));
             if(!Current()||match.Map==null||match.Frame==null||
                 !IceCadence.Accept(slot,run,epoch,reading?.Map,match.Map,began,Environment.TickCount64,nextCapture))return;
+            VerifyWindow(t);
+            WindowAvailable();
             CommitQuestion(match);
         }catch(Exception e)when(e is not OutOfMemoryException){
+            if(e is GameCapture.FrameSizeException&&slot.Epoch==epoch&&slot.Run==run.Id&&t==target&&!closed)
+                WindowProblem("取图失败 · "+e.Message);
             // The additional image is optional. Preserve the normal retry time.
             Debug.WriteLine("N15 map confirmation: "+e.GetType().Name);
         }finally{
             busy=false;
-            if(!autoScan||!focused)capture?.Reset();
+            if(slot.Epoch==epoch&&slot.Run==run.Id&&t==target&&!closed&&(!autoScan||!focused))capture?.Reset();
         }
     }
     void CommitQuestion(Reading match){

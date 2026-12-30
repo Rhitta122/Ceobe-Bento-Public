@@ -52,6 +52,26 @@ public sealed partial class Shell
         check(session.Current("A",1,1,1700) is {Complete:false},"相邻不同人弃判");
         session.Clear();Mark(Offer(name,"进阶"),1000);Mark(Offer(name),1100);Mark(Accept(name),1700);
         check(session.Current("A",1,1,1700) is {Complete:false},"同人动作冲突弃判");
+        var changedAction=session.Current("A",1,1,1700);
+        check(!Mark(Accept(name),1850).Eligible&&ReferenceEquals(changedAction,session.Current("A",1,1,1850)),
+            "动作不一致，重读到达页不开放普通候选");
+        foreach(string source in new[]{"获得或进阶","入队"}){
+            Hit second=new(source,new[]{"安赛尔"},true);
+            session.Clear();Mark(Offer(name),100);Mark(second,200);
+            var conflict=session.Current("A",1,1,200);
+            check(conflict is {Complete:false,Name:""}&&Mark(second,250) is {Source:"到达待核",Eligible:false,Names.Length:0}&&
+                ReferenceEquals(conflict,session.Current("A",1,1,250)),source+" · 选中异名重读仍待核，不提供加人入口");
+            session.Interrupt();
+            check(!Mark(second,90200).Eligible&&ReferenceEquals(conflict,session.Current("A",1,1,90200))&&
+                Mark(second,90201).Eligible&&session.Current("A",1,1,90201)==null,source+" · 重读不刷新冲突时限");
+            session.Clear();Mark(Offer(name),1);Mark(Offer("安赛尔"),150);Mark(second,200);
+            check(!Mark(Accept("安赛尔"),350).Eligible&&Mark(Accept("梅"),500).Eligible&&
+                session.Current("A",1,1,500)==null,source+" · 不同高亮后重现末名仍待核，下一人保留普通核对");
+            session.Clear();Mark(Offer(name),1);Mark(second,200);Mark(Offer("安赛尔"),260);Mark(second,320);
+            check(session.Current("A",1,1,320) is {Complete:true,Name:"安赛尔",Verb:"招募"},source+" · 新券匹配可正常核对");
+            session.Clear();Mark(Offer(name),1);Mark(second,200);session.Dismiss();
+            check(Mark(second,250).Eligible&&session.Current("A",1,1,250)==null,source+" · 明确忽略后允许独立核对");
+        }
         session.Clear();Mark(Offer(name),10);Mark(Accept(name),150,88);
         check(session.Current("A",1,88,151)==null,"换窗口后无共享票据");
         session.Clear();Mark(Offer(name),10);Mark(Accept(name),300);

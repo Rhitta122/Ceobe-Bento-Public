@@ -144,6 +144,26 @@ public sealed partial class Shell
                 ok(EvidenceText("本券 · 取舍").Contains("0 希望")&&EvidenceText("本券 · 眼前").Contains("阿消"),"零价也需确认归属 "+Trace());
                 if(code==10)ok(EvidenceText("本券 · 眼前1").Contains("不能开")&&EvidenceText("本券 · 眼前2").Contains("不能开"),"自动、手动均不能开");
             }
+            run.Bag.Clear();run.Bag.Add(Relic("疗养礼品卡","assign_9"));
+            string Speed(string name,int grade=1,string why="")=>Meal.SpeedGift(new(name,"首招",grade,why));
+            string shared=Speed("未登记");
+            ok(Speed("遥").Contains("受疗者")&&Speed("遥",2).Contains("第二次开技")&&!Speed("遥",0).Contains("二技能"),"礼品卡 · 遥按解锁阶段核治疗、近敌和二次开技");
+            ok(Speed("古米").Contains("备用军粮")&&Speed("古米").Contains("自动充能"),"礼品卡 · 备用军粮独立核充能");
+            ok(Speed("电弧").Contains("召唤物")&&Speed("深海色").Contains("召唤物"),"礼品卡 · 不给召唤物承诺攻速");
+            ok(Speed("坚雷").Contains("受击")&&!Speed("坚雷",0).Contains("受击"),"礼品卡 · 受击技能按阶段提醒");
+            ok(Speed("陈",2).Contains("1、2、3")&&Speed("陈").Contains("1、2 ")&&!Speed("陈",0).Contains("、"),"礼品卡 · 按精英阶段筛选攻回");
+            ok(Speed("能天使").Contains("带 1 技能")&&Speed("能天使").Contains("自动回复"),"礼品卡 · 不把一技能攻回套到二技能");
+            ok(Speed("遥",1,"临招")==shared&&Speed("遥",-1)==shared&&Speed("遥",3)==shared&&shared.Contains("先核"),"礼品卡 · 未核资格或阶段不指定技能");
+            Show("遥=6 电弧=6");string saved=Before();
+            tap("本券 · 试算人选");
+            checkGiftRecipientNow!(Array.FindIndex(Offers().Options,q=>q.Name=="遥"));
+            ok(EvidenceText("本券 · 眼前").Contains("受疗者")&&EvidenceText("本券 · 眼前").Contains("自动充能"),"礼品卡 · 实券眼前显示遥");
+            checkGiftRecipientLater!(Future("古米"));
+            ok(EvidenceText("本券 · 以后").Contains("备用军粮")&&EvidenceText("本券 · 眼前").Contains("受疗者"),"礼品卡 · 分开比较后手");
+            checkGiftRecipientNow!(Array.FindIndex(Offers().Options,q=>q.Name=="电弧"));
+            ok(EvidenceText("本券 · 眼前").Contains("召唤物")&&!EvidenceText("本券 · 眼前").Contains("受疗者")&&Before()==saved,"礼品卡 · 换人不串文、不改归属");
+            run.Bag.Clear();run.Bag.Add(Relic("疗养礼品卡","assign_9") with{used=true});Show("遥=6");
+            ok(!has("本券 · 试算人选"),"礼品卡 · 已用不再试算");
             run.Bag.Clear();run.Bag.Add(active);
             Meal.Balance(run,"希望","4/10");Show("阿消=0");
             string prev=Before();

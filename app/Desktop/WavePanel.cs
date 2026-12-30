@@ -127,12 +127,13 @@ public sealed partial class Shell
                 string who=tag=="首选"?team:tag+" · "+team;
                 int start=right.Children.Count;
                 Read(tag,who+"    "+r.Line,tag=="首选"?Skin.Accent:Skin.Light,14);
-                string budget=state.Cash is int a?"剩 "+(a-r.Fee)+" 费。":"";
+                string budget=state.Cash is int a?(at==2&&id=="ro6_t_7"?"只算人手余 ":"剩 ")+(a-r.Fee)+" 费。":"";
                 if(state.Lead.HasValue&&r.Wait>0)budget+="距时限还剩 "+(state.Lead-r.Wait)+" 秒。";
                 Read(tag+"余量",hope+budget+r.Caution,Skin.Second,12);
                 var line=right.Children[start];right.Children.RemoveAt(start);
                 right.Children.Insert(start,PickArt.With(PickArt.Face(x.Name,40,x.Move.Slot),line));
             }
+            if(at==2)Read("装置",Meal.VaultMargin(id,state.Cash,result.First?.Fee),Skin.Second,13);
             if(result.First is {} lead)Present("首选",lead);
             else Read("提醒",result.Stop,Amber);
             if(result.Second is {} alt)Present("备选",alt);

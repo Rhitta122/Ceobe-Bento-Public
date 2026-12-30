@@ -70,7 +70,7 @@ public sealed partial class Shell
                 string top=p.Name+"   /   "+Meal.Phase(p.Grade);
                 if(code is not (10 or 13)){
                     string hint=code switch{
-                        9=>"持续出手受益，靠固定间隔的效果要另算。",
+                        9=>Meal.SpeedGift(p),
                         11=>"先留落地费用和站位，反复部署不重复领。",
                         12=>"攻击力和攻速分开看，别按攻击加成估总伤。",
                         _=>"核对部署位置，谁在范围内才看谁。"

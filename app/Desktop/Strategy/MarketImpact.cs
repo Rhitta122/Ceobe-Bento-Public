@@ -106,6 +106,14 @@ internal static partial class MarketMargin
         string impact=ClassNote(data,item,facts);
         if(impact!="")parts.Add(impact);
         string step=Step(data,item,s.Cash,b.Final);
+        // A small purchase can stay in the same band until its reward arrives.
+        // The paid balance has already passed the reserve test above.
+        if(offer.Price>0&&data.Missing.Length==0&&s.Cash is int cash&&
+           b.Final is int left&&left<=cash&&RelicEconomy.RevealGold(item) is >0 and var reward){
+            if(left+reward<=999&&data.Held.Any(x=>x.Item.Name=="金酒之杯"))
+                step=$"金酒攻速  原 +{MB.Cup(cash)} → 付款后 +{MB.Cup(left)} → 到账后 +{MB.Cup(left+reward)}。";
+            else if(step!="")step="仅扣标价，"+step;
+        }
         if(step!="")parts.Add(step);
         return string.Join(" ",parts);
     }

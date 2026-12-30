@@ -307,9 +307,8 @@ internal static class StoryCoach
         if(!ChoiceBridge.Admit(r,name,q.Price,q.Promote,q.Direct))return false;
         if(!q.Promote)r.Roster.Add(name);
         BG.SetRank(r,name,q.Skill.Rank);
-        if(q.Price>0)r.HudStats.Remove("希望");
+        if(q.Price>0){r.HudStats.Remove("希望");r.Wallet?.Forget("希望");}
         r.Log("本局"+q.Verb+" · "+name+(q.Price>0?" · 请核对剩余希望":""));
         return true;
     }
 }
-

@@ -10,8 +10,8 @@
     <AssemblyName>Tide</AssemblyName>
     <AssemblyTitle>小刻的肉鸽便当</AssemblyTitle>
     <Product>小刻的肉鸽便当</Product>
-    <Version>0.36.1</Version>
-    <InformationalVersion>0.36.1</InformationalVersion>
+    <Version>0.37.0</Version>
+    <InformationalVersion>0.37.0</InformationalVersion>
     <ApplicationIcon>tide.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>Tide</RootNamespace>
@@ -27,6 +27,8 @@
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="6.0.36" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.10" />
     <EmbeddedResource Include="../Bento.Resources.json" LogicalName="Tide.FirstAssets.v1.json" />
+    <EmbeddedResource Include="hope-model.dat" LogicalName="Tide.HopeDigits" />
+    <EmbeddedResource Include="level-model.dat" LogicalName="Tide.LevelDigits" />
     <EmbeddedResource Include="../BuildInputs.json" LogicalName="Tide.FirstAssets.inputs.json" />
     <None Update="data/**/*;vision/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

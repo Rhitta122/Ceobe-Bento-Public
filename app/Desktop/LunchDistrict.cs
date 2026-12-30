@@ -14,12 +14,12 @@ internal static partial class LunchCoach
 
     // Reuse only marks from this floor and the same board. Never infer this floor's
     // current conditions from previously obtained items or a stage name.
-    internal static bool LocalMap(Run r,Board b)=>Black&&!r.Done&&b.Valid()&&!b.rewrite&&b.Garden==null&&b.MindMap==null&&
+    internal static bool LocalMap(Run r,Board b)=>Black&&!r.Done&&!r.PoolHold&&b.Valid()&&!b.rewrite&&b.Garden==null&&b.MindMap==null&&
         b.template is not ("sami" or "sarkaz" or "sui")&&b.source!="构型预览"&&r.Floor==b.floor&&
         b.nodes.Count(x=>x.current)==1&&r.Map is {} now&&now.source!="构型预览"&&!now.rewrite&&Current(b)==Current(now);
     internal static void ClearDistrict(LunchSettings s)
     {
-        s.Affected.Clear();s.Occupied.Clear();s.Visited.Clear();s.Source=s.Crossing=s.Stamp="";
+        s.Affected.Clear();s.Occupied.Clear();s.Visited.Clear();s.DeclinedTrail=null;s.Source=s.Crossing=s.Stamp="";
         s.AffectedBattle="";s.DistrictCleared=false;s.Idea=0;s.Policy=-1;
     }
     internal static void Stamp(LunchSettings s,Board b)

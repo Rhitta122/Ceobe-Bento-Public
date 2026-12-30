@@ -435,6 +435,7 @@ internal static class FieldLinks
         if(shelf.Scene.Theme!=item.Theme||!o.Confirmed||o.Price==null||o.RequiredForGoal||
             shelf.Has(item)||line.Grade==Band.Blocked||line.GoalReview||
             line.Rescue)return line;
+        if(item.Theme==6&&FieldTriggers.Compare(line,shelf,ClearEvidence(line,shelf)) is {} trigger)return trigger;
         if(Front(item)&&models!=null&&o.Candidate.Stacks is null or 1){
             var lines=shelf.Roster.Where(a=>a.Lineup&&!a.Away&&shelf.Find(a.Name).Job=="pioneer")
                 .OrderByDescending(a=>shelf.Slot(a.Name)>0)

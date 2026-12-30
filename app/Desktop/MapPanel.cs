@@ -44,7 +44,16 @@ public sealed partial class Shell
             if(!encounter&&EndingRoute.ExitHints(data,true).Contains(spot))
                 Note("出口候选 · 构型符合，点亮后核对类型。");
             string notice="";
-            if(!encounter&&choices.Length>0){
+            if(!encounter&&Clues.FirstReadNote(data,i) is {Length:>0} pending){
+                body.Children.Add(WrapText(pending,13,skin.Light,M(0,1,0,3)));
+                notice="暂不按步数推测这个节点。";
+            }else if(!encounter&&Clues.TraderHint(data,i)){
+                body.Children.Add(Left(MarginOf(V2.Node("诡意行商",30),M(0,0,9,0)),
+                    T(Clues.GreenTitle,13,skin.Light,true)));
+                Note("这里通常是绿商。黄商是秘境行商。");
+                Note("按出生点、道路和出口核对，不能只数步数。");
+                notice="社区构型参考，未计入路线收益。";
+            }else if(!encounter&&choices.Length>0){
                 bool right=clues.Any(x=>x.Contains("右区剩余"));
                 Note(right?"右区剩余名额":"同类步数频率　·　各类单独计数，非本格概率");
                 if(spot.type=="未知")Note("未分辨战斗或事件，合并两类候选。");
@@ -52,11 +61,13 @@ public sealed partial class Shell
                 foreach(var kind in choices){
                     string amount=Clues.Frequency(data,i,kind);
                     var desc=V(T(kind,12,skin.Light,true));
-                    if(amount!="")desc.Children.Add(AtlasType(amount,14,skin.Accent));
+                    string tally=Clues.MeasuredAt(data,i,kind);
+                    if(amount=="100%"&&tally.Length>0)desc.Children.Add(AtlasText(tally,11,skin.Accent));
+                    else if(amount!="")desc.Children.Add(AtlasType(amount,14,skin.Accent));
                     desc.VerticalAlignment=VerticalAlignment.Center;
                     var tile=Left(MarginOf(V2.Node(kind,27),M(1,0,8)),desc);
                     var block=Boxed(tile,skin.Canvas,0,4,M(0,0,3,3));block.MinHeight=42;
-                    block.ToolTip=kind+(amount!=""?"  ·  同类步数频率 "+amount:"");
+                    block.ToolTip=kind+(tally!=""?"  ·  "+tally+"，非本格概率":"");
                     candidates.Children.Add(block);
                 }
                 body.Children.Add(candidates);
@@ -94,7 +105,7 @@ public sealed partial class Shell
         if(RecallPage(game) is {} remembered)return remembered;
         Board data=game?hudMap??live??run.Map??Displayed:Displayed;
         bool sample=data.source=="构型预览";
-        bool latest=!sample&&(data==run.Map||data==live);
+        bool latest=!run.PoolHold&&!sample&&(data==run.Map||data==live);
         var title=H(MarginOf(MapIdentity("树海"),M(0,0,9)));
         string[] cn={"","第一层","第二层","第三层","第四层","第五层","第六层"};
         void Choose(Board b){
@@ -115,7 +126,7 @@ public sealed partial class Shell
         if(!game){
             options.Children.Add(Pick(selected<0?"实测图":"构型  "+(selected+1).ToString("00"),layouts.Select((m,i)=>$"构型 {(i+1):00}   ·   {m.rows} × {m.columns}"),i=>Preview(layouts[i]),102));
         }
-        UIElement resourceRow=Counters(false,latest?null:data);
+        UIElement resourceRow=Counters(false,latest||run.PoolHold?null:data);
         if(run.StoreNote.Length>0&&!sample){
             var shop=V2.Pill("行商记录",()=>{bagPending="shop";OpenPage(2);});
             shop.ToolTip=WrapText(run.StoreNote,13,Ink);((TextBlock)shop.ToolTip).MaxWidth=345;
@@ -123,7 +134,8 @@ public sealed partial class Shell
         }
         var top=V(Pair(title,options),Gap(9),resourceRow,Gap(12));
         var canvas=new BoardView(data){Selected=game?-1:chosen,Filter=filter};
-        if(latest&&LunchOnMap(game,data,canvas) is {} hint)top.Children.Add(hint);
+        if(run.PoolHold)top.Children.Add(WrapText(LiveWallet.PoolHint,13,Skin.Accent,M(2,0,0,5)));
+        else if(latest&&LunchOnMap(game,data,canvas) is {} hint)top.Children.Add(hint);
         var over=new Canvas{ClipToBounds=true};var wrap=new Grid();wrap.Children.Add(canvas);wrap.Children.Add(over);
         var idle=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(230)};
         void Clear(){idle.Stop();over.Children.Clear();}
@@ -139,6 +151,7 @@ public sealed partial class Shell
         wrap.SizeChanged+=(_,_)=>Clear();
         canvas.Highlight=CardAt;canvas.Unloaded+=(_,_)=>Clear();
         canvas.Chosen=k=>{if(game)CardAt(k);else{chosen=k;Nav(0);}};
+        top.Children.Add(ScoutBar(data,canvas,latest));
         if(game)return MapSurface(Area(top,wrap),true,16);
         var tools=H();var commands=H();
         string[] kinds=new[]{"" ,"行商","作战","未知"}.Concat(Catalog.Types.Skip(1)).Concat(data.nodes.Select(n=>n.type)).Distinct().ToArray();

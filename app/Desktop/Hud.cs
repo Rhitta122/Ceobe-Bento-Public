@@ -46,11 +46,30 @@ public sealed partial class Shell{
         key.Loaded-=OnSupportLoaded;
         key.Signal();
     }
-    FrameworkElement QuickDock(string hover=""){
+    // Other tools (including the note editor) also mount this badge.
+    // Replace just its child instead of rebuilding the active tool.
+    sealed class DockStatus : Border {
+        internal Action<string> Explain=_=>{};
+        internal Action? SyncStage;
+    }
+    WeakReference<DockStatus>? dockStatus;
+    void SyncDockStage(){
+        if(dockStatus is {} reference&&reference.TryGetTarget(out var holder))holder.SyncStage?.Invoke();
+    }
+    void UpdateDockStatus(){
+        if((!floating&&!previewHud)||dockStatus is not {} reference||!reference.TryGetTarget(out var holder))return;
+        var normal=DockLegend(out holder.Explain);
+        holder.Child=HeldLegend(normal);
+    }
+    FrameworkElement QuickDock(string hover="")=>BuildDock(hover,false);
+    FrameworkElement BuildDock(string hover,bool mounted){
         var line=H();line.HorizontalAlignment=HorizontalAlignment.Right;
-        var legend=DockLegend(out var announce);
+        var holder=new DockStatus();
+        if(mounted)dockStatus=new(holder);
+        var legend=DockLegend(out holder.Explain);
         if(!testing&&!dockVisible)Transit.Enter(legend,true,-11,165);
-        line.Children.Add(HeldLegend(legend));
+        holder.Child=HeldLegend(legend);
+        line.Children.Add(holder);
         if(!run.Done){
             var cue=Named(B("",()=>OpenEndings(0,true),Skin.Header,Skin.Light,36,null,9),"结局路线");
             cue.Width=412;cue.Focusable=false;cue.Margin=M(3,0,6);
@@ -93,7 +112,7 @@ public sealed partial class Shell{
                     default:if(Catalog.Sui&&key=="地图")gardenTab=0;if(Catalog.Sami&&key=="地图")iceTab=0;if(Catalog.Sarkaz&&key=="地图")storyTab=0;TogglePanel(key);break;
                 }
             }
-            line.Children.Add(DockButton(key,Action,key==hover,announce,Approach));
+            line.Children.Add(DockButton(key,Action,key==hover,keyName=>holder.Explain(keyName),Approach));
         }
         if(!previewHud){
             var hide=B("",()=>ToggleFloating("鼠标"),"#DD91272A",Ink,36,"\uE8BB",0);
@@ -102,22 +121,47 @@ public sealed partial class Shell{
             line.Children.Add(hide);
         }
         var dock=V(line);dock.Width=1450;
-        var note=NoteCue&&mode==""?MemoOnScreen():null;
-        var stage=ShownStage();
-        bool icons=!run.Done&&stage!=null&&stage.enemies.Length>0&&db.Setting("enemies","1")=="1";
-        if(note!=null||icons){
-            var row=H();row.HorizontalAlignment=HorizontalAlignment.Right;row.Margin=M(0,9);
-            if(note!=null)row.Children.Add(JournalCue(note,true));
-            double side=icons?Math.Min(36,(note!=null?1050d:1440d)/stage!.enemies.Length-6):36;
-            if(icons)foreach(var n in stage!.enemies){
-                var brush=V2.ImageFor("icons/"+n.id);
-                var b=B("",()=>Link("https://prts.wiki/w/"+Uri.EscapeDataString(n.name)),Bg,Ink,side,null,0);b.Width=side;b.Focusable=false;b.Tag=new CornerRadius(0);
-                b.Content=brush!=null?new Rectangle{Width=side-3,Height=side-3,Fill=new ImageBrush(brush){Stretch=Stretch.UniformToFill}}:V2.Picture(n.id,n.name,30);
-                b.Margin=M(3);b.ToolTip=stage.Label+"\n"+n.name+"   × "+n.Count+"    ↗ PRTS";
-                ToolTipService.SetInitialShowDelay(b,160);row.Children.Add(b);
+        var owner=run;var theme=Catalog.Topic;bool preview=previewHud;
+        bool Current()=>ReferenceEquals(owner,run)&&Catalog.Topic==theme&&preview==previewHud;
+        FrameworkElement? stageLine=null;
+        string? drawn=null;
+        bool initialized=false;
+        // Keep the calculator, note editor and other open panels intact.
+        // Update the label and supplementary row when the confirmed stage changes.
+        void SyncStage(){
+            var stage=Current()&&!run.Done?ShownStage():null;
+            if(initialized&&stage?.id==drawn)return;
+            if(initialized&&Current()){
+                var normal=DockLegend(out holder.Explain);
+                holder.Child=HeldLegend(normal);
             }
-            dock.Children.Add(row);
+            initialized=true;
+            drawn=stage?.id;
+            if(stageLine!=null){
+                stageLine.IsEnabled=false;dock.Children.Remove(stageLine);stageLine=null;
+            }
+            if(stage==null)return;
+            var note=NoteCue&&mode==""?MemoOnScreen():null;
+            bool icons=!run.Done&&stage!=null&&stage.enemies.Length>0&&db.Setting("enemies","1")=="1";
+            if(note!=null||icons){
+                var row=H();row.HorizontalAlignment=HorizontalAlignment.Right;row.Margin=M(0,9);
+                if(note!=null)row.Children.Add(JournalCue(note,true));
+                double side=icons?Math.Min(36,(note!=null?1050d:1440d)/stage!.enemies.Length-6):36;
+                if(icons)foreach(var n in stage!.enemies){
+                    var brush=V2.ImageFor("icons/"+n.id);
+                    var b=B("",()=>{
+                        if(Current()&&!run.Done&&ReferenceEquals(stageLine,row)&&ShownStage()?.id==stage.id)
+                            Link("https://prts.wiki/w/"+Uri.EscapeDataString(n.name));
+                    },Bg,Ink,side,null,0);b.Width=side;b.Focusable=false;b.Tag=new CornerRadius(0);
+                    b.Content=brush!=null?new Rectangle{Width=side-3,Height=side-3,Fill=new ImageBrush(brush){Stretch=Stretch.UniformToFill}}:V2.Picture(n.id,n.name,30);
+                    b.Margin=M(3);b.ToolTip=stage.Label+"\n"+n.name+"   × "+n.Count+"    ↗ PRTS";
+                    ToolTipService.SetInitialShowDelay(b,160);row.Children.Add(b);
+                }
+                stageLine=row;dock.Children.Add(row);
+            }
         }
+        if(mounted)holder.SyncStage=SyncStage;
+        SyncStage();
         return dock;
     }
     FrameworkElement Sidebar(BoardView? view){
@@ -143,7 +187,7 @@ public sealed partial class Shell{
     bool dockVisible;
     Canvas Hud(string hover=""){
         var canvas=new Canvas{Width=1600,Height=900,ClipToBounds=true};
-        var dock=QuickDock(hover);
+        var dock=BuildDock(hover,true);
         var dockTop=topSpace>0?6:InGameDockTop;
         var map=previewHud&&!Catalog.Sami?(Catalog.Sui?run.Map:Displayed):live;
         if(mode==""){

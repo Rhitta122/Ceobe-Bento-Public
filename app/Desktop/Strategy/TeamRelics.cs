@@ -80,7 +80,10 @@ public static class TeamRelics
 
     // Pick a relic. Slot refers to the actual selected skill, not an unlocked alternative.
     public sealed record Teammate(ActorSpec Person,Role Duties,bool? Active=null,bool Core=false,
-        TestBody? Sheet=null,int? Slot=null);
+        TestBody? Sheet=null,int? Slot=null)
+    {
+        internal int? KnownRank {get;init;}
+    }
     public sealed record Offer(Owned Candidate,int? Price=0,bool Confirmed=true,bool RequiredForGoal=false);
     public enum Tier { Goal, Survival, Finish, Focus, Core, Useful, ProjectedFocus, ProjectedCore, Projected, Check, Bench, Unmatched, Risk, Blocked }
     public sealed record Link(string Name,string Place,string Detail,string[] Changes,bool Contributes=false)
@@ -131,6 +134,12 @@ public static class TeamRelics
                 return End(Tier.Check,ToolNote(item,held));
             }
             var resources=RelicEconomy.Read(item);
+            if(o.Price>0&&RelicEconomy.RevealGold(item) is >0 and var payout){
+                if(left>999-payout){
+                    left=null;
+                    warnings.Add("确认实际到账后再算持锭档位。");
+                }else resources=new(payout,0,0,0,0,0,0,0,0,0);
+            }
             var after=RelicEconomy.Project(before.With(held.Concat(new[]{o.Candidate})),resources,left,warnings);
             var lifeCost=RelicEconomy.LifeWarning(before,held,item);
             if(lifeCost!="")warnings.Add(lifeCost);
@@ -146,8 +155,8 @@ public static class TeamRelics
             foreach(var actor in roster)
             {
                 var who=actor.Person;
-                var local=after with{Skill=actor.Slot};
-                var old=RelicMath.Apply(held,who,before with{Skill=actor.Slot});
+                var local=after with{Skill=actor.Slot,KnownRank=actor.KnownRank};
+                var old=RelicMath.Apply(held,who,before with{Skill=actor.Slot,KnownRank=actor.KnownRank});
                 var paid=RelicMath.Apply(held,who,local);
                 var add=RelicEffect.Resolve(o.Candidate,who,local);
                 bool active=actor.Active==true, potential=project&&actor.Active==null;

@@ -66,18 +66,39 @@ class Reader:
             for k,mat in self.tokens:
                 corr=cv.matchTemplate(z,mat,cv.TM_CCOEFF_NORMED)
                 u=np.max(corr,axis=0)
+                if u.max()<=.55:continue
                 peaks=np.flatnonzero((u>.55)&(u>=cv.dilate(u[None,:],np.ones((1,17),np.uint8))[0]-.0001))
                 for x in peaks:
                     votes.append((float(u[x]),k,int(x)*2+19))
             winners=[]
             for conf,k,x in sorted(votes,reverse=True):
-                if x<20 or x>834 or any(abs(x-i)<56 for i in winners):continue
+                if x<20 or x>m.shape[1]-20 or any(abs(x-i)<56 for i in winners):continue
                 winners.append(x)
                 if x>=69:
                     tag=m[y+19:y+39,x-71:x-15]
                     # First two types have the same central symbol.
                     opts=(1,2)if k in (1,2)else(k,)
                     tc,key=max((max(score(tag,p)for p in self.tags[o]),o)for o in opts)
+                    # A clipped prefix or cursor can make the shared " OPS."
+                    # suffix win as COMBAT only at an off-centre shift. Rescue
+                    # neither a missing tag nor an ambiguous crossed-arrow icon.
+                    if k==2 and key==1 and conf>=.90 and tc>=.65 and tag.shape==(20,56):
+                        ordinary=max((s for s,t,u in votes if t==1 and abs(u-x)<=4),default=0.)
+                        # A shifted normal caption can also copy that ending.
+                        # Require visible lettering near the true left edge.
+                        start=tag[9:15,9:12].mean()-max(tag[3:6,9:12].mean(),tag[17:20,9:12].mean())
+                        if conf-ordinary>=.12 and start>=60:
+                            # The label starts 65 px left of the icon. Check
+                            # the full caption within 3 px, then its right end
+                            # independently of pixels under a leading cursor.
+                            def anchored(skip):
+                                region=tag[:,3+skip:52]
+                                return [max(score(region,p[:,skip:]) for p in self.tags[j]) for j in (1,2)]
+                            plain,urgent=anchored(0)
+                            if urgent>=.65 and urgent-plain>=.10 and tc-plain>=.10 and tc-urgent<=.06:
+                                tail,emergency=anchored(20)
+                                if emergency>=.78 and emergency-tail>=.15:
+                                    tc,key=urgent,2
                 else:tc,key=0,k
                 if conf>=.758 or tc>.72:raw.append([x,y,key,number(conf),number(tc)])
         return raw
@@ -95,7 +116,7 @@ class Reader:
         for i,g in sorted(cols.items()):
             sw=sum(val(r) for r in g)
             x=round(sum(r[0]*val(r) for r in g)/sw)
-            if x<21 or x>832:continue
+            if x<21 or x>m.shape[1]-22:continue
             quality=[sum(val(r)for r in g if r[1]//40%2==u)for u in (0,1)]
             for t in sorted(g,key=lambda x:x[1]):
                 if quality[t[1]//40%2]<max(quality):continue
@@ -104,11 +125,29 @@ class Reader:
                 nodes.append(node)
         return nodes
     @staticmethod
+    def visible(im,nodes,edges,panel,mode):
+        keep={j:i for i,j in enumerate(k for k,t in enumerate(nodes)
+              if 69<=t[0]<786 and not (panel and t[0]>=485 and (t[3]<66 or t[4]<46)))}
+        # At the right margin require the whole plate (horizontal uses
+        # 66.5 per side), BOTH peeks thresholds after rounding and a
+        # measured incoming edge. The 820 layout has a 17px padded rim.
+        right=im.shape[1]-(17 if mode==820 else 0)
+        for k,(x,y,key,icon,tag) in enumerate(nodes):
+            if (not panel and 786<=x and x+66.5<=right and 0<=y<=im.shape[0]-39
+                    and key==14 and icon>=77 and tag>=73
+                    and any(i in keep and j==k and nodes[i][0]<x for i,j in edges)):
+                # The English tag is left of centre. Also require contrast
+                # across >=2/3 of the final caption glyph on the right.
+                tail=levels(im[y+23:y+39,x+49:x+61])
+                if ((tail.max(0)>129)&(np.ptp(tail,axis=0)>68)).sum()>=8:
+                    keep[k]=len(keep)
+        return keep
+    @staticmethod
     def start(im,nodes):
         if im.ndim!=3:return -1
         scores=[]
         for j,(x,y,*_) in enumerate(nodes):
-            if x<27 or x>=828:continue
+            if x<27 or x>=im.shape[1]-26:continue
             q=im[y-32:y-23,x-24:x+24].astype(np.int16)
             b,g,r=cv.split(q)
             votes=((b-r>28)&(g-r>22)&(b>80)&(g>70)&(b>=g-6))
@@ -134,6 +173,47 @@ class Reader:
         # Constant dark textures can produce a high normalized correlation.
         if bright.max()>=100 and self.test(m[y+38:y+66,x-10:x+11],'opened')>.54:return 2
         return 0
+    @staticmethod
+    def steep_link(m,x,y,z,w):
+        # At three lane steps the fixed S samples may miss the bend.
+        # Require one thin bright stroke across the open gap, clear of
+        # plate decorations. No dilation, gap filling or assumed topology.
+        top=min(y,w)-24
+        if (m.ndim!=2 or top<0 or max(y,w)+25>m.shape[0] or x+80<0 or
+                z-94>m.shape[1] or abs(z-x-288)>=7 or abs(w-y)!=120):
+            return False
+        gap=m[top:max(y,w)+25,x+80:z-94]
+        _,labels=cv.connectedComponents((gap>=150).astype(np.uint8))
+        for k in np.unique(labels[y-top-6:y-top+7,0]):
+            if not k:continue
+            stroke=labels==k
+            width=stroke.sum(axis=0)
+            if width.min()<2 or width.max()>14:continue
+            lo=stroke.argmax(axis=0)
+            hi=len(stroke)-1-stroke[::-1].argmax(axis=0)
+            if (hi-lo+1!=width).any():continue
+            mid=top+.5*(lo+hi)
+            if abs(mid[0]-y)>6 or abs(mid[-1]-w)>20:continue
+            step=np.diff(mid)*(1 if w>y else -1)
+            if step.min()>=-1 and step.max()<=4 and np.ptp(mid[:12])<=5 and np.ptp(mid[-12:])<=5:
+                return True
+        return False
+    @staticmethod
+    def fan_link(m,x,y,z,w):
+        # A four-way merge can fan out beyond the usual 10 px search.
+        # The outside lane is offset by ~1.5 line pitches at the sink.
+        # Demand a stripe bounded by dark pixels on BOTH sides at every
+        # column of the open gap. Grey roads are not active/bright roads.
+        if (abs(y-w)!=40 or abs(z-x-288)>=7 or x<0 or z>m.shape[1]
+                or min(y,w)<10 or max(y,w)+10>=m.shape[0]):return False
+        sign=1 if y>w else -1
+        xx=np.arange(x+80,z-94)
+        t=(xx-x-66.5)/(z-x-133)
+        warp=1/(1+np.exp(-10.6*(t-.5)))
+        yy=np.rint(y+1+sign+(w+16*sign-y)*warp).astype(np.int32)
+        ridge=np.maximum(np.maximum(m[yy-1,xx],m[yy,xx]),m[yy+1,xx]).astype(np.int16)
+        sides=np.maximum(m[yy-6,xx],m[yy+6,xx])
+        return bool(((ridge>60)&(ridge-sides>32)).all())
     def graph(self,im,m,v):
         start=self.start(im,v)
         prices=[j for j,(x,y,*_)in enumerate(v)if x<787 and self.test(m[y-12:y+16,x+17:x+72],'price')>=.66]
@@ -154,9 +234,19 @@ class Reader:
             g=cv.max(cv.max(im[:,:,0],im[:,:,1]),im[:,:,2]) if im.ndim==3 else m
             values=self.horizontal(g,links)
             for (j,k,x,y,nx,ny),s in sorted(zip(links,values),key=lambda a:-a[1]):
-                if s<.605:continue
+                if s<.605 and (abs(ny-y)!=120 or not self.steep_link(m,x,y,nx,ny)):continue
                 if any(v[u][0]==x and v[t][0]==nx and (v[u][1]-y)*(v[t][1]-ny)<0 for u,t in edges):continue
                 edges.append([j,k])
+            # Only a missing OUTER branch of a measured four-road fan.
+            # Require four aligned origins, three other measured arrivals,
+            # and no existing outgoing link from this origin to that column.
+            for j,k,x,y,nx,ny in links:
+                if abs(y-ny)!=40:continue
+                arrivals={u for u,t in edges if t==k and v[u][0]==x}
+                if len(arrivals)!=3 or any(u==j and v[t][0]==nx for u,t in edges):continue
+                if {y-v[u][1] for u in arrivals}!={d*(1 if y>ny else -1)for d in (80,160,240)}:continue
+                if any(v[u][0]==x and v[t][0]==nx and (v[u][1]-y)*(v[t][1]-ny)<0 for u,t in edges):continue
+                if self.fan_link(g,x,y,nx,ny):edges.append([j,k])
         return edges,vertical,start,prices
     @staticmethod
     def horizontal(m,links):

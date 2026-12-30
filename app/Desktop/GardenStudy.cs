@@ -200,10 +200,9 @@ internal static class GardenStudy
         if(choice.Candle&&!g.Guests.Contains(id))g.Guests.Add(id);
         if(price>0){
             // Other effects may refund hope. Wait for the receipt or a fresh HUD.
-            g.OverHope=null;r.HudStats.Remove("希望");
+            g.OverHope=null;{r.HudStats.Remove("希望");r.Wallet?.Forget("希望");}
         }
         r.Log((choice.Source==null?"":"使用"+GardenStash.Find(choice.Source.Kind)!.Name+" · ")+choice.Verb+" · "+n+"   希望 "+price+(choice.Candle&&choice.Verb!="仅秉烛"?" · 燃烛":""));
         return true;
     }
 }
-

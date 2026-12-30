@@ -20,7 +20,7 @@ public sealed partial class Shell {
         var entry=RecallPill("地图回看",()=>{
             var frames=RecallMaps.Frames(run);
             if(frames.Length==0){Say("本局还没有地图。成功识别后会自动保留节点和连线。");return;}
-            var f=frames[^1].Map.source=="局部回看"?frames[^1]:frames.LastOrDefault(x=>x.Map.floor==floor)??frames[^1];
+            var f=frames[^1].Map.source is "局部回看" or GardenSlide.Source?frames[^1]:frames.LastOrDefault(x=>x.Map.floor==floor)??frames[^1];
             SetRecall(game,new RecallCursor(run,f.Map));
         },false,true,30,10);
         entry.Background=Brushes.Transparent;
@@ -67,70 +67,107 @@ public sealed partial class Shell {
         var frames=RecallMaps.Frames(run);
         int index=Array.FindLastIndex(frames,f=>f.StepIndex==cursor.SelectedStep&&ReferenceEquals(f.Map,cursor.Selected));
         if(index<0){Clear();return null;}
+        if(cursor.Follow&&cursor.Joined&&!cursor.Trace&&index<frames.Length-1){
+            index=frames.Length-1;
+            cursor.Selected=frames[index].Map;cursor.SelectedStep=frames[index].StepIndex;cursor.Reset();
+        }
         var b=cursor.Selected;
         var joined=RecallMaps.Project(run,frames,index);
         var visual=cursor.Joined?joined:new RecallMaps.View(AtlasUnion.Single(b));
+        int prior=joined.Count==1?RecallMaps.PriorSweep(run,frames,index):-1;
+        // Only the read-only viewer can hold an earlier overview. Never pass it
+        // to route planning, the current-position hints or the learning journal.
+        var held=prior>=0&&!cursor.Trace?RecallMaps.EarlierOverview(run,frames,index,prior):null;
+        bool offer=held!=null;
+        bool history=offer&&cursor.Joined&&(cursor.Follow||cursor.HeldOverview);
+        if(history)visual=held!;
+        cursor.HeldOverview=history;
         var chart=visual.Map;
         if(cursor.Trace&&visual.Count>1)return TraceFloor(game,cursor,chart);
         double span=visual.Span;
         FrameworkElement scene;
         if(Catalog.Sami){
             var snow=new IceBoard(chart){RecallSpan=span};
-            FloorHints(snow,visual,b);scene=snow;
+            if(!history)FloorHints(snow,visual,b);
+            scene=snow;
 
         }
         // Show the observed garden grid without enabling forecast labels from current settings.
         else if(Catalog.Sui)scene=(FrameworkElement)GardenChart(chart,false,false,owner:new Run{Difficulty=-1});
         else if(Catalog.Sarkaz){
-            var story=new StoryChart(chart,null,new SarkazEffects(run,chart.floor));
+            var story=new StoryChart(chart,null,new SarkazEffects(history?new Run{Difficulty=-1}:run,chart.floor));
             span=Math.Max(span,story.MinWidth/(game?1200:930));
             story.MinWidth=story.MinHeight=0;scene=story;
         }else scene=new BoardView(chart){DetailCards=false};
-        void Jump(int n){
+        void Jump(int n,bool follow=false){
             if(n<0||n>=frames.Length)return;
+            cursor.Follow=follow;
+            if(cursor.Follow)cursor.Joined=true;
             cursor.Selected=frames[n].Map;cursor.SelectedStep=frames[n].StepIndex;cursor.Reset();SetRecall(game,cursor);
         }
         var percent=T("",13,Mint,true,M(4,0,8));percent.Width=49;percent.TextAlignment=TextAlignment.Center;
         var help=T("",12,Sub);
         if(cursor.Initial&&visual.Count>1)cursor.Zoom=1/span;
-        var surface=new RecallSurface(cursor,scene,span,visual.Focus,k=>Jump(index+k),percent,help,index>0,index<frames.Length-1,visual.Count>1);
-        var before=RecallPill("上一张",()=>Jump(index-1));
-        var after=RecallPill("下一张",()=>Jump(index+1));
-        before.IsEnabled=index>0;after.IsEnabled=index<frames.Length-1;
-        var latest=RecallPill("最新",()=>Jump(frames.Length-1),false,true);latest.IsEnabled=after.IsEnabled;
+        // Keep the raw indices for projection and open cursors. Only the
+        // navigation strip may hide a just-resolved pending view.
+        var pages=Enumerable.Range(0,frames.Length).Where(i=>i==index||i==frames.Length-1||
+            Catalog.Topic!="blackflow"||!AtlasSweep.Resolved(frames[i],frames[i+1])).ToArray();
+        int place=Array.IndexOf(pages,index);
+        void Offset(int delta){
+            int j=place+delta;
+            if(j>=0&&j<pages.Length)Jump(pages[j]);
+        }
+        var surface=new RecallSurface(cursor,scene,span,visual.Focus,Offset,percent,help,place>0,place<pages.Length-1,visual.Count>1);
+        var before=RecallPill("上一张",()=>Offset(-1));
+        var after=RecallPill("下一张",()=>Offset(1));
+        before.IsEnabled=place>0;after.IsEnabled=place<pages.Length-1;
+        var latest=RecallPill("最新",()=>Jump(frames.Length-1,true),false,true);
+        latest.IsEnabled=after.IsEnabled||!cursor.Follow;
+        latest.ToolTip="回到最新地图，自动跟随本层合图。翻页、拖动或缩放时暂停跟随。";
         var floors=frames.Select(f=>f.Map.floor).Distinct().OrderBy(n=>n).ToArray();
         string Region(int f)=>f==0&&Catalog.Topic=="blackflow"?"楼层待确认":Catalog.Sami&&f>0&&f<Catalog.IceAreas.Length?Catalog.IceAreas[f]:Catalog.AreaName(f);
         var areas=Pick(Region(b.floor),floors.Select(Region),j=>Jump(RecallMaps.Latest(frames,floors[j])),135);
         var top=H(T("地图回看",19,Ink,true,M(0,0,17)),areas,
-            T($"{index+1:D2} / {frames.Length:D2}",15,Mint,true,M(17,0,10)),before,after,latest);
+            T($"{place+1:D2} / {pages.Length:D2}",15,Mint,true,M(17,0,10)),before,after,latest);
         var actions=H(RecallPill("－",()=>surface.Zoom(.8)),percent,RecallPill("＋",()=>surface.Zoom(1.25)),
             RecallPill("全图",surface.Fit),RecallPill("返回地图",()=>SetRecall(game,null),true,true,31));
         var heading=V(Pair(top,actions),Gap(10));
         var tabs=H();
-        int start=Math.Clamp(index-4,0,Math.Max(0,frames.Length-9));
-        for(int j=start;j<Math.Min(frames.Length,start+9);j++){
-            int k=j;var saved=frames[j].Map;
-            var mark=RecallPill((j+1).ToString("D2"),()=>Jump(k),j==index,true,26,8);
+        int start=Math.Clamp(place-4,0,Math.Max(0,pages.Length-9));
+        for(int j=start;j<Math.Min(pages.Length,start+9);j++){
+            int k=pages[j];var saved=frames[k].Map;
+            var mark=RecallPill((j+1).ToString("D2"),()=>Jump(k),k==index,true,26,8);
             mark.ToolTip=$"{Region(saved.floor)}  ·  {saved.time:HH:mm:ss}  ·  {saved.nodes.Count} 个节点";
             tabs.Children.Add(mark);
         }
-        string label=visual.Count>1?"本层合图":b.source=="局部回看"?"局部 · 请缩小全图规划路线":"单张";
-        var facts=T($"{b.time:HH:mm:ss}   ·   {b.source}   ·   {label}   ·   {chart.nodes.Count} 个节点   /   {chart.edges.Count} 条线",12,Sub);
+        string label=visual.Count>1?"本层合图":b.message==AtlasSweep.PendingNames?"路线暂存 · 节点待核":b.source=="局部回看"?"局部 · 请缩小全图规划路线":"单张";
+        string Caption(){
+            string state=cursor.Follow?"自动跟随":"暂停跟随";
+            if(history)return $"上次合图  {frames[prior].Map.time:HH:mm:ss}  ·  {state}  ·  {chart.nodes.Count} 格 / {chart.edges.Count} 线";
+            return $"{b.time:HH:mm:ss}   ·   {b.source}   ·   {state}  ·  {label}   ·   {chart.nodes.Count} 个节点   /   {chart.edges.Count} 条线";
+        }
+        var facts=T(Caption(),12,Sub);
+        surface.Paused=()=>{latest.IsEnabled=true;facts.Text=Caption();};
         var tools=H();
-        if(joined.Count>1)tools.Children.Add(RecallPill(cursor.Joined?"查看单张":"拼接视野",()=>{
-            cursor.Joined=!cursor.Joined;cursor.Reset();SetRecall(game,cursor);
+        if(joined.Count>1||history||offer&&!cursor.Joined&&index==frames.Length-1)tools.Children.Add(RecallPill(cursor.Joined?"查看单张":offer?"恢复跟随":"拼接视野",()=>{
+            cursor.Joined=!cursor.Joined;cursor.Follow=cursor.Joined&&index==frames.Length-1;cursor.Reset();SetRecall(game,cursor);
         },false,true,26));
-        if(joined.Count==1&&RecallMaps.PriorSweep(run,frames,index) is int prior&&prior>=0){
+        if(prior>=0){
             var previous=RecallPill("上次合图",()=>{cursor.Joined=true;Jump(prior);},false,true,26);
             previous.ToolTip="本张重叠不足，未强行相连。跳到本层 "+frames[prior].Map.time.ToString("HH:mm:ss")+" 的合图。";
             tools.Children.Add(previous);
         }
-        if(visual.Count>1)tools.Children.Add(RecallPill("整层路线",()=>{
-            cursor.Trace=true;SetRecall(game,cursor);
+        if(visual.Count>1&&!history)tools.Children.Add(RecallPill("整层路线",()=>{
+            cursor.Follow=false;cursor.Trace=true;SetRecall(game,cursor);
         },true,true,26,7));
         tools.Children.Add(tabs);
         var note=visual.Count>1?(Catalog.Sami?"已扫区域  /  问号仍待揭晓":"已扫区域  /  位置与资源以所选时点为准"):Catalog.Sarkaz?"本局只读  /  位置按当时 · 纵移费按当前难度":
             Catalog.Sui?"本局只读  /  隐格保留当时的未知状态":"本局只读  /  位置以当时为准";
+        if(history)note=$"{b.time:HH:mm:ss} 的 {b.nodes.Count} 个节点未拼入  ·  当前位置待确认"+(Catalog.Sarkaz?"  ·  纵移费待核":"");
+        if(history&&Catalog.Sarkaz&&b.Here!=null&&b.nodes.Any(n=>n.col!=b.nodes[0].col))
+            note="仅回看旧路线  ·  点「查看单张」核对当前位置和选择";
+        if(!history&&visual.Count==1&&AtlasSweep.MainPending(b))note="主区连线待核  /  回到缺口，让两侧入画";
+        if(GardenSlide.Strip(b))note="滑动中已确认的路线  /  位置与资源待停稳确认";
         var bottom=V(Gap(9),Pair(facts,FitMapTabs(tools)),Gap(6),Pair(help,T(note,12,Mint,true)));
         var wrap=Area(heading,Boxed(surface,Bg,0,0,null,Line),bottom);
         return Boxed(wrap,"#FA0D1822",0,game?16:12);

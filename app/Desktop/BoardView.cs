@@ -6,6 +6,8 @@ public sealed class BoardView : FrameworkElement
     public Board Data;
     public string Filter="";
     public int Selected=-1;
+    internal HashSet<int> ScoutMarks=new(),ScoutSeeds=new(),ScoutKnown=new();
+    internal int? ScoutBest;
     public bool Project,Compact;
     internal Bento.Strategy.Move[]? Suggested;
     public Action<int>? Chosen;
@@ -112,8 +114,9 @@ public sealed class BoardView : FrameworkElement
         if(!Project&&Suggested is {Length:>0})DrawPath(dc,rad,false);
         for(int i=0;i<Data.nodes.Count;i++){
             var n=Data.nodes[i];var p=centers[i];bool match=Relevant(Data,i,Filter),selected=Selected==i||hover==i;
-            var label=n.type;bool guess=match&&label.StartsWith("未知")&&Filter!="未知";
-            if(guess)label=Clues.Candidates(Data,i).FirstOrDefault(k=>k.Contains(Filter))??label;
+            var label=n.type;bool guess=match&&label.StartsWith("未知")&&Filter!="未知"&&!ScoutMarks.Contains(i);
+            bool green=Clues.TraderHint(Data,i);
+            if(guess&&!green)label=Clues.Candidates(Data,i).FirstOrDefault(k=>k.Contains(Filter))??label;
             if(Project&&!match&&!selected)continue;
             if(!Project&&Filter!=""&&!match&&!n.current&&!selected)dc.PushOpacity(.39);
             bool stop=!Project&&Suggested!=null&&Suggested.Any(move=>move.To==i||move.Land==i);
@@ -157,8 +160,7 @@ public sealed class BoardView : FrameworkElement
                     double dx=(k%2==1?1:-1),dy=(k<2?1:-1);
                     dc.DrawLine(P("#FFFBD4",1.4),new Point(p.X+dx*rad,p.Y+dy*rad),new Point(p.X+dx*rad*1.38,p.Y+dy*rad*1.38));
                 }
-                var freq=guess?Clues.Frequency(Data,i,label):"";
-                string text=n.current?"当前位置":guess?"? "+(freq!=""?freq:label):label;
+                string text=n.current?"当前位置":green?"? 绿商":guess?"? "+label:label;
                 double size=Math.Clamp(Math.Min(pitch*.17,step*.21),9,14);
                 if(!Project&&text.StartsWith("未知的")&&text.Length*size+10>pitch)text="？"+text.Substring(3);
                 if(!Compact||step>=43)Caption(text,new Point(p.X,p.Y+rad+(n.current?4:2)),
@@ -167,7 +169,17 @@ public sealed class BoardView : FrameworkElement
             if(!Project&&Filter!=""&&!match&&!n.current&&!selected)dc.Pop();
         }
         if(!Project&&Suggested is {Length:>0})DrawPath(dc,rad,true);
-        if(!Project)dc.Pop();
+        if(!Project){
+            foreach(int k in ScoutMarks.Concat(ScoutSeeds).Concat(ScoutKnown)){
+                if(k<0||k>=centers.Count)continue;
+                string tone=ScoutKnown.Contains(k)?"#67FFBA":ScoutSeeds.Contains(k)?"#65E8FF":"#FFCF52";
+                var pos=centers[k];double r=rad+4;
+                dc.DrawEllipse(null,P("#DD081820",4.4),pos,r,r);
+                dc.DrawEllipse(null,P(tone,2.5),pos,r,r);
+                if(ScoutBest==k)dc.DrawEllipse(null,P("#FFF1C7",1.3),pos,r+3,r+3);
+            }
+            dc.Pop();
+        }
     }
 
     void DrawPath(DrawingContext dc,double radius,bool labels)
@@ -207,4 +219,3 @@ public sealed class BoardView : FrameworkElement
         }
     }
 }
-

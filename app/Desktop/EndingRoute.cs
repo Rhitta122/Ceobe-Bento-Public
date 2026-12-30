@@ -190,11 +190,22 @@ internal static class EndingRoute {
     // No movement through disconnected sectors, no inferred shortcuts.
     public static string Flow(Run r,Board b){
         if(!b.Valid()||b.rewrite||b.floor!=r.Floor||!Active(r))return "";
+        if(LunchCoach.ChainLocked(r))return "已保护证据，本战不能离开。先完成战斗，转层后重核资源。";
+        if(LunchCoach.PursuitHere(r,b)){
+            string prepay=b.nodes.Any(n=>!n.current&&n.type=="羽瞰点")
+                ?" 去程可能缺行动力，不能预支羽瞰点的首访回复。":"";
+            return LunchCoach.PursuitNotice+prepay;
+        }
         var jobs=Pending(r,b.floor).ToArray();
         if(jobs.Length==0)return Next(r,b.floor);
         var exits=jobs.Any(j=>j.Key=="4.0")?ExitHints(b):new HashSet<Spot>();
         var src=b.nodes.FindIndex(x=>x.current);
         if(src<0)return "标记当前位置后再算步行路线。";
+        if(b.nodes[src].type=="险路小径"&&(!LunchCoach.Declined(LunchCoach.Read(r),b)||!LunchCoach.SameTrail(r,b)))
+            return "小径可以直接离开。若已选自寻出路，在本局参谋的路线页确认。";
+        bool fromTrail=b.nodes[src].type=="险路小径";
+        if(fromTrail&&LunchCoach.VerifyFirst(r))return "位置或余额已变，请核对资源和加工品余次。";
+        if(fromTrail&&LunchCoach.Stat(r,"行动力",false,99)==0)return "行动力为 0。先处理追猎风险，再核对行动力和位置。";
         if(jobs.Any(j=>j.Key=="4.0")&&b.nodes[src].type=="险路尽头")return "已到险路尽头，留 10 锭救探险者，确认谒日之祈后再离开。";
         var prev=new Dictionary<int,int>{{src,-1}};var q=new Queue<int>();q.Enqueue(src);
         while(q.Count>0){
@@ -202,14 +213,21 @@ internal static class EndingRoute {
             if(at!=src&&(exits.Contains(b.nodes[at])||b.nodes[at].type is "险路恶敌" or "险路尽头" or "险路小径" or "终点"))continue;
             foreach(var e in b.edges.Where(e=>e.Contains(at)&&!b.inferred.Any(g=>g.Contains(e[0])&&g.Contains(e[1])))){
                 int j=e[0]+e[1]-at;
-                if(b.template!=""&&Math.Abs((long)b.nodes[at].row-b.nodes[j].row)+Math.Abs((long)b.nodes[at].col-b.nodes[j].col)!=1)continue;
+                if((fromTrail||b.template!="")&&Math.Abs((long)b.nodes[at].row-b.nodes[j].row)+Math.Abs((long)b.nodes[at].col-b.nodes[j].col)!=1)continue;
                 if(prev.TryAdd(j,at))q.Enqueue(j);
             }
         }
+        var spent=new HashSet<int>();var hostile=new HashSet<int>();
+        foreach(int j in prev.Keys)if(LunchCoach.JobSpent(r,b,b.nodes[j],out bool fight)){
+            spent.Add(j);if(fight)hostile.Add(j);
+        }
+        bool here=LunchCoach.LocalMap(r,b);
+        var prior=here?LunchCoach.PriorScoutStops(r,b):null;
         var routes=new List<(int score,string text)>();
         foreach(var job in jobs){
             if(job.Key=="4.1")continue;
             foreach(int i in prev.Keys.Where(i=>i!=src)){
+                if(spent.Contains(i))continue;
                 string n=b.nodes[i].type;
                 if(job.Key=="4.0"&&exits.Contains(b.nodes[i])&&!prev.Keys.Any(x=>b.nodes[x].type=="险路尽头"))n="险路尽头";
                 if(!job.Now.Accept(n)||job.Key=="2.0"&&(n=="诡意行商"&&(b.floor>3||r.MerchantGone||r.Gold==0)||n=="不期而遇"&&b.floor<2))continue;
@@ -217,18 +235,37 @@ internal static class EndingRoute {
                 var path=new List<int>();
                 for(int j=i;j!=src;j=prev[j])path.Add(j);
                 path.Reverse();
-                int gain=path.Count(j=>b.nodes[j].type is "得偿所愿" or "安全的角落" or "诡意行商");
+                int gain=path.Count(j=>!spent.Contains(j)&&b.nodes[j].type is ("得偿所愿" or "安全的角落" or "诡意行商"));
                 int score=(job.Now.Until==b.floor?100:40)+Math.Min(4,gain)*2-path.Count*5;
                 string pos(int j)=>$"{b.nodes[j].row+1}行{b.nodes[j].col+1}列";
                 bool possible=exits.Contains(b.nodes[i]);
                 string aim=possible?"出口候选，核对是否为险路尽头":n;
                 string cost=job.Key=="4.0"?"救人留 10 锭，避开险路小径。":$"沿途补给候选 {gain} 格，另核行动力。";
-                string budget=LunchCoach.VerifyFirst(r)?"位置或资源已变。":LunchCoach.Stat(r,"行动力") is int ap?
-                    (ap<path.Count?"步行可能缺行动力。":""):"行动力待核。";
+                if(path.Any(hostile.Contains))cost+="需先打流窜居民，战后重读。";
+                string Budget(){
+                    if(LunchCoach.VerifyFirst(r))return "位置或资源已变。";
+                    if(LunchCoach.Stat(r,"行动力",false,99) is not int ap)return "行动力待核。";
+                    // This path follows unique BFS predecessors. A scout can
+                    // refund the step just taken, never one we cannot afford.
+                    int restored=0;
+                    foreach(int j in path){
+                        if(ap<=0)return "步行可能缺行动力。";
+                        ap--;
+                        var tile=b.nodes[j];
+                        if(prior!=null&&tile.type=="羽瞰点"&&(!spent.Contains(j)||hostile.Contains(j))&&
+                           !prior.Contains(LunchCoach.Position(tile))&&LunchCoach.ScoutMatches(r.Map!,tile)){
+                            ap++;restored++;
+                        }
+                    }
+                    return restored==0?"":"按首访羽瞰点回 "+restored+" 行动力，抵达后核对。";
+                }
+                string budget=Budget();
                 routes.Add((score-(possible?20:0),$"{job.Story.Id} 结局 · {pos(i)} {aim}，沿线 {path.Count} 格。"+budget+cost+"走法见本局参谋。"));
             }
         }
         string caution=jobs.Any(j=>j.Key=="4.1")?"熄日余径须用加工品跨区。":"";
+        if(hostile.Any(i=>b.nodes[i].type=="先行一步")&&jobs.Any(j=>j.Now.Accept("先行一步")))
+            caution+="被占的先行一步不能派遣。";
         return caution+(routes.Count>0?routes.OrderByDescending(v=>v.score).First().text:"当前未找到可步行抵达的目标。");
     }
 }

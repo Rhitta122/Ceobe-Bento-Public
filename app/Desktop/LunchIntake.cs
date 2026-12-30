@@ -10,7 +10,8 @@ internal sealed record LunchCard(string Topic,long RunId,string Source,string[] 
 {
     internal string Note {get;init;}="";
     internal string[] Extra {get;init;}=Array.Empty<string>();
-    internal bool Ticket=>Source=="招募列表";
+    internal bool Rental=>Source==Read.HireView;
+    internal bool Ticket=>Rental||Source=="招募列表";
     internal bool Valid(Run r,long tick)=>!r.Done && r.Id==RunId && Catalog.Topic==Topic &&
         tick>=Tick && tick-Tick<=120000;
     internal string[] NewNames(Run r){
@@ -21,21 +22,41 @@ internal sealed record LunchCard(string Topic,long RunId,string Source,string[] 
     internal static LunchCard? From(Run r,Read.Result? read,long tick)
     {
         if(r.Done||read==null||read.Names.Length is <1 or >20)return null;
-        bool ticket=read.Source=="招募列表";
+        bool hire=read.Source==Read.HireView&&Catalog.Topic=="blackflow";
+        if(hire&&read.Names.Length>8)return null;
+        bool ticket=hire||read.Source=="招募列表";
         if(!ticket&&(!read.Eligible || read.Source is not ("编队" or "入队" or "获得或进阶")))return null;
         var known=read.Names.Select(BG.Canon).Where(BG.Actors.ContainsKey).Distinct().ToArray();
         if(known.Length==0||!ticket&&(read.Source=="编队"?known.Length<2:known.Length!=1))return null;
         // Do not pick a form or an OCR tie on the player's behalf.
         known=known.GroupBy(BG.Identity).Where(g=>g.Count()==1).Select(g=>g.Single()).ToArray();
         if(known.Length==0||!ticket&&read.Source=="编队"&&known.Length<2)return null;
-        return new(Catalog.Topic,r.Id,read.Source,known,tick,read.Expected??read.Review?.Count){
+        return new(Catalog.Topic,r.Id,read.Source,known,tick,hire?read.HireSeats:read.Expected??read.Review?.Count){
             Note=read.Review?.Note??"",Extra=read.Review?.Extra??Array.Empty<string>()};
     }
 }
 
 public sealed partial class Shell
 {
-    LunchCard? lunchIntake;
+    // A stale adoption button must disappear even while a text editor has
+    // focus. Do not rebuild the page or change an already adopted comparison.
+    WeakReference<UIElement>? ticketDeskRow,ticketHudRow;
+    UIElement WatchTicketRow(UIElement row,bool game){
+        if(game)ticketHudRow=new(row);else ticketDeskRow=new(row);
+        return row;
+    }
+    LunchCard? activeLunch;
+    LunchCard? lunchIntake{
+        get=>activeLunch;
+        set{
+            if(activeLunch?.Ticket==true&&!ReferenceEquals(activeLunch.Names,value?.Names)){
+                if(ticketDeskRow?.TryGetTarget(out var desk)==true)desk.Visibility=Visibility.Collapsed;
+                if(ticketHudRow?.TryGetTarget(out var hud)==true)hud.Visibility=Visibility.Collapsed;
+                ticketDeskRow=ticketHudRow=null;
+            }
+            activeLunch=value;
+        }
+    }
     readonly SquadEvidence formationEvidence=new();
     string formationNote="",formationShown="";
     void ClearSquadCard(){
@@ -70,15 +91,42 @@ public sealed partial class Shell
         return hit with{Names=valid?names:Array.Empty<string>(),Eligible=valid,Review=review,Panel=null,
             Source=valid?"编队":"编队待核",Strips=review.Count??hit.Strips};
     }
+    // A fresh fragment is sufficient evidence of leaving the voucher, even
+    // though it cannot drive a route. Do not infer a recruit or clear typed text.
+    static bool PastTicket(Reading read)
+    {
+        if(read.RosterCandidates?.Source is Read.SwapView or Read.LoadingView or Read.RecapView or Read.HireNotice)return true;
+        if(read.Glimpse!=null||read.MovementPanel||read.RosterCandidates?.Opening!=null)return true;
+        if(read.Width<=0||read.Height<=0)return false;
+        foreach(var w in read.Words){
+            if(w.text.Replace(" ","") is not ("已领取所有奖励" or "已領取所有奖励"))continue;
+            var x=(w.x+w.w*.5)/read.Width;var y=(w.y+w.h*.5)/read.Height;
+            if(x is >=.34 and <=.66 && y is >=.35 and <=.70)return true;
+        }
+        return false;
+    }
+    void RetireTicket()
+    {
+        if(lunchIntake?.Ticket!=true)return;
+        lunchIntake=null;
+        if(lunchTab!=1)return;
+        if(currentPage==LunchIndex&&!previewHud&&System.Windows.Input.Keyboard.FocusedElement is not TextBox)Nav(LunchIndex);
+        if(floating&&mode=="参谋")RefreshHud();
+    }
     Reading CheckFormation(Reading read,bool manual,bool fromFile)
     {
         if(fromFile)ForgetFormation();
-        if(run.Done||read.Map!=null||read.Match!=null||read.Event!=""||read.Ambiguous||read.Prompt!=""){
+        if(run.Done||read.Map!=null||read.Match!=null||read.Event!=""||read.Ambiguous||read.Prompt!=""||PastTicket(read)){
             receipts.Interrupt();formationEvidence.BreakSlots();formationNote=formationShown="";
+            if(read.RosterCandidates?.Source is Read.SwapView or Read.RecapView)ClearSquadCard();
             if(read.Prompt!=""||read.Ambiguous)ClearSquadCard();
             return read;
         }
         var hit=read.RosterCandidates??Read.Identify(read.Words,read.Width,read.Height,manual);
+        if(hit.Contact){
+            receipts.Interrupt();formationEvidence.BreakSlots();formationNote=formationShown="";
+            return read with{RosterCandidates=hit,Message=hit.ContactSummary};
+        }
         if(hit.Panel==null&&hit.Source!="编队"){
             formationEvidence.BreakSlots();
             if(hit.Source=="招募列表"||TicketEvidence.Arrival(hit)){
@@ -97,7 +145,12 @@ public sealed partial class Shell
     bool RememberLunch(Read.Result? hit)
     {
         var card=LunchCard.From(run,hit,Environment.TickCount64);
-        if(card==null)return false;
+        if(card==null){
+            // A blank transition neither proves a new ticket nor renews the
+            // old one. An unreadable new list must invalidate the old button.
+            if(hit?.Contact==true||hit is {Source:"招募列表" or "编队" or "入队" or "获得或进阶"} || hit?.Panel!=null)RetireTicket();
+            return false;
+        }
         var prior=LiveCard;
         if(prior!=null&&prior.Source==card.Source&&prior.Count==card.Count&&prior.Note==card.Note&&prior.Extra.SequenceEqual(card.Extra)&&prior.Names.SequenceEqual(card.Names)){
             // Renew only the timestamp so a displayed button remains tied to its source.
@@ -108,12 +161,24 @@ public sealed partial class Shell
     bool SameCard(LunchCard card)=>LiveCard is {} current&&ReferenceEquals(card.Names,current.Names);
     void ObserveLunch(Reading read)
     {
+        // A failed or blank contact sheet must not extend the last rental list.
+        if(lunchIntake?.Rental==true&&(read.RosterCandidates?.Source!=Read.HireView||
+            read.Ambiguous||read.Prompt!=""))RetireTicket();
+        if(PastTicket(read)){
+            RetireTicket();
+            return;
+        }
+        if(TicketAssist.Conflict(read))RetireTicket();
         bool ready=read.Map==null&&read.Match==null&&!read.Ambiguous&&read.Prompt==""&&read.Event==""&&!run.Done;
         if(!ready){
-            if(read.Map!=null||read.Match!=null||read.Event!=""||run.Done)lunchIntake=null;
+            if(read.Map!=null||read.Match!=null||read.Event!=""||run.Done){
+                RetireTicket();
+                lunchIntake=null;
+            }
             return;
         }
         var hit=read.RosterCandidates??Read.Identify(read.Words,read.Width,read.Height,false);
+        if((hit.Contact||hit.Source=="招募列表")&&TicketAssist.Conflict(read))return;
         bool update=!ReferenceEquals(CurrentReceipt,displayedReceipt);
         displayedReceipt=CurrentReceipt;
         if(!RememberLunch(hit)&&!update){
@@ -128,16 +193,47 @@ public sealed partial class Shell
     {
         if(busy){note.Text="正在读取上一帧，稍后再试。";return;}
         if(testing||example||target==null||!WL.Alive(target)||WL.IsIconic(target.Handle)){
+            if(ticket)RetireTicket();
             note.Text="未连接可读的游戏窗口，仍可手填。";return;
         }
-        var t=target;var key=epoch;var owner=run;string theme=Catalog.Topic;busy=true;
+        var t=target;var key=epoch;var owner=run;string theme=Catalog.Topic;busy=true;manualEpoch=key;
+        var deadline=new LiveFrameDeadline(Environment.TickCount64);
         note.Text="正在本机读取…";
         try{
-            var image=await GrabGame(t);
+            var image=await GrabGame(t,manual:true);
             if(image==null)throw new InvalidOperationException();
-            var shot=await Task.Run(async()=>await Read.ReadFrame(image,await LocalVision.Read(image),true));
+            var shot=await deadline.Run(async()=>{
+                var words=await LocalVision.Read(image);
+                deadline.Check();
+                return await Read.ReadFrame(image,words,true);
+            });
             if(key!=epoch||closed||!WL.Alive(t)||owner!=run||theme!=Catalog.Topic||run.Done)return;
+            VerifyWindow(t);
+            deadline.Check();
+            WindowAvailable();
+            if(shot.Source is Read.RecapView or Read.SwapView){
+                receipts.Interrupt();formationEvidence.BreakSlots();RetireTicket();ClearSquadCard();
+                note.Text=shot.Source==Read.RecapView?Read.RecapNotice:"正在切换编队，请回到编队总览后重读。";return;
+            }
+            if(shot.Source is Read.LoadingView or Read.HireNotice){
+                receipts.Interrupt();formationEvidence.BreakSlots();RetireTicket();
+                note.Text=shot.Contact?shot.ContactSummary:"正在载入作战，底部提示不是招募券。";return;
+            }
+            if(shot.Source==Read.HireView){
+                receipts.Interrupt();formationEvidence.BreakSlots();
+                RememberLunch(shot);
+                note.Text=shot.ContactSummary;
+                if(lunchTab==1&&(game?mode=="参谋":currentPage==LunchIndex))LunchRefresh(game);
+                return;
+            }
+            if(shot.Opening is {} opening){
+                receipts.Interrupt();formationEvidence.BreakSlots();
+                RetireTicket();
+                note.Text=opening.Summary+(ticket?"。进入干员列表后再读券面。":"。请打开编队页再读。");
+                return;
+            }
             shot=CheckReceipt(CheckFormation(shot,false),false);
+            if(ticket&&(shot.Source!="招募列表"||shot.Names.Length==0))RetireTicket();
             if(shot.Source=="到达待核"){
                 note.Text="到达记录待核，请到本局参谋的招募或本局设置页核对。";
                 if(lunchTab is 1 or 3&&(game?mode=="参谋":currentPage==LunchIndex))LunchRefresh(game);
@@ -150,6 +246,7 @@ public sealed partial class Shell
             }
             if(shot.Source==Read.AssistantView){note.Text="读到助手自身，请切换到游戏界面。";return;}
             if(LunchCard.From(run,shot,Environment.TickCount64)==null){
+                if(ticket)RetireTicket();
                 note.Text=ticket?"请等券面文字完整显示，或直接填入候选名。":"请停在有多张干员名牌的编队界面。";return;
             }
             RememberLunch(shot);
@@ -157,11 +254,22 @@ public sealed partial class Shell
                 note.Text=ticket?"读到编队候选，请到本局设置核对。":"读到券面，仅可用于招募比较。";return;
             }
             if((lunchTab==(ticket?1:3)||!ticket&&lunchTab==6)&&(game?mode=="参谋":currentPage==LunchIndex))LunchRefresh(game);
+        }catch(LiveFrameDeadline.Expired){
+            if(key!=epoch||closed||owner!=run||t!=target||theme!=Catalog.Topic||run.Done)return;
+            receipts.Interrupt();formationEvidence.BreakSlots();RetireTicket();
+            note.Text="本帧识别耗时过长，已丢弃。请重新读取或手动填写。";
         }catch(Exception ex)when(ex is not OutOfMemoryException){
-            if(key==epoch&&!closed)note.Text="未取得清晰画面。可重新读取或手动填写。";
+            if(key==epoch&&!closed&&owner==run&&t==target){
+                if(ticket)RetireTicket();
+                if(ex is GameCapture.FrameSizeException)WindowProblem("取图失败 · "+ex.Message);
+                note.Text=ex is GameCapture.FrameSizeException?ex.Message:"未取得清晰画面。可重新读取或手动填写。";
+            }
         }finally{
-            busy=false;nextCapture=Environment.TickCount64+1900;
-            if(!focused||!autoScan)capture?.Reset();
+            manualEpoch=null;busy=false;
+            if(key==epoch&&!closed&&owner==run&&t==target){
+                nextCapture=Environment.TickCount64+1900;
+                if(!focused||!autoScan)capture?.Reset();
+            }
         }
     }
     void LunchCandidates(StackPanel dest,bool game,bool editable,TextBlock note)

@@ -107,7 +107,7 @@ internal static class SamiRoute {
         internal string ToVisibleNote{get;init;}="";
     }
     internal static int? Budget(Run r){
-        return int.TryParse(r.HudStats.GetValueOrDefault("抗干扰指数"),out var value)&&value is >=0 and <=99?value:null;
+        return int.TryParse(r.Balance("抗干扰指数"),out var value)&&value is >=0 and <=99?value:null;
     }
     static bool Has(Run r,string name)=>r.Bag.Any(g=>!g.used&&g.name==name);
     internal static int TabletFloor(Run r)=>r.Steps.LastOrDefault(t=>t.text.StartsWith("密文宣告 · 伤痕")&&
@@ -183,7 +183,7 @@ internal static class SamiRoute {
         return links.Select(x=>x.OrderBy(e=>e.To).ToArray()).ToArray();
     }
     static bool Critical(Run r){
-        var s=r.HudStats.GetValueOrDefault("目标生命值","").Replace('／','/').Split('/');
+        var s=(r.Balance("目标生命值")??"").Replace('／','/').Split('/');
         return int.TryParse(s[0],out var h)&&h is >=0 and <=2;
     }
     internal static Result Solve(Board b,Run r,MemoryReport report,int start,int option,int? budget,bool useMemory=true,RouteChanges? trial=null,Func<string,int>? adjust=null){
@@ -217,7 +217,7 @@ internal static class SamiRoute {
         bool low=Critical(r)||goal.HoldRisk;
         bool campaign=goal.Label is "二结局" or "三结局" or "连打准备"||option==0&&EndingRoute.Active(r);
         bool stick=Has(r,"北方拓荒者拐杖"),coupon=Has(r,"指路藤偶");
-        int? gold=r.GoldOverride??b.gold;
+        int? gold=r.GoldOverride??(r.WindowOwns("源石锭")?r.AutoNumber("源石锭"):b.gold);
         int capLoss=SamiEnvironment.Loss(r),markup=SamiEnvironment.Shop(r);
         // Conservative purchasing power for ordinary wares. Special prices
         // and stock are unknown until the merchant is opened.

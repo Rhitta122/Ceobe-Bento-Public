@@ -94,6 +94,87 @@ internal sealed class FloorUnion {
         }
         return result;
     }
+    // An exact interior match may identify one newly named combat. Preserve
+    // this observation without rewriting the generic label in the saved strip.
+    internal static RecallMaps.View? AfterReveal(Board prior,Board crop){
+        if(prior.floor!=crop.floor||crop.floor is <=0 or >=8||crop.nodes.Count<7||crop.edges.Count<6||
+           crop.nodes.Count>=prior.nodes.Count||crop.nodes.Min(n=>n.x)>.12)return null;
+        var left=crop.nodes.Min(n=>n.x);
+        var core=Enumerable.Range(0,crop.nodes.Count).Where(i=>crop.nodes[i].x>left+.10).ToHashSet();
+        if(core.Count<6||core.Select(i=>crop.nodes[i].col).Distinct().Count()<2||
+           crop.nodes.Where(n=>n.x<=left+.1).Any(n=>n.x>.12))return null;
+        var inside=crop.edges.Where(e=>e.All(core.Contains)).ToArray();
+        if(inside.Length<5||inside.SelectMany(e=>e).Distinct().Count()!=core.Count||
+           inside.Count(e=>Math.Abs(crop.nodes[e[0]].x-crop.nodes[e[1]].x)>.095)<3||
+           !inside.Any(e=>Math.Abs(crop.nodes[e[0]].x-crop.nodes[e[1]].x)<.07)||
+           !crop.edges.Any(e=>core.Contains(e[0])!=core.Contains(e[1])))return null;
+        var stages=Catalog.Stages.Where(s=>s.kind=="普通"&&SamiMemory.InRegion(s,crop.floor))
+            .Select(s=>s.name).ToHashSet();
+        var names=core.Where(i=>stages.Contains(crop.nodes[i].type)).ToArray();
+        if(names.Length!=1||core.Select(i=>crop.nodes[i].type).Where(t=>Known(t)&&t!="作战"&&!stages.Contains(t)).Distinct().Count()<2)
+            return null;
+        int named=names[0];
+        var roads=prior.edges.Select(e=>Pair(e[0],e[1])).ToHashSet();
+        RecallMaps.View? result=null;
+        foreach(var anchor in prior.nodes.Where(n=>n.type=="作战"&&Math.Abs(n.y-crop.nodes[named].y)<.016)){
+            double dx=crop.nodes[named].x-anchor.x;
+            var ids=new List<int>();
+            for(int i=0;i<crop.nodes.Count;i++){
+                var a=crop.nodes[i];
+                bool Hit(Spot b)=>Math.Abs(a.x-b.x-dx)<.014&&Math.Abs(a.y-b.y)<.016;
+                int k=prior.nodes.FindIndex(Hit);
+                if(k<0||k!=prior.nodes.FindLastIndex(Hit)||ids.Contains(k)||
+                   prior.nodes[k].type!=(i==named?"作战":a.type))break;
+                ids.Add(k);
+            }
+            if(ids.Count!=crop.nodes.Count||crop.edges.Any(e=>!roads.Contains(Pair(ids[e[0]],ids[e[1]]))))continue;
+            var central=core.Select(i=>ids[i]).ToHashSet();
+            if(roads.Count(e=>central.Contains(e.Item1)&&central.Contains(e.Item2))!=inside.Length||
+               prior.nodes.Where((n,i)=>!central.Contains(i)).Any(n=>n.x+dx>.15&&n.x+dx<.88))continue;
+            if(result!=null)return null;
+            var points=prior.nodes.Select(p=>Move(p,0)).ToList();
+            points[ids[named]].type=crop.nodes[named].type;
+            var union=new FloorUnion(crop);
+            if(!union.Add(points,prior.edges,dx,2,1))return null;
+            result=union.Draw();
+        }
+        return result;
+    }
+    // Recenter an already observed panorama on a complete, distinctive crop.
+    // Unlike Align, this cannot add even a single previously unseen road.
+    internal static double? PlaceInside(Board panorama,Board crop){
+        if(panorama.floor!=crop.floor||crop.nodes.Count<4||crop.edges.Count<3||
+           crop.nodes.Count>panorama.nodes.Count||crop.nodes.Count>108||
+           crop.nodes.Max(n=>n.x)-crop.nodes.Min(n=>n.x)<.18||
+           crop.edges.SelectMany(e=>e).Distinct().Count()!=crop.nodes.Count)return null;
+        bool Across(int[] e)=>Math.Abs(crop.nodes[e[0]].x-crop.nodes[e[1]].x)>.095;
+        if(crop.edges.Count(Across)<2||!crop.edges.Any(e=>!Across(e))&&
+           !crop.edges.Where(Across).SelectMany(e=>e).GroupBy(i=>i).Any(g=>g.Count()>1))return null;
+        var first=crop.nodes[0];
+        var roads=panorama.edges.Select(e=>Pair(e[0],e[1])).ToHashSet();
+        double? shift=null;
+        foreach(var anchor in panorama.nodes){
+            if(first.type!=anchor.type||Math.Abs(first.y-anchor.y)>.012)continue;
+            double dx=first.x-anchor.x;
+            var ids=new List<int>();
+            foreach(var n in crop.nodes){
+                bool Hit(Spot p)=>Math.Abs(n.x-p.x-dx)<.014&&Math.Abs(n.y-p.y)<.013;
+                int i=panorama.nodes.FindIndex(Hit);
+                if(i<0||panorama.nodes[i].type!=n.type||panorama.nodes.FindLastIndex(Hit)!=i||ids.Contains(i))break;
+                ids.Add(i);
+            }
+            if(ids.Count!=crop.nodes.Count)continue;
+            var cells=ids.ToHashSet();
+            if(roads.Count(e=>cells.Contains(e.Item1)&&cells.Contains(e.Item2))!=crop.edges.Count||
+               crop.edges.Any(e=>!roads.Contains(Pair(ids[e[0]],ids[e[1]]))))continue;
+            // Do not slide a partial column over a different, richer fork.
+            if(panorama.nodes.Where((_,i)=>!cells.Contains(i))
+                .Any(n=>crop.nodes.Any(p=>Math.Abs(n.x+dx-p.x)<.07)))continue;
+            if(shift!=null)return null;
+            shift=crop.nodes.Select((n,i)=>n.x-panorama.nodes[ids[i]].x).Average();
+        }
+        return shift;
+    }
     internal double? Locate(Board other,double from){
         var local=Export();
         if(local==null)return null;

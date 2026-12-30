@@ -44,7 +44,7 @@ internal static partial class LunchCoach
         if(Black){
             int stored=Read(r).Saved;
             return (stored>=3?"已记 "+stored+" 张，先确认仍可留存。":"若不急用且能留券，")+
-                "险路尽头可取，走险路小径本层不能取。未到手的希望先不算。";
+                "险路尽头可取，走险路小径本层不能取。若追猎在前，别把存券算进这场战力。未到手的希望先不算。";
         }
         if(!Catalog.Sui)return "";
         int n=GardenStash.Current(r).Length;

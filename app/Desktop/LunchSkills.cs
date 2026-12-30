@@ -13,8 +13,28 @@ internal static partial class LunchCoach
         // snapshot and the original role adjustment for this and every skill.
         if(entries.TryGetValue("skchr_phatm2_2",out var call))
             entries["skchr_phatm2_2"]=call with{note=SummonEnd};
+        // The third skill changes its target cap at mastery I. The player
+        // may be viewing either breakpoint. Keep the role adjustment intact.
+        if(entries.TryGetValue("skchr_hsgma2_3",out var guard))
+            entries["skchr_hsgma2_3"]=guard with{note=
+                "未专精最多打 2 名，专精后最多打 3 名。主动关技后，替攻击范围内的友方干员承受致命伤害，11 秒后强制退场。先留人接线。"};
         return entries;
     });
+
+    // A rotation question, not an extra vote for spending hope. Never use
+    // the final lineup or an assumed skill level to rank a live offer.
+    internal static string BreachPreview(Run r,Field f,Slate slate,Quote q)
+    {
+        const string who="斩业星熊";
+        if(!Black||r.Done||f.TeamOnly||slate.Skipped.Length!=0||
+            f.Target is {} target&&target.id!="ro6_b_7"||
+            q.Name!=who||q.Verb!="进阶"||q.Grade!=2||!q.Own||q.Returning||!q.Fits||
+            q.Note!=""||!q.Quoted||q.Price is not >0||!q.Result.Bid.Eligible||!q.Result.Bid.CanField||
+            q.Result.Status is not (Actionability.Save or Actionability.Take)||
+            q.Result.Left is not int left||left<Math.Clamp(Read(r).ReserveHope,0,999)||
+            !f.Active.Contains(who)||BG.Rank(r,who)!=1||Pinned(r,f.Target,who)!=0)return "";
+        return "若为三技进阶，先确认她能上场，攻击范围能覆盖队友。主动关技后可代承致命伤，11 秒后强制退场，提前安排换防。";
+    }
     static void ApplyCondition(MoveInfo? move,ref Role stable,ref Role conditional)
     {
         if(move==null||!Conditions.Value.TryGetValue(move.key,out var row)||row.adjust==".")return;

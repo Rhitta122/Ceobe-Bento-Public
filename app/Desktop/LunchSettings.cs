@@ -27,6 +27,8 @@ public sealed class LunchSettings
     public HashSet<string> Affected {get;set;}=new();
     public HashSet<string> Occupied {get;set;}=new();
     public HashSet<string> Visited {get;set;}=new();
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DeclinedTrail {get;set;}
     public string Source {get;set;}="";
     public string Crossing {get;set;}="";
     public int Idea {get;set;}
@@ -65,7 +67,7 @@ internal static partial class LunchCoach
         return BG.Members(r).Where(n=>!outNow.Contains(BG.Identity(n))&&(!team||r.Team.Select(BG.Canon).Contains(n))).ToArray();
     }
     internal static int? Stat(Run r,string key,bool total=false,int upper=999){
-        var p=r.HudStats.GetValueOrDefault(key,"").Replace('／','/').Split('/');
+        var p=(r.Balance(key)??"").Replace('／','/').Split('/');
         if(p.Length>2 || !int.TryParse(p[0],out int n) || n<0 || n>upper)return null;
         if(p.Length==1)return total?null:n;
         if(!int.TryParse(p[1],out int m)||m<n||m>upper)return null;

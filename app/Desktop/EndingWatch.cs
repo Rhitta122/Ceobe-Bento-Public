@@ -41,6 +41,7 @@ internal static class EndingWatch {
             return new(group+"　"+hit.name+(hit.name==help?"":"　"+help),keys,true,hit.name);
         }
         if(read.Map is not {} b||!b.Valid()||!b.auto||b.floor<=0||b.inferred.Count>0)return null;
+        if(LunchCoach.ChainLocked(r))return null;
         if(Catalog.Sami&&r.Ignores(floor))return null;
         var allowed=Catalog.Sui&&floor>=9?GardenPlan.LitOptions(b).ToHashSet():null;
         var spots=b.nodes.Where((n,i)=>!n.manual&&!n.current&&(allowed?.Contains(i)??(b.Here==null||Catalog.Topic=="blackflow"||n.col>=b.Here.col))).ToArray();
@@ -60,7 +61,7 @@ internal static class EndingWatch {
             if(Catalog.Topic=="blackflow"&&branch.Id==4&&k==1)continue;
             if(Delay(r,new(branch,k,s),floor)!="")continue;
             foreach(var pos in spots){
-                if(!s.Accept(pos.type)||pos.type is "作战" or "紧急作战" or "险路恶敌")continue;
+                if(!s.Accept(pos.type)||LunchCoach.JobSpent(r,b,pos,out _)||pos.type is "作战" or "紧急作战" or "险路恶敌")continue;
                 if(Catalog.Topic=="blackflow"&&branch.Id==2&&k==0&&
                    (pos.type=="不期而遇"&&floor<2||pos.type=="诡意行商"&&floor>3))continue;
                 options.Add((branch,s,pos));
@@ -180,4 +181,3 @@ public sealed partial class Shell {
     }
     int[] SelectedGoals()=>EndingRoute.Selected(run);
 }
-

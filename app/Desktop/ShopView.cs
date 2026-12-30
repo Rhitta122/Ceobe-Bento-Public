@@ -13,11 +13,13 @@ public sealed partial class Shell
             !snapshot.Short&&!snapshot.Detail&&!LunchCoach.ChainLocked(run);
         void Draw(){
             if(!Live())return;
+            UIElement? comparison=null;
+            bool Visible()=>Live()&&comparison!=null&&ReferenceEquals(host.Child,comparison);
             var q=QuoteShop(snapshot);
             var plan=MarketDecision(active,q);
             var first=plan.First?.Pick.Entry;
             var next=plan.Second?.Pick.Entry;
-            var back=Named(Pill("回到商品",()=>{if(valid())close();},false,true,32),"整店 · 返回");
+            var back=Named(Pill("回到商品",()=>{if(Visible())close();},false,true,32),"整店 · 返回");
             var head=Pair(T(Skin.Name+"   /   整店比较",18,Skin.Light,true),back);
             string source=active.Paused?"已暂停 · 上次货架":active.File?"截图试算":"窗口读取";
             int? money=snapshot.Money;
@@ -54,7 +56,7 @@ public sealed partial class Shell
             if(active.Loot){
                 Option("01    /    离店前","留钱",plan.Leave);
                 Option("02    /    再核对","战后","刷新、投资和取锭不计入这次比较。另核实坎诺特离开状态。");
-                host.Child=Boxed(Area(V(head,balance,Rule(8)),Scroll(page),Rule(7)),Skin.Canvas,0,15);
+                host.Child=comparison=Boxed(Area(V(head,balance,Rule(8)),Scroll(page),Rule(7)),Skin.Canvas,0,15);
                 return;
             }
             Option("01    /    留钱离店","留钱",plan.Leave);
@@ -62,14 +64,14 @@ public sealed partial class Shell
             Option("03    /    投资一笔","投资",plan.Deposit);
             var controls=new WrapPanel();
             void Toggle(string title,string tag,bool flag,Action flip){
-                var b=Pill((flag?"✓  ":"")+title,()=>{if(Live()){flip();Draw();}},flag,true,32);
+                var b=Pill((flag?"✓  ":"")+title,()=>{if(Visible()){flip();ShelfEdited(host);Draw();}},flag,true,32);
                 b.Margin=M(0,0,7,5);controls.Children.Add(Named(b,"整店 · "+tag));
             }
             Toggle("已确认最后一家","末店",active.LastShop,()=>active.LastShop=!active.LastShop);
             Toggle("已核可投 1 锭存 1","本笔",active.CanInvest,()=>active.CanInvest=!active.CanInvest);
-            var funds=Named(Pill("刷新与取锭",()=>{if(Live())PlanShelf(host,active,QuoteShop(snapshot),valid,close);},true,true,32),"整店 · 筹款");
+            var funds=Named(Pill("刷新与取锭",()=>{if(Visible())PlanShelf(host,active,QuoteShop(snapshot),valid,close);},true,true,32),"整店 · 筹款");
             page.Children.Add(WrapText("这三项都从进店现钱分别算。新货预算、招募希望和存款可在「刷新与取锭」核对。",13,Skin.Dim,M(0,3)));
-            host.Child=Boxed(Area(V(head,balance,Rule(8)),Scroll(page),V(Rule(7),Pair(controls,funds))),Skin.Canvas,0,15);
+            host.Child=comparison=Boxed(Area(V(head,balance,Rule(8)),Scroll(page),V(Rule(7),Pair(controls,funds))),Skin.Canvas,0,15);
         }
         Draw();
     }

@@ -14,6 +14,11 @@ internal static class SquadLabels {
     sealed record Sample(string Name,double Aspect,float[] Vec);
     static readonly Lazy<Task<Sample[]>> FontSet=new(()=>Start(false));
     static readonly Lazy<Task<Sample[]>> ArrivalSet=new(()=>Start(true));
+    // Reuse the same lazily built, local typeface samples. No previous frame or OCR result is cached.
+    internal static void PrepareNames(){ _=FontSet.Value; }
+    // Reuse the normal background font builder. A cold automatic scan can
+    // return its direct names without waiting for any prototypes to render.
+    internal static Task PrepareTicketFont()=>FontSet.Value;
     static Task<Sample[]> Start(bool serif){
         var done=new TaskCompletionSource<Sample[]>(TaskCreationOptions.RunContinuationsAsynchronously);
         var t=new Thread(()=>{
@@ -100,5 +105,74 @@ internal static class SquadLabels {
         var sorted=scores.OrderByDescending(p=>p.Value).Take(2).ToArray();
         if(sorted.Length<2)return new("",0,0,"");
         return new(sorted[0].Key,Math.Round(sorted[0].Value,3),Math.Round(sorted[0].Value-sorted[1].Value,3),sorted[1].Key);
+    }
+    // The common prefix overwhelms an ordinary full-label vote for a reserve
+    // operator. Keep full-name evidence and independently check the role.
+    // No role is inferred from a voucher class or from the selected sidebar.
+    internal static async Task<bool> ConfirmReserve(byte[] g,int w,int left,int y,int len,int height,Vote vote,string[] reads){
+        static bool Family(string s)=>s.Length==7&&s.StartsWith("预备干员-",StringComparison.Ordinal);
+        if(!Family(vote.Name)||!Family(vote.Runner)||vote.Runner==vote.Name||vote.Score<.82||
+           !BossGuide.Actors.ContainsKey(vote.Name)||!BossGuide.Actors.ContainsKey(vote.Runner))return false;
+        bool printed=false;
+        foreach(string text in reads){
+            // Normalize only the separator in an otherwise complete registry name.
+            string label=text;
+            if(label.Length==7&&label[4] is '·' or '•' or '．' or '、' or '－')
+                label=label[..4]+"-"+label[5..];
+            if(!Family(label)&&!BossGuide.Actors.ContainsKey(label))continue;
+            if(label!=vote.Name)return false;
+            printed=true;
+        }
+        if(!printed)return false;
+        var set=await FontSet.Value.ConfigureAwait(false);
+        var choices=BossGuide.Actors.Keys.Where(Family).ToHashSet();
+        if(choices.Count<5)return false;
+        foreach(int cut in new[]{100,128,156}){
+            var sample=Raster(g,w,left,y,len,height,"",cut);
+            if(sample?.Vec.Length!=360)return false;
+            var best=new Dictionary<string,double>();
+            foreach(var other in set){
+                if(other.Vec.Length!=360||!choices.Contains(other.Name))continue;
+                double aa=0,bb=0,ab=0;
+                for(int row=0;row<10;row++)for(int i=36*row+25;i<36*(row+1);i++){
+                    double a=sample.Vec[i],b=other.Vec[i];
+                    aa+=a*a;bb+=b*b;ab+=a*b;
+                }
+                if(aa*bb<1e-6)continue;
+                best[other.Name]=Math.Max(best.GetValueOrDefault(other.Name),ab/Math.Sqrt(aa*bb));
+            }
+            if(best.Count!=choices.Count||best[vote.Name]<.82||
+               best.Any(x=>x.Key!=vote.Name&&best[vote.Name]-x.Value<.18))return false;
+        }
+        return true;
+    }
+    // Check the actual last glyph against other three-character endings. This is one strip,
+    // even when it survives multiple thresholds. No completion from a shared prefix.
+    internal static async Task<bool> ConfirmEnd(byte[] g,int w,int left,int y,int len,int height,string name){
+        if(name.Length!=3||!name.All(c=>c is >= '一' and <= '鿿'))return false;
+        var set=await FontSet.Value.ConfigureAwait(false);
+        int strong=0;
+        foreach(int cut in new[]{100,128,156}){
+            var sample=Raster(g,w,left,y,len,height,"",cut);
+            if(sample?.Vec.Length!=360)continue;
+            double own=0,other=0;
+            foreach(var refName in set){
+                if(refName.Name.Length!=3||refName.Vec.Length!=360)continue;
+                if(refName.Name!=name&&refName.Name[2]==name[2])continue;
+                if(!refName.Name.All(c=>c is >= '一' and <= '鿿'))continue;
+                double xx=0,yy=0,xy=0;
+                for(int row=0;row<10;row++)for(int i=row*36+24;i<(row+1)*36;i++){
+                    double a=sample.Vec[i],b=refName.Vec[i];
+                    xx+=a*a;yy+=b*b;xy+=a*b;
+                }
+                if(xx*yy<=1e-6)continue;
+                double sim=xy/Math.Sqrt(xx*yy);
+                if(refName.Name==name)own=Math.Max(own,sim);
+                else other=Math.Max(other,sim);
+            }
+            if(other>=own&&other>=.65)return false;
+            if(own>=.80&&own-other>=.18)strong++;
+        }
+        return strong>=2;
     }
 }

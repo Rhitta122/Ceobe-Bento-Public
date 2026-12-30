@@ -2,7 +2,7 @@ namespace Tide;
 
 // Numeric image gradients only. The online reader never looks up a hidden
 // label. Require an independent regional title before considering icons.
-internal sealed class SamiLattice {
+internal sealed partial class SamiLattice {
     const int W=1280,H=720;
     static readonly Lazy<SamiLattice?> Model=new(()=>{
         try{return new SamiLattice();}
@@ -73,6 +73,9 @@ internal sealed class SamiLattice {
     internal List<Hit> Match(BitmapSource image){
         byte[] raw=new byte[W*H*4],p=new byte[W*H];
         image.CopyPixels(raw,W*4,0);
+        return Match(raw,p);
+    }
+    List<Hit> Match(byte[] raw,byte[] p){
         foreach(int y in centers)
             for(int i=(y-26)*W;i<(y+27)*W;i++)p[i]=(byte)((raw[4*i]+raw[4*i+1]*2+raw[4*i+2])>>2);
         int[] v=new int[966];
@@ -143,4 +146,3 @@ internal sealed class SamiLattice {
         }
     }
 }
-

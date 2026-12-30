@@ -118,8 +118,8 @@ public static partial class RoutePlanner
 
     private static Place Actual(Cell c, bool first)
     {
-        // Occupation replaces the original event. It can no longer fund the next
-        // step or be the target of a part that requires that original event.
+        // Occupation replaces the reward, even when a travel item can still
+        // target the original icon. Resolve movement separately in CanJump.
         if (c.Occupied) return first ? Place.UnknownFight : Place.Clear;
         return first || c.Type.CanRevisit() || c.Type.IsExit() ||
             c.Type == Place.UnconfirmedExit ? c.Type : c.Type.IsUncertain() ? Place.Fog : Place.Clear;
@@ -137,7 +137,10 @@ public static partial class RoutePlanner
         if (price>k.AP || k.AP<=0 || slot>=0 && left==0) return null;
         if (slot>=0) charges -= (ulong)(e.Breaks ? left : 1) << (2*slot);
         bool occupied = c.Occupied && first;
-        int restore = (gear == Gear.Remote ? 3 : 0) + (first && kind==Place.Scout ? 1 : 0)
+        // The first landing on a scout restores 1 even under occupation.
+        // Actual still controls combat, goals and all other rewards. Charge
+        // movement first, and never grant the refund to a return visit.
+        int restore = (gear == Gear.Remote ? 3 : 0) + (first && c.Type==Place.Scout ? 1 : 0)
             + (first && !occupied && c.Source && e.Civilization ? 2 : 0);
         int ap = k.AP-price+restore;
         int? coins = Travel.Gain(k.Coins,-e.Drain), life=k.Life, shield=k.Shield;

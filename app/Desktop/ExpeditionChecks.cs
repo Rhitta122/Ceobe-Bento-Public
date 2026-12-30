@@ -187,7 +187,8 @@ public sealed partial class Shell
                 string folder=Path.Combine(dest,topic);
                 Directory.CreateDirectory(folder);
                 using var db=new Journal(Path.Combine(folder,"example"),SeedExample);
-                var win=new Shell(db,true,!args.Contains("tab-aid"),true,args.Contains("tab-aid")){ShowActivated=false,ShowInTaskbar=false};
+                bool detached=args.Contains("tab-aid")||args.Contains("story-slide");
+                var win=new Shell(db,true,!detached,true,detached){ShowActivated=false,ShowInTaskbar=false};
                 var root=(FrameworkElement)win.Content;
                 string original=JsonSerializer.Serialize(win.run);
                 var skin=win.Skin;
@@ -219,6 +220,7 @@ public sealed partial class Shell
                 Button Control(string key)=>All<Button>(root).FirstOrDefault(b=>AutomationProperties.GetName(b)==key)??throw new InvalidOperationException("找不到按钮 "+key);
                 void Tap(string key){root.Measure(new Size(1366,768));root.Arrange(new Rect(0,0,1366,768));root.UpdateLayout();var b=Control(key);Check(b.IsEnabled&&b.ActualWidth>0&&b.ActualHeight>0,"可用入口 "+key);b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
                 Check(skin.Id==topic&&win.OnHome,"启动入口");
+                if(args.Contains("story-slide")){if(Catalog.Sarkaz)win.CheckStorySlide(Check,Paint,Page);win.Close();continue;}
                 if(args.Contains("statement")){win.CheckStatement(folder,Check,Paint,Page,Tap);win.Close();continue;}
                 if(args.Contains("notices")){win.CheckNotices(Check,Page,Tap);win.Close();continue;}
                 if(args.Contains("folio")){
@@ -377,7 +379,31 @@ public sealed partial class Shell
                     win.CheckBattleEstimate(Check,Page,Tap,folder);
                     win.Close();continue;
                 }
-                if(args.Contains("grid-sweep")){
+                if(args.Contains("live-hud")){win.CheckWallet(Check,Page);win.Close();continue;}
+                if(args.Contains("hud-replay")){win.ReplayHud(folder,args.Last(),Check);win.Close();continue;}
+                if(args.Contains("expansion-primer")){win.CheckOpeningWindow(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("forest-return")){win.CheckForestReturn(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("field-triggers")){FieldTriggerChecks.Run(Check);win.Close();continue;}
+                if(args.Contains("arbor")){if(Catalog.Sui)win.CheckArbor(Check,Page,Tap,folder);win.Close();continue;}
+                if(args.Contains("sweep-guide")){win.CheckSweepGuide(Check,Paint,Page,Tap);win.Close();continue;}
+                if(args.Contains("recall-sweep")){win.CheckRecallSweep(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("duo-window")){win.CheckDuoWindow(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("chase-window")){win.CheckChaseWindow(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("sale-window")){win.CheckSaleWindow(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("ticket-grid")){win.CheckTicketGrid(Check);win.Close();continue;}
+                if(args.Contains("snow-route")){win.CheckSnowRoute(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("spent-ticket")){win.CheckSpentTicket(Check,Page,Tap);win.Close();continue;}
+                if(args.Contains("first-store")){
+                    if(args.Contains("store-trace"))win.CheckStoreTrace(Check,folder,args.Last());
+                    else win.CheckFirstStore(Check,(u,w,h,id)=>Paint(u,w,h,id));
+                    win.Close();continue;
+                }
+                if(args.Contains("sea-shift")){
+                if(args.Contains("shift-trace"))win.TraceSeaShift(Check,folder,args.Last());
+                else win.CheckSeaShift(Check);
+                win.Close();continue;
+            }
+            if(args.Contains("grid-sweep")){
                     win.CheckAtlas(Check,Page,Tap,folder,args);
                     win.Close();continue;
                 }

@@ -18,7 +18,14 @@ public sealed record MapMeters(int? ap=null,int? life=null,int? hope=null,int? g
 
 internal static partial class LunchCoach
 {
-    internal static bool VerifyFirst(Run r)=>Black && (Read(r).Stale||NeedsFloorRead(r));
+    internal static bool VerifyFirst(Run r){
+        if(!Black||!Read(r).Stale&&!NeedsFloorRead(r))return false;
+        // Do not clear manual safety holds or part charges. A new automatic
+        // budget is enough only when no hand-entered balance can be mixed in.
+        return ChainLocked(r)||r.Bag.Any(g=>g.type=="零件"&&!g.used)||r.GoldOverride!=null||
+            new[]{"目标生命值","希望","行动力","源石锭"}.Any(k=>r.Auto(k)==null||r.HudStats.ContainsKey(k))||
+            r.HudStats.ContainsKey("护盾");
+    }
     internal static bool MeterChanged(Run r,Board? last,Board b){
         if(MapMeters.For(b) is not {} latest)return false;
         var prev=MapMeters.For(last);
@@ -31,7 +38,7 @@ internal static partial class LunchCoach
     internal static string BalanceText(Run r,string label,int? value,MapMeters? observed,bool prefer=false){
         var before=value?.ToString()??"";
         if(label is "希望" or "目标生命值" && value!=null && Stat(r,label)==value)
-            before=r.HudStats.GetValueOrDefault(label,before);
+            before=(r.Balance(label)??before);
         if(!Black || observed?.At(label) is not int v || v==value || value!=null&&!prefer)return before;
         // Only the current value was read. Never attach a prior, possibly invalid cap.
         return v.ToString();

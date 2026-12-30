@@ -127,9 +127,11 @@ internal static partial class LunchCoach
     // Take a maximum matching, not a sum of role badges. To keep the matching
     // bounded, at most k different witnesses per role suffice for k duties.
     internal static Seats BranchSeats(Run r,Stage? stage,IEnumerable<string> people,params Role[] jobs)
+        =>FitCrew(r,stage,people,out _,jobs);
+    static Seats FitCrew(Run r,Stage? stage,IEnumerable<string> people,out List<MatchCost.Person> stableCrew,params Role[] jobs)
     {
         var names=people.DistinctBy(BG.Identity).ToArray();
-        var crew=new List<MatchCost.Person>();int unknown=0;
+        var crew=new List<MatchCost.Person>();stableCrew=crew;int unknown=0;
         foreach(var n in names){
             if(!People.Value.ContainsKey(n)||BG.Rank(r,n)<0){unknown++;continue;}
             var skills=Equipped(r,stage,n,BG.Rank(r,n)).Options;
@@ -228,7 +230,7 @@ internal static partial class LunchCoach
         string caption=pick.What switch{
             HopeBudget.Intent.Trade=>"先比较得失",HopeBudget.Intent.Bridge=>"可先过渡",
             HopeBudget.Intent.Free=>"零希望也占券",_=>"核对这张券"};
-        return new(q.Name,price,left,add.Length>0?"试补"+Join(add):"核对技能和对策",Math.Max(0,floor-left),
+        return new(q.Name,price,left,add.Length>0?"试补"+q.Gains():"核对技能和对策",Math.Max(0,floor-left),
             caption,keep,floor,reason);
     }
 }

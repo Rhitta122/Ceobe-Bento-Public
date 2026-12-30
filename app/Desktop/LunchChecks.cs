@@ -19,6 +19,29 @@ internal static partial class LunchChecks
         },
         edges=new(){new[]{0,1},new[]{1,2},new[]{0,3}}
     };
+    static void CheckPartStock(Action<bool,string> check)
+    {
+        var b=Map();var r=Start();r.Log("测试",b);
+        Goods Engine(int price)=>new("标准引擎","零件",price);
+        r.Bag.AddRange(new[]{new Goods("报废轮子","零件",1),Engine(6),Engine(7)});
+        bool Match(params int[] counts)=>Parts(r,b).Select(p=>p.Remaining).SequenceEqual(counts);
+        check(ConfirmPart(r,b,0,1)&&ConfirmPart(r,b,1,3)&&ConfirmPart(r,b,2,1),"加工品余次 · 同名分件确认");
+        EditWithParts(r,x=>x.Bag[2]=x.Bag[2] with{value=8},2);
+        check(Match(1,3,1),"加工品余次 · 单独核价保留");
+        EditWithParts(r,x=>x.Bag.RemoveAt(1));
+        check(Match(1,0),"加工品余次 · 移位重核，原位保留");
+        EditWithParts(r,x=>x.Bag.Add(Engine(9)));
+        r=JsonSerializer.Deserialize<Run>(JsonSerializer.Serialize(r))!;b=r.Map!;
+        check(Match(1,0,0)&&Snapshot(r,b,0).Scenario?.Parts.Length==1,"加工品余次 · 同名补回与重开不复活");
+        ConfirmPart(r,b,1,2);ConfirmPart(r,b,2,3);
+        EditWithParts(r,x=>x.Bag[1]=Engine(8));
+        check(Match(1,0,3),"加工品余次 · 同名同价替换只撤原件");
+        ConfirmPart(r,b,1,1);
+        EditWithParts(r,x=>x.Bag.Reverse(1,2));
+        check(Match(1,0,0),"加工品余次 · 同名换序不沿用");
+        EditWithParts(r,x=>x.Bag.AddRange(new[]{Engine(10),new Goods("测试","收藏品")}));
+        check(Match(1,0,0,0),"加工品余次 · 补录不重置原位，不预支新件");
+    }
     internal static void Verify(Action<bool,string> check)
     {
         Catalog.Set("blackflow");
@@ -360,6 +383,7 @@ internal static partial class LunchChecks
         check(new MapMeters(-5,1024,10000,-1).At("行动力")==null&&new MapMeters(gold:-1).VerifiedGold(-1)==null,"拒绝越界数值");
         frame2.nodes[0].manual=true;
         check(MapMeters.For(frame2)==null,"手动校正后不再带入原位置读数");
+        CheckPartStock(check);
         Catalog.Set("sui");check(Read(stored).Out.Count==0,"跨主题不复用状态");
     }
 }

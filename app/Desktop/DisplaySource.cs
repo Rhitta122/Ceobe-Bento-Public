@@ -24,12 +24,13 @@ internal readonly record struct Emulation(int Top,int Right,bool Fit){
 public sealed partial class Shell{
     Emulation? emulator;
     bool GameInput(WL.Target w)=>WL.Official(w)||(emulator!=null&&w==target);
-    async Task<BitmapSource?> GrabGame(WL.Target w){
+    async Task<BitmapSource?> GrabGame(WL.Target w,Action? acquired=null,bool manual=false){
         var trim=emulator;
         var reader=capture??=new GameCapture(omitBorder);
         BitmapSource? image;
-        try { image=await reader.GrabAsync(w.Handle); }
+        try { image=await reader.GrabAsync(w.Handle,w.Pid,manual); if(image!=null)acquired?.Invoke(); }
         finally { if(!closed&&ReferenceEquals(reader,capture))ObserveBorderMode(reader.Mode); }
+        if(image!=null)reader.RequireCurrentFrame(w.Handle,w.Pid);
         return image!=null&&trim.HasValue?trim.Value.Apply(image):image;
     }
     void AddDisplayOptions(StackPanel v){

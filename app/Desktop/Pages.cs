@@ -104,6 +104,10 @@ public sealed partial class Shell
         tabHelpPane=new Border();v.Children.Add(tabHelpPane);RenderTabPane();
         AddBorderOption(v);
         AddDisplayOptions(v);
+        Setting("地图扫描提示","拖动游戏地图时自动拼图。关闭提示不影响自动读取。",H(
+            Named(B("重看引导",()=>{SetupGuide(true,true);Nav(5);Say("下次读到本主题地图时显示引导。");},Lift,Ink,32,null,9),"重看引导"),
+            StateSwitch("地图扫描提示",guideEnabled,()=>{SetupGuide(!guideEnabled);Nav(5);})
+        ));
         Setting("目标窗口",target?.Title??"等待明日方舟。可手动选择正确窗口，仅采集所选客户区。",B("选择窗口",SelectTarget));
         Setting("自动读取","只在游戏前台间隔读取，切换到其他窗口时暂停。关闭后可用 F5 手动读取。",B(autoScan?"已开启":"已关闭",()=>{autoScan=!autoScan;InterruptSettlement();ResetIceWindow();autoPrev="";db.Set("scan",autoScan?"1":"0");epoch++;capture?.Reset();Nav(5);},autoScan?Slate:Lift,autoScan?Mint:Sub));
         if(!example)Setting("自动识别结算",autoScan?"官服 PC 前台连续确认整局标题后切换小刻表情。分数可手动补录。":"需先开启自动读取。仍可在首页手动结算。",

@@ -29,6 +29,50 @@ internal static class BattleExperience {
         // one additive 10% per paradigm level on the blade. Round just once.
         return (int)(raw*1.331m*1.05m*(1m+blade*.10m));
     }
+    // Re-evaluate the held bag at each draw. A shelf offer, a stale voucher or
+    // the result of a previous trial cannot grant experience in a new one.
+    internal readonly record struct Boost(string Name,int Percent,string Note){
+        internal bool Uncertain=>Percent<0;
+        internal string Caption=>Uncertain?Note:
+            Percent==0?"":$"{Name} · 经验 +{Percent}%（估）。"+Note;
+        internal int? Preview(int floor,bool elite,int mode,int blade=0){
+            if(Percent==0)return Trial(floor,elite,mode,blade);
+            if(Uncertain||!LunchCoach.Black||mode is not (0 or 1)||blade!=0||
+               Award(floor,elite,false) is not int raw)return null;
+            // Multiply the unrounded base. Never increase an already rounded award
+            // or the manually entered final XP. No gold or hope is credited here.
+            return raw*(mode==1?1331:1000)*(100+Percent)/100000;
+        }
+    }
+    static readonly (string Id,string Name,int Rate,string Note)[] Modifiers={
+        ("rogue_6_relic_legacy_92","维多利亚“废铁”勋章",20,"只计作战经验。"),
+        ("rogue_6_relic_legacy_93","失落之钥",30,"到 10 级的锭另看到账。"),
+        ("rogue_6_relic_fight_26","竞技场贵宾券",40,"精英敌人生命 +10%，先看能否过关。"),
+        ("rogue_6_relic_fight_29","特勤任务影像",20,"不把属性增益算成额外经验。")
+    };
+    internal static Boost Held(Run r){
+        if(!LunchCoach.Black||r.Done)return default;
+        Boost found=default;
+        foreach(var g in r.Bag){
+            if(g.type!="收藏品"||g.used)continue;
+            string label=LunchCoach.RelicLabel(g.name??"");
+            foreach(var m in Modifiers){
+                if(g.id!=m.Id&&label!=m.Name)continue;
+                if(found.Percent!=0||g.id!=m.Id||label!=m.Name||g.Layers is not (null or 1)||
+                   g.Recipients is {Length:>0})
+                    return new("",-1,"经验藏品的身份、层数或叠加待核。请到升级希望手填最终经验。");
+                found=new(m.Name,m.Rate,m.Note);
+            }
+        }
+        return found;
+    }
+    internal static string Compare(Boost boost,int floor,int mode){
+        if(boost.Percent==0||mode==4)return "";
+        if(boost.Uncertain)return boost.Caption;
+        int? a=Trial(floor,false,mode),b=Trial(floor,true,mode);
+        if(a==null||b==null)return boost.Caption;
+        return boost.Caption+$" 普通 {a}→{boost.Preview(floor,false,mode)}，紧急 {b}→{boost.Preview(floor,true,mode)}。";
+    }
     internal static string Source(int floor,int mode){
         if(!Catalog.Sami||mode==4)return "";
         string note=Inferred(floor)?"五、六层紧急按基础 36 推算。":"";
@@ -68,6 +112,16 @@ internal static class BattleExperience {
         if(p.Gap==0&&u.Gap==0)return "普通打赢就能补足，不必为希望冒险。";
         if(p.Gap>0&&u.Gap==0)return "只有紧急打赢才够。若没把握或先拿券，先留希望。";
         return p.SaveGap==0||u.SaveGap==0?"这次先存，或换更低价的过渡人选。":"即使先存仍有缺口，另找希望来源或下调目标。";
+    }
+    // Only a normal hunt on a non-boss floor. No XP is paid for the hunt
+    // itself. An operation before the hunt is still a separate source.
+    internal static string HuntBudget(int floor,HB.Balance? bill,int level,int xp,bool extended){
+        if(!LunchCoach.Black||floor is not (1 or 2 or 4)||extended||level>=CommandForecast.Limit(false)||
+           bill is not {Allowed:true,Floor:>0,Short:>0} b||
+           Budget(b,After(level,xp,0,false)) is not {} w)return "";
+        const string title="若只打通常追猎，经验 +0。";
+        if(w.SaveGap>0)return title+$"全留也差 {w.SaveGap} 希望，先找其他来源。";
+        return title+(w.SpendCap==0?"本券先不花，留给下张。":$"本券最多花 {w.SpendCap} 希望。");
     }
     internal static string Advice(HB.Balance? bill,Result? after){
         if(bill is not {} b)return "先核对当前希望";
@@ -121,8 +175,17 @@ public sealed partial class Shell {
         var body=V(WrapText("下一张券够抓吗   /   先过一战",15,Skin.Accent),bar);
         string rule="仅比较下张券前能打赢的一战。先保生存，未结算的希望不能花。";
         var threshold=BattleExperience.Breakpoint(bill,lv,xp,s.Extended);
-        if(threshold!="")body.Children.Add(WrapText(threshold,13,Ink));
-        int? Award(bool elite)=>BattleExperience.Trial(e.Floor,elite,e.Mode,e.Blade);
+        var hunt=e.Mode is 0 or 1?BattleExperience.HuntBudget(e.Floor,bill,lv,xp,s.Extended):"";
+        if(hunt!=""){
+            var budget=new WrapPanel();
+            budget.Children.Add(WrapText(threshold,13,Ink,M(0,0,10)));
+            budget.Children.Add(WrapText(hunt,13,Amber));
+            body.Children.Add(budget);
+        }else if(threshold!="")body.Children.Add(WrapText(threshold,13,Ink));
+        var bonus=e.Mode==4?default:BattleExperience.Held(s.Run);
+        var compare=BattleExperience.Compare(bonus,e.Floor,e.Mode);
+        if(compare!="")body.Children.Add(WrapText(compare,13,Amber,M(0,2,0,2)));
+        int? Award(bool elite)=>bonus.Preview(e.Floor,elite,e.Mode,e.Blade);
         if(e.Mode==4){
             body.Children.Add(WrapText(AfterBattle("自定",e.Custom,lv,xp,s.Extended,bill),14,Ink));
             rule="请填本战实际可得经验，已包含加减成。"+rule;
@@ -171,14 +234,19 @@ public sealed partial class Shell {
                 var optionsBlade=Enumerable.Range(0,19).Select(i=>i==0?"无断刃":"断刃 "+i+" 级").ToArray();
                 Opt(optionsBlade[blade],optionsBlade,i=>blade=i,114);
             }
-            int? Award(bool urgent)=>BattleExperience.Trial(floor,urgent,profile,blade);
+            var bonus=BattleExperience.Held(run);
+            int? Award(bool urgent)=>bonus.Preview(floor,urgent,profile,blade);
             if(level==max){body.Children.Add(WrapText("已到上限，按当前余额留希望。",12,Sub));return;}
             body.Children.Add(WrapText($"{Catalog.Names[floor]} · 本券若花 {quote.Price}，下步需留 {quote.Floor}。仅比较能打赢的常规关，特殊加减成请到升级希望手填。",12,Sub));
             if(level<=0||progress<0){body.Children.Add(WrapText("核对等级与经验后再试算。",12,Skin.Accent));return;}
+            var compare=BattleExperience.Compare(bonus,floor,profile);
+            if(compare!="")body.Children.Add(WrapText(compare,12,Amber));
             var source=BattleExperience.Source(floor,profile);
             if(source!="")body.Children.Add(WrapText(source,12,Amber));
             var threshold=BattleExperience.Breakpoint(quote,level,progress,extended);
             if(threshold!="")body.Children.Add(WrapText(threshold,12,Ink));
+            var hunt=BattleExperience.HuntBudget(floor,quote,level,progress,extended);
+            if(hunt!="")body.Children.Add(WrapText(hunt,12,Amber));
             foreach(bool urgent in new[]{false,true})
                 body.Children.Add(WrapText(AfterBattle(urgent?(BattleExperience.Inferred(floor)?"紧急（估）":"紧急"):"普通",Award(urgent),level,progress,extended,quote),12,urgent?Amber:Ink));
             string advice=BattleExperience.Decision(quote,

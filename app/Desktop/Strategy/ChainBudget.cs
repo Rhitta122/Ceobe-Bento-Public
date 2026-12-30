@@ -25,10 +25,14 @@ internal static class ChainBudget
     internal readonly record struct Cash(int? Pocket,int? Vault,int? Appraisal,int? Components)
     {
         internal int? Available(int keep)=>Pocket is >=0 and <=9999&&keep is >=0 and <=9999?Math.Max(0,Pocket.Value-keep):null;
-        internal bool Sale(Cash after,int? quote,bool paid)=>
+        // Only an explicitly checked, exact half-price sale can use a different
+        // inventory debit. Never infer the sold item's value from the totals.
+        internal bool Sale(Cash after,int? quote,bool paid,int? halfPriceItem=null)=>
             paid&&quote is >0 and <=9999&&Pocket is >=0 and <=9999&&after.Pocket is >=0 and <=9999&&
             Appraisal is >=0 and <=9999&&after.Appraisal is >=0 and <=9999&&Components is >0 and <=999&&after.Components is >=0 and <=999&&
-            after.Pocket-Pocket==quote&&Appraisal-after.Appraisal==quote&&Components-after.Components==1;
+            (after.Components!=0||after.Appraisal==0)&&
+            after.Pocket-Pocket==quote&&Components-after.Components==1&&
+            (halfPriceItem==null||halfPriceItem==2*quote)&&Appraisal-after.Appraisal==(halfPriceItem??quote);
     }
 
     internal sealed record Person(string Id,Role Stable);

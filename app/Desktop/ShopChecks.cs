@@ -228,6 +228,9 @@ public sealed partial class Shell
             tap("关闭购物建议");
         }
         var useful=new Stall(new[]{Pick(attack,10),Pick(bird,7)},19);
+        ApplyObserved(Read(useful),false,false,Environment.TickCount64-450);
+        if(MarketFor(true) is not {CheckingCash:true,Quote.Money:null})
+            throw new InvalidOperationException("整店比较须等独立画面确认余额");
         Apply(Read(useful),false,false);Demo();tap("查看购买建议");tap("商店 · 筹款");Number("要留合计",7);
         tap("筹款 · 返回");tap("商店 · 整店比较");
         ok(See("选择").Contains(attack)&&See("选择").Contains(bird)&&See("理由").Contains("能天使"),"Tab 同样按主力和希望比较 "+See("选择")+" "+See("理由"));

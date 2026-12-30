@@ -86,6 +86,32 @@ public sealed partial class Shell
         var side=Meal.Diagnose(r,focus,false,included);
         ok(Meal.Sequence(r,side,99,8,trilogy).Length==0&&Meal.Sequence(r,side,18,1,trilogy[1]).Single().Complete,
             "本阶段只用已勾的人");
+        var rigRun=SampleCounters(goal,"机械师");
+        ok(Meal.CallFor(rigRun,"机械师",0,1)==null&&Meal.CallFor(rigRun,"机械师",1,3)==null,
+            "结构性原理 · 天赋与技能尚未解锁");
+        if(Meal.Black){
+            var setup=Meal.CallFor(rigRun,"机械师",1,1);
+            ok(setup is {Token:"结构性原理",CheckRig:true,Base:10,ConfirmPrice:true}&&setup.Summary.Contains("20 秒")&&
+                setup.Test(10,1,true,10,null)==null&&setup.Test(10,0,true,10,null,false) is {Fits:false,Spare:-1}&&
+                setup.Test(10,0,true,10,null,true) is {Fits:true,Spare:0},"结构性原理 · 装置单独查位");
+            foreach(var invalid in new[]{
+                new Goods("散轶诗简","收藏品",id:"wrong"),
+                new Goods("散轶诗简","收藏品",used:true),
+                new Goods("散轶诗简","收藏品"){Layers=0},
+                new Goods("结构性原理","零件",id:"rogue_6_scrap_M_11")}){
+                rigRun.Bag.Clear();rigRun.Bag.Add(invalid);
+                ok(Meal.CallFor(rigRun,"机械师",1,1)==setup,"结构性原理 · 错号、已用、耗尽及同名零件均不提供减免");
+            }
+            rigRun.Bag.Clear();rigRun.Bag.Add(new("散轶诗简","收藏品",id:"rogue_6_relic_legacy_134"));
+            var rig=Meal.CallFor(rigRun,"机械师",2,3);
+            ok(rig is {Slots:0,Discount:5,Estimate:5,CheckRig:false}&&rig.Summary.Contains("30 秒")&&
+                rig.Test(24,0,true,5,null) is {Fits:true,Left:19,Spare:0,Estimated:false}&&
+                rig.Test(7,1,true,5,null) is {Fits:true,Left:2,Spare:1}&&rig.Test(4,0,true,5,null) is {Fits:false,Left:-1},
+                "结构性原理 · 诗简免位不重减，两次落地与差一费");
+            ok(rig!=null&&rig.Test(5,0,true,null,null)==null&&rig.Test(10,1,false,5,null)==null&&
+                rig.Test(10,0,false,5,5) is {Fits:false,Spare:-1}&&rig.Test(10,1,false,5,5) is {Fits:true,Spare:0,Left:0},
+                "结构性原理 · 本人未下时另算费用和部署位");
+        }else ok(Meal.CallFor(rigRun,"机械师",2,3)==null,"结构性原理 · 不外推到其他主题");
         var cat=Meal.CallFor(r,"酒神",1,2)!;
         ok(cat is {Slots:0,Base:5}&&cat.Test(5,0,true,null,null) is {Fits:true,Spare:0,Left:0,Estimated:true}&&
            cat.Test(20,0,false,5,16) is {Fits:false,Spare:-1,Left:-1,Estimated:false},"猫5费免位，酒神本体另占");

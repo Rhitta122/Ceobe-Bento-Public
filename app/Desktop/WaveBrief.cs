@@ -24,6 +24,20 @@ internal static partial class LunchCoach
         var foe=Dangers.Value.GetValueOrDefault(id)?.enemies.FirstOrDefault(o=>o.id==w.Enemy&&o.min>0);
         return foe==null?"":$"第 {w.Wave} 波   {foe.name}   ·   {w.From} → {w.To}   R{w.Route}";
     }
+    // The device charges DP now. Its part is only a post-battle reward.
+    // Keep the comparison separate from inventory, ingots, and the wave solver.
+    internal static string VaultMargin(string id,int? cash,int? reserve)
+    {
+        if(!Black||id!="ro6_t_7")return "";
+        const int fee=50;
+        if(cash is not (>=0 and <=999))return "款到出货要 50 部署费。先填可用费，再看能否兼顾守线。";
+        int left=cash.Value-fee;
+        if(left<0)return $"款到出货还差 {-left} 点部署费，先守线。";
+        if(reserve is not (>=0 and <=999))return $"仅开装置后余 {left} 费。守线用量待核，先别急着开。";
+        int both=left-reserve.Value;
+        return both<0?$"首选留 {reserve} 费后，款到出货还差 {-both} 费。先保首选。":
+            $"首选留 {reserve} 费，再花 50 开一次，余 {both} 费。另核拾取人手和费用。";
+    }
     internal static Breakpoint[] Breaks(string stage)
     {
         static Breakpoint B(string t,string msg,int need)=>new(t,msg,Challenge.Block,need);
@@ -32,6 +46,32 @@ internal static partial class LunchCoach
         // These are milestones or trigger conditions. Never time a rush from the
         // configured wave index. A map may change phase without spawning a wave.
         switch(stage){
+            case "ro6_c_2":return new[]{
+                B("选一个口接敌","蓝门左右上下各有一格。先定人手守哪边，再用路障逐步封另外三边。缺费时先挡眼前会漏的一路。",1),
+                B("留费等改道","例如守右边，路障先左、再上、再下。若每块 10 费，三块加 11 费先锋和 24 费重装共要 65 费，分批下。路障也要等再部署。",1),
+                D("汇流时转火","把输出覆盖到汇流格和前一格，见角兽聚拢再交群伤。检查阻挡余量和技能空窗，别把已编队的治疗当成已经部署。")
+            };
+            case "ro6_n_7_2":case "ro6_e_7_2":
+                bool urgent=stage=="ro6_e_7_2";
+                return new[]{
+                    A(urgent?"紧急开局":"开局对空",urgent?
+                        "三个蓝门横向的掩体都没了。开局多 2 名战场深视炮手、4 名法术大师 A2。先护住第一处输出高台，检查 H13 到 G1 的对空。":
+                        "先看 H13 到 G1 的法术大师和蓝门前的掩体。对空够用再补地面，留一轮技能给下一批。"),
+                    A("校车接近","庆典校车近地悬浮，能载两名乘客，自身不攻击。先核 G11 到 G1 的射程，留一轮输出接乘客。别只看车还剩多少血。"),
+                    B("四挡缺口","G10 往 C1 的撼地遗众，单人要空出四挡。挡不住就提早集中高频火力，每 10 次有效损血能再叠一层流血。",4),
+                    D("马特奥上尉","看 B12 往 C1 的上尉。先确认能选中，再交爆发。若前排离场，先核部署位和再部署倒计时，准备好替补。")
+                };
+            case "ro6_t_7":return new[]{
+                D("打破保险柜","先守通往蓝门的路，再让输出覆盖保险柜。破柜后派干员到掉落格拾取。先保住防线，再争取在结束前多捡几件。"),
+                D("留人拾取","先用低费、已转好的牌去捡，核对能否落在奖励格。拾取后人若离场，别把这张牌算进守线。右边试算的是火力。"),
+                D("款到出货","装置亮起后，守得住再考虑花 50 部署费，战后得 1 个零件。箱满先想好留哪件，实际到账再记。")
+            };
+            // Random packs in level_rogue6_t-2. Do not add any one pack to the fixed wave index.
+            case "ro6_t_2":return new[]{
+                D("追踪真身","盯真圆仔上车。按车辆最初的上、中、下三排，分别守中、下、上路。已经换位又没跟住时，不指定一路，先留能转火的输出。"),
+                B("只拦真车","两辆替身车会在门前掉坑。拦真车须单人空出三挡，按战斗栏费用核对能否及时落地，也可在到门前击破。",3),
+                D("车破后接力","把第二段伤害留给下车的圆仔。注意车的位置和攻击覆盖，打掉车不等于结束。")
+            };
             case "ro6_b_6":return new[]{
                 B("先接豕兽","I10 来的狂暴凶豕兽一只占两挡。别让猎手先占掉余量。",2),
                 A("双线飞行","第 2、3 波看 F1 和 H1，核对 F12、D10 附近的对空覆盖。首领升空后重新核射程。"),

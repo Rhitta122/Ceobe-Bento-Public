@@ -194,6 +194,6 @@ internal static partial class LunchCoach
             return Stop("先保住接线与续航，核对漏怪或致命风险后再换。");
         var plus=start.Fit.Needs.Where(n=>after.Strength[n.Role]>start.Plan.Strength[n.Role]).Select(n=>n.Role).ToArray();
         if(plus.Length==0)return Stop("没有确认的分工提升，先保留原位。");
-        return new(true,"可考虑 "+inName+" 补"+Join(plus)+"。请再核部署费、站位与技能，编队未改。");
+        return new(true,"可考虑 "+inName+" 补"+GainRoles(plus,after,inName)+"。请再核部署费、站位与技能，编队未改。");
     }
 }

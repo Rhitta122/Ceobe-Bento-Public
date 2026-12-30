@@ -26,8 +26,18 @@ public sealed class Board
     // Extra geometry from two or more independent rolling observations. Not a new journal step.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public PanStrip? sweep{get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public AtlasTrail? atlas{get;set;}
+    // Replay boundary only. A refresh banner does not prove a successful
+    // purchase, a price, a new position or a training label.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool storyBreak{get;set;}
     // Transient numeric observations from this exact map only.
     [JsonIgnore] internal NodeSight.Icon[]? ScoutSight{get;set;}
+    // A real window can confirm a hand-placed or imported position without creating a
+    // second journal step. Never serialize that transient agreement.
+    [JsonIgnore] string? windowArrival;
+    [JsonIgnore] internal bool WindowAtManualPosition{
+        get=>windowArrival!=null&&windowArrival==Signature();
+        set=>windowArrival=value?Signature():null;
+    }
     // Only a stable pair of window observations may serve as a local training sample.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool observed{get;set;}
@@ -58,7 +68,13 @@ public sealed class Board
             foreach(var e in edges.Where(e=>e.Contains(n))){var other=e[0]==n?e[1]:e[0];if(distances[other]<0){distances[other]=distances[n]+1;queue.Enqueue(other);}}
         }return null;
     }
-    public string Signature()=>(MapMeters.For(this)?.Key??"")+(Garden==null?"":Garden.Signature()+"|")+(MindMap==null?"":MindMap.Signature()+"|")+gold+"|"+floor+"|"+template+"|"+string.Join(";",nodes.Select(n=>$"{n.row},{n.col},{n.type},{n.current}"))+"|"+(Garden!=null?GardenMap.Paths(edges):string.Join(";",edges.Select(e=>string.Join(",",e))));
+    public string Signature()=>(MapMeters.For(this)?.Key??"")+(Garden==null?"":Garden.Signature()+"|")+(MindMap==null?"":MindMap.Signature()+"|")+gold+"|"+floor+"|"+template+"|"+string.Join(";",nodes.Select(n=>$"{n.row},{n.col},{n.type},{n.current}"))+"|"+(Garden!=null?GardenMap.Paths(edges):PathKey());
+    string PathKey(){
+        // Scores may reorder the same visible roads between two captures.
+        // Only the list order is immaterial. Keep direction and multiplicity.
+        var paths=edges.Select(e=>string.Join(",",e));
+        return string.Join(";",MindMap==null?paths:paths.OrderBy(k=>k,StringComparer.Ordinal));
+    }
     public static Board Preview(Layout l) {
         var b=new Board{ok=true,source="构型预览",floor=l.floor,template=l.id};
         int Index(int[] pt) {
@@ -90,8 +106,23 @@ public sealed class Run
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public Bento.Strategy.Locker? Cabinet {get;set;}
     public long Id{get;set;} public DateTime At{get;set;}=DateTime.Now;
+    internal LiveWallet? Wallet;
+    // A contradictory layer is a reason to re-read, not permission to spend
+    // the last map balance. As with Wallet, this flag never enters the journal.
+    internal bool UnclearLayer;
+    // The pool is not a numbered floor. Keep the previous map for recall, but
+    // do not spend the new area's actions on that map. Never persist this flag.
+    internal bool PoolHold;
+    internal bool WindowOwns(string key)=>UnclearLayer||Wallet?.Known(this,key)==true;
+    internal string? Auto(string key)=>PoolHold&&key=="行动力"?null:Wallet?.Seen(this,key);
+    internal int? AutoNumber(string key)=>int.TryParse(Auto(key)?.Split('/')[0],out int n)?n:null;
+    internal string? Balance(string key){
+        if(PoolHold&&key=="行动力")return null;
+        if(!WindowOwns(key))return HudStats.GetValueOrDefault(key);
+        return LiveWallet.Manual(this,key)??Auto(key);
+    }
     public int? GoldOverride{get;set;}
-    [JsonIgnore]public int? Gold=>GoldOverride??(Map?.floor==Floor?Map?.gold:null);
+    [JsonIgnore]public int? Gold=>GoldOverride??(WindowOwns("源石锭")?AutoNumber("源石锭"):Map?.floor==Floor?Map?.gold:null);
     public int Floor{get;set;} public int Difficulty{get;set;}=-1; public string StageId{get;set;}="";
     public List<Goods> Bag{get;set;}=new(); public List<Step> Steps{get;set;}=new();
     public List<FogTrial> Forecasts{get;set;}=new();
@@ -140,6 +171,14 @@ public sealed class Run
     [JsonIgnore]public Stage? Stage=>Catalog.Stages.FirstOrDefault(s=>s.id==StageId);
     public void Log(string msg,Board? board=null)=>Steps.Add(new(DateTime.Now,msg,Floor,StageId,board));
     public void Take(Board b){
+        // A previous view is never a source for archived board fields.
+        var active=Wallet;bool held=UnclearLayer;
+        Wallet=null;UnclearLayer=false;
+        try { TakeBoard(b); }
+        catch { UnclearLayer=held;throw; }
+        finally { Wallet=active?.Matches(this)==true?active:null; }
+    }
+    void TakeBoard(Board b){
         if(Catalog.Topic=="blackflow" && b.Garden==null && b.MindMap==null && b.template is not ("sami" or "sarkaz" or "sui"))
             LunchCoach.Moved(this,Map,b);
         if(Floor!=b.floor)StageId="";
@@ -212,7 +251,7 @@ public static class Catalog{
         if(matches.Length==1){ambiguous=false;return matches[0];}return null;
     }
 }
-public sealed class Journal:IDisposable
+public sealed partial class Journal:IDisposable
 {
     public string Root{get;}
     readonly SqliteConnection db;

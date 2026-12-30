@@ -64,6 +64,31 @@ internal static partial class LunchCoach
         if(prev!=name||BG.Top(a)!=2||BG.Rank(r,name)!=1||!BattleAllowed(r,name)||OneBattle(r,name)||CanRehire(r,name))return null;
         return new(name,"假设进阶",2,"");
     }
+    // Compare one still-unassigned gift. A displayed phase says which skills
+    // are available, never which skill the player will equip in the next fight.
+    internal static string SpeedGift(GiftRecipient who)
+    {
+        const string check="先核技能和出手条件，固定间隔的效果另算。";
+        if(!Black||!who.Clear||who.Grade is <0 or >2||!People.Value.TryGetValue(who.Name,out var unit))return check;
+        var ready=unit.skills.Select((skill,i)=>(skill,slot:i+1)).Where(t=>t.skill.phase<=who.Grade).ToArray();
+        if(ready.Length==0)return check;
+        bool Has(string key)=>ready.Any(t=>t.skill.key==key);
+        if(who.Name=="遥"&&Has("skchr_haruka_2"))
+            return "若带二技能，治疗时受疗者身边有敌人才有法伤收益。攻速不加快自动充能，第二次开技才常驻。";
+        if(who.Name=="古米"&&Has("skchr_sunbr_1"))
+            return "备用军粮靠自动充能。若要更快攒出下一份治疗，先看回技，攻速帮不上。";
+        if(unit.branch=="summoner")
+            return "先看本人能否持续出手。若靠召唤物输出，还要另核它们能否获得攻速。";
+        string Slots(string kind)=>string.Join("、",ready.Where(t=>t.skill.l7?.type==kind&&
+            (who.Grade<2||t.skill.m3==null||t.skill.m3.type==kind)).Select(t=>t.slot));
+        string attack=Slots("INCREASE_WHEN_ATTACK"),time=Slots("INCREASE_WITH_TIME"),hurt=Slots("INCREASE_WHEN_TAKEN_DAMAGE");
+        if(attack.Length>0)return "带 "+attack+" 技能时，能连续打到敌人才有更多攻回机会。"+(time.Length>0?"自动回复的技能另算。":"留意接敌空档。");
+        if(hurt.Length>0)return "带 "+hurt+" 技能时靠受击回技。先看能否接敌，攻速不能替代受击。";
+        if(ready.All(t=>t.skill.l7?.type=="INCREASE_WITH_TIME"&&
+            (who.Grade<2||t.skill.m3==null||t.skill.m3.type=="INCREASE_WITH_TIME")))return "自动回复不随攻速加快。先看能否持续普攻或治疗，固定间隔的效果另算。";
+        return check;
+    }
+
     internal static string GiftEffect(int code)=>code switch{
         9=>"攻速 +50。先看需要持续普攻或靠攻击回技的人。",
         10=>"攻击 +100%，攻速 +50。技能禁用，自动技能也不能开。靠关键技能过关的人先避开。",
@@ -81,7 +106,7 @@ internal static partial class LunchCoach
         if(q.Result.Status==Actionability.Verify||Hope(run)==null&&q.Price>0)return "希望或条件待核，先不要算到这人身上。";
         if(q.Result.Loses.Length>0)return "先补回"+Join(q.Result.Loses)+"，别为一件藏品丢掉必要位置。";
         string fee=q.Price==0?"0 希望也可能用掉机会。":"";
-        if(q.Spend&&q.Result.Improves.Length>0)return fee+"眼前能补"+Join(q.Result.Improves)+"，急需时先保本战。";
+        if(q.Spend&&q.Result.Improves.Length>0)return fee+"眼前能补"+q.Gains()+"，急需时先保本战。";
         return fee+(last?"末券只看眼前收益和副作用。":"若能稳住本战，可先留给更合适的人。");
     }
 

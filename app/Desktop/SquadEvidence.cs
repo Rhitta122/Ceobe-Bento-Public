@@ -16,6 +16,8 @@ internal sealed class SquadEvidence
     internal readonly record struct Label(int Slot,string Name);
     internal sealed record Sample(long Serial,long Time,Slots Cells,string[] Aligned,
         bool Popup=false,bool Wide=false,bool Mask=false,bool Transitional=false){
+        internal bool Inset{get;init;}
+        internal bool Native{get;init;}
         internal Label[]? Observed{get;init;}
         internal Label[] Glyphs{get;init;}=Array.Empty<Label>();
     }
@@ -56,13 +58,15 @@ internal sealed class SquadEvidence
     // another operator, an intervening dialog or a different layout breaks it.
     readonly Dictionary<int,(string Name,long Since,long Last)> rows=new();
     int layout;
-    internal void BreakSlots(){rows.Clear();layout=0;}
+    bool inset,native;
+    internal void BreakSlots(){rows.Clear();layout=0;inset=native=false;}
     static bool Similar(string x,string y)=>x!=y&&((x is "珊比" or "蒂比")&&(y is "珊比" or "蒂比")
         ||(x is "余" or "令")&&(y is "余" or "令")
         ||(x is "铃兰" or "梓兰")&&(y is "铃兰" or "梓兰"));
     (string[] Names,bool NeedNext) AtSlots(Sample sample,string[] a,string[] b,bool fits)
     {
-        if(layout!=sample.Cells.Occupied)BreakSlots();
+        if(layout!=sample.Cells.Occupied||inset!=sample.Inset||native!=sample.Native)BreakSlots();
+        inset=sample.Inset;native=sample.Native;
         layout=sample.Cells.Occupied;
         var secondary=fits?b:Array.Empty<string>();
         var text=sample.Observed!.Where(p=>a.Contains(p.Name)||secondary.Contains(p.Name)).ToArray();
@@ -153,6 +157,7 @@ internal sealed class SquadEvidence
             sample.Wide?"宽屏布局只保留原读数，需逐名核对。":
             sample.Mask?"卡面可能被遮挡，请手动核实本战资格。":
             uncertain?"槽位或人数待核，未补名。":
+            sample.Inset&&emit.Length<count&&recheck?$"画面有 {count} 个编队位，已核 {emit.Length} 名候选。请停留一帧或手动核对。":
             emit.Length<count?(recheck||fits&&b.Length>emit.Length?"请停在编队页再读一帧。":"有名牌未读全，可手动补录。"):
             extra.Length>0?"两帧补读 "+extra.Length+" 人，确认后才记入。":"请核对姓名、技能和出战资格。";
         return new(emit,extra,overlap,note,clean?count:null,false){Recheck=recheck&&overlap.Length==0};

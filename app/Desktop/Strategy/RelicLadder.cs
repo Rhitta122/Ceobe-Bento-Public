@@ -10,6 +10,8 @@ namespace Bento.Strategy;
 // Recompute with the actual price before comparing a shop offer.
 public static class RelicLadder
 {
+    internal const string Mechanist="机械师";
+    internal const string EngineCheck="核对机械师精通。若奖励为标准引擎（邻接八格）或结构性原理（任意节点），只按实收的一件算。装载后再查余次和行动力。";
     public enum Band { T0,T1,T2,T3,Check,Risk,Blocked }
     public sealed record Line(Pick Pick,Band Grade,string Reason,decimal Order)
     {
@@ -136,6 +138,8 @@ public static class RelicLadder
             if(card is {} reward)
                 note+="。按当前品级"+(reward.Gold==0?"不返锭":"另得 "+reward.Gold+" 锭")+
                     (reward.Hope>0?"、希望 +1":"，卡本身不加希望")+"，先付足标价。";
+            if(i.Theme==6&&current.Any(a=>a.Name==Mechanist))
+                note+="　仅选机械师时，"+EngineCheck;
             return As(Band.T2,note) with{Promotion=true};
         }
         if(p.Priority is Tier.Focus or Tier.Core or Tier.Useful){
@@ -203,7 +207,136 @@ public static class RelicLadder
         return line with{Reason=why};
     }
 
+    // Compare confirmed, ordinary Blackflow drops only. A full catalog,
+    // a shop quote or a pending/goal offer must keep its original advice.
+    static RelicEconomy.Delta? PlainHope(RelicShelf shelf,Line row)
+    {
+        var offer=row.Pick.Entry;
+        var item=offer.Candidate.Item;
+        if(shelf.Scene.Theme!=6||item.Theme!=6||shelf.Item(item.Id)!=item||shelf.Has(item)||
+           !offer.Confirmed||offer.RequiredForGoal||offer.Price!=0||row.Pick.Priority!=Tier.Check||
+           row.Rescue||row.GoalReview||row.Synergy||row.Inspect||row.ProjectedGrowth||
+           row.Grade is not (Band.T1 or Band.T2))return null;
+        return RelicEconomy.Read(item) is {Hope:>0,Gold:0,Hp:0,Cap:0,Shields:0,Vision:0,Weight:0,Purify:0} d&&
+            row.Order==d.Hope?d:null;
+    }
+
+    // Only give precedence to a strict superset at identical hope. A
+    // squad slot never counts as a deployment slot, or vice versa.
+    static Line[] FreeTies(RelicShelf shelf,Line[] rows)
+    {
+        if(rows.Length is <2 or >12||shelf.Scene.Theme!=6||shelf.Missing.Length!=0||
+           rows.Select(r=>r.Pick.Entry.Candidate.Item.Id).Distinct().Count()!=rows.Length)return rows;
+        var gains=rows.Select(r=>PlainHope(shelf,r)).ToArray();
+        if(gains.Any(d=>d==null))return rows;
+        foreach(var g in Enumerable.Range(0,rows.Length).GroupBy(i=>(rows[i].Grade,rows[i].Order))){
+            var ix=g.ToArray();
+            if(ix.Length<2)continue;
+            int winner=Array.FindIndex(ix,i=>ix.All(j=>i==j||
+                gains[i]!.Slots>=gains[j]!.Slots&&gains[i]!.Deployment>=gains[j]!.Deployment&&
+                (gains[i]!.Slots>gains[j]!.Slots||gains[i]!.Deployment>gains[j]!.Deployment)));
+            if(winner<=0)continue;
+            var best=rows[ix[winner]];
+            for(int k=winner;k>0;k--)rows[ix[k]]=rows[ix[k-1]];
+            rows[ix[0]]=best;
+        }
+        return rows;
+    }
+
+    internal static string FreeChoice(RelicShelf shelf,Line[] rows,int? gap)
+    {
+        if(rows.Length!=2||shelf.Missing.Length!=0||gap is <=0 or >999||
+           PlainHope(shelf,rows[0]) is not {} a||PlainHope(shelf,rows[1]) is not {} b)return "";
+        var first=rows[0].Pick.Entry.Candidate.Item;
+        var second=rows[1].Pick.Entry.Candidate.Item;
+        if(first.Id==second.Id||a.Hope<b.Hope)return "";
+        const string stop="先核券价，到账后再招。";
+        if(a.Hope==b.Hope){
+            if(a.Slots==b.Slots&&a.Deployment==b.Deployment)return "";
+            string opening=$"若只能选一件，每件都给 {a.Hope} 希望。";
+            if(gap>a.Hope)opening+=$"选任一件仍差 {gap-a.Hope} 希望。";
+            if(a.Slots>=b.Slots&&a.Deployment>=b.Deployment)
+                return opening+$"{first.Name}还能多给"+(a.Slots>b.Slots?$" {a.Slots-b.Slots} 个编队位":"")+
+                    (a.Slots>b.Slots&&a.Deployment>b.Deployment?"和":"")+(a.Deployment>b.Deployment?$" {a.Deployment-b.Deployment} 个同时部署位":"")+"，能用上就先看它。"+stop;
+            if(a.Slots<=b.Slots&&a.Deployment<=b.Deployment)return "";
+            return opening+$"关键替补带不进队就看{(a.Slots>b.Slots?first:second).Name}，同场少一人就看{(a.Deployment>b.Deployment?first:second).Name}。"+stop;
+        }
+        if(a.Slots!=0||a.Deployment!=0||b.Slots+b.Deployment==0)return "";
+        string extra=$"{first.Name}多给 {a.Hope-b.Hope} 希望";
+        string seats=b.Slots>0&&b.Deployment>0?"带上关键替补，或让关键干员同时在场":b.Slots>0?"带上关键替补":"让关键干员同时在场";
+        string lead="若只能选一件，";
+        if(gap==null)return lead+$"{extra}。若能靠{second.Name}{seats}，可优先看它。缺口按券价加额外预留，再减现有希望。"+stop;
+        if(gap<=b.Hope)return lead+$"两件都能补足。若{second.Name}能帮你{seats}，先看它。还要连招时，{extra}。"+stop;
+        if(gap<=a.Hope)return lead+$"补足缺口要选{first.Name}。选{second.Name}仍差 {gap-b.Hope} 希望。"+stop;
+        return lead+$"两件都不够。选{first.Name}仍差 {gap-a.Hope}，选{second.Name}仍差 {gap-b.Hope}。看更便宜的替代，或暂时不招。";
+    }
+
+    // A manually stated shortage is for one ticket. Compare only adjacent
+    // like-for-like rows. Never move a choice past life, seats or goal advice.
+    static void ForThisTicket(RelicShelf shelf,Line[] rows,int gap)
+    {
+        if(rows.Length is <2 or >12||shelf.Scene.Theme!=6||shelf.Scene.Coins is not int coins||
+           shelf.Missing.Length!=0||rows.Select(r=>r.Pick.Entry.Candidate.Item.Id).Distinct().Count()!=rows.Length)return;
+        bool Eligible(Line row,out RelicEconomy.Delta d)
+        {
+            var p=row.Pick;
+            var e=p.Entry;
+            var b=e.Candidate.Item;
+            d=RelicEconomy.Read(b)!;
+            return b.Theme==6&&b==shelf.Item(b.Id)&&!shelf.Has(b)&&b.Grant==0&&!e.RequiredForGoal&&
+                e.Candidate.Stacks==null&&e.Candidate.Owners?.Length is not >0&&e.Confirmed&&
+                e.Price is int price&&price>=0&&price<=coins-shelf.Reserve&&p.Remaining==coins-price&&
+                row.Grade==Band.T1&&p.Priority==Tier.Check&&p.People.Length==0&&
+                !row.Rescue&&!row.Synergy&&!row.Inspect&&!row.GoalReview&&!row.ProjectedGrowth&&
+                d is {Hope:>0,Gold:0,Hp:0,Shields:0,Vision:0,Weight:0,Purify:0}&&
+                d.Hope>=gap&&row.Order==d.Hope&&(d.Cap==0||RelicMargin.Flask(b)>0);
+        }
+        // Check the entire quote. A partial comparison could bury a free choice
+        // or a cheaper item that also solves a squad or deployment limit.
+        int start=-1,best=-1,low=int.MaxValue;
+        bool mixed=false;
+        for(int i=0;i<rows.Length;i++){
+            var row=rows[i];
+            if(!Eligible(row,out var reward)){
+                if(reward!=null&&reward.Hope>=gap)return;
+                continue;
+            }
+            bool seat=reward.Slots>0||reward.Deployment>0;
+            if(start<0){
+                if(seat||reward.Cap>0)return;
+                start=i;
+            }
+            int price=row.Pick.Entry.Price!.Value;
+            if(price<low){best=i;low=price;}
+            mixed|=seat||price==0;
+        }
+        if(start<0||best==start)return;
+        var first=rows[start];
+        var offer=first.Pick.Entry;
+        var pick=rows[best];
+        string other=pick.Pick.Entry.Candidate.Item.Name;
+        if(mixed){
+            string note=low==0?$"若{other}确为 0 锭，已够补这张券，不必另花钱。":
+                $"{other}花 {low} 锭也够补这张券，先核对携带和部署需求。";
+            rows[start]=first with{Reason=first.Reason+"。"+note};
+            return;
+        }
+        for(int j=start;j<best;j++)
+            if(!Eligible(rows[j],out var prior)||prior.Cap>0)return;
+        int high=offer.Price!.Value;
+        string name=offer.Candidate.Item.Name;
+        string why=$"只补本券，比{name}少花 {high-low} 锭。";
+        if(first.Order>pick.Order)why+=$"若要连招，{name}多给 {first.Order-pick.Order} 希望。";
+        Array.Copy(rows,start,rows,start+1,best-start);
+        rows[start]=pick with{Reason=pick.Reason+"。"+why};
+    }
+
     public static Line[] Rank(RelicShelf shelf,Offer[] options,int? hopeGap=null,Growth[]? growth=null,RelicOutlook? plan=null)
+        =>RankSelection(shelf,options,hopeGap,growth,plan,true);
+
+    // A zero sticker price is still a shop quote. Preserve it in the budget
+    // without promoting it via the mutually exclusive drop tie-break.
+    internal static Line[] RankSelection(RelicShelf shelf,Offer[] options,int? hopeGap,Growth[]? growth,RelicOutlook? plan,bool dropsOnly)
     {
         if(hopeGap is <=0 or >999)throw new ArgumentOutOfRangeException(nameof(hopeGap));
         plan??=RelicOutlook.Empty(shelf.Scene.Theme);
@@ -226,7 +359,7 @@ public static class RelicLadder
             var listed=options.Select(o=>o.Candidate.Item.Id).ToHashSet(StringComparer.Ordinal);
             compare=shelf.Catalog.Any(b=>!b.Initial&&!listed.Contains(b.Id)&&!shelf.Has(b));
         }
-        return shelf.Choose(options).Select(p=>Assess(shelf,p,hopeGap,models))
+        var ranked=shelf.Choose(options).Select(p=>Assess(shelf,p,hopeGap,models))
             .Select(x=>FieldLinks.ForOffer(ExpeditionAdvice.Apply(x,shelf,plan),shelf,models))
             .Select(x=>CorrectForm(FieldLinks.Opportunity(x,shelf,hopeGap),shelf))
             .OrderBy(x=>x.Grade==Band.T0?0:x.Rescue?1:x.GoalReview?2:3)
@@ -236,6 +369,8 @@ public static class RelicLadder
                 (RelicEconomy.Read(x.Pick.Entry.Candidate.Item)?.Gold??0)-(x.Pick.Entry.Price??0):0)
             .ThenBy(x=>x.Pick.Entry.Price).ThenBy(x=>x.Pick.Entry.Candidate.Item.Id,StringComparer.Ordinal)
             .ToArray();
+        if(hopeGap is int gap&&compare)ForThisTicket(shelf,ranked,gap);
+        return compare&&dropsOnly?FreeTies(shelf,ranked):ranked;
     }
 
     public static Line[] Catalog(RelicShelf shelf,int? hopeGap=null,Growth[]? growth=null,RelicOutlook? plan=null)

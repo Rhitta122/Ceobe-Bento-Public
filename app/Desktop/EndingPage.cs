@@ -23,7 +23,13 @@ public sealed partial class Shell {
     }
     string EndingSummary(){
         if(run.Done)return "本局已结算　·　查看原计划";
-        if(endingHit is {Specific:true})return endingHit.Label;
+        if(endingHit is {Specific:true}){
+            if(Catalog.Topic=="blackflow"&&Active(run)&&(live??(floating&&!previewHud?null:run.Map)) is {} here){
+                if(LunchCoach.ChainLocked(run))return "已保护证据，本战不能离开。先完成战斗，转层后重核资源。";
+                if(LunchCoach.PursuitHere(run,here))return LunchCoach.PursuitNotice;
+            }
+            return endingHit.Label;
+        }
         if(Catalog.Topic=="blackflow"&&Active(run)&&(live??(floating&&!previewHud?null:run.Map)) is {} map){
             var path=EndingRoute.Flow(run,map);
             if(path.Length>0)return path;
@@ -41,6 +47,8 @@ public sealed partial class Shell {
         foreach(var b in All){
             bool on=ids.Contains(b.Id);
             var key=Named(B(b.Title,()=>OpenEndings(b.Id),on?Skin.Banner:Skin.Surface,on?Skin.InkOnAccent:Skin.Light,36,null,3),"结局 · "+b.Title,b.Unlock+"\n"+b.Steps[0].Task);
+            key.Content=H(MarginOf(StorySeal(b.Title,21,on?Skin.InkOnAccent:Skin.Accent,false),M(0,0,4)),
+                T(b.Title,13,on?Skin.InkOnAccent:Skin.Light,true));
             key.Width=Math.Floor(534d/All.Length)-3;key.Margin=M(3);key.FontSize=13;
             key.BorderThickness=M(0,0,0,on?3:1);key.BorderBrush=C(on?Skin.Tab:Skin.Stroke);
             row.Children.Add(key);
@@ -85,8 +93,10 @@ public sealed partial class Shell {
             var key=Named(B("",()=>Focus(s.Id),focus?Skin.Banner:Skin.Tile,Skin.Light,60,null,12),"查看"+s.Title);
             key.HorizontalContentAlignment=HorizontalAlignment.Stretch;key.Margin=M(0,0,0,5);
             string ink=focus?Skin.InkOnAccent:Skin.Light;
-            key.Content=Pair(H(Latin("0"+s.Id,21,ink),MarginOf(T(s.Title,16,ink,true),M(15))),
-                    T(planned?"已选  ✓":"›",13,focus?ink:Skin.Accent,true));
+            key.Content=Pair(Left(H(MarginOf(StorySeal(s.Title,41,focus?ink:Skin.Accent,true),M(0,0,9)),
+                    MarginOf(Latin("0"+s.Id,14,focus?ink:Skin.Second),M(0,0,8))),T(s.Title,16,ink,true)),
+                    T(planned?"已选 ✓":"›",13,focus?ink:Skin.Accent,true));
+            key.ToolTip=s.Unlock+"\n"+s.Steps[0].Task;
             key.BorderThickness=M(planned?4:0,0);key.BorderBrush=C(Skin.Tab);list.Children.Add(key);
         }
         list.Children.Add(WrapText(BranchCaution(),13,Skin.Second,M(0,9,4)));
@@ -103,6 +113,7 @@ public sealed partial class Shell {
         toggle.IsEnabled=edit;
         var detail=V(Pair(Headline(branch.Title,23,Skin.Light),toggle),
             WrapText("解锁条件　"+branch.Unlock,14,Skin.Second,M(0,3)));
+        if(Catalog.Topic=="blackflow"&&id==4)detail.Children.Add(SunGuide());
         if(Catalog.Sami&&id==4)
             detail.Children.Add(MarginOf(VariantKey(SamiVariants.Sand,game,"黄沙幻境　/　四向风沙与加固"),M(0,6)));
         if(conflict.Length>0)detail.Children.Add(WrapText("改线将移除 "+string.Join("、",conflict.Select(j=>All[j-1].Title))+"，其他目标保留。",13,Amber));
@@ -146,7 +157,7 @@ public sealed partial class Shell {
                 }
                 strip.Children.Add(MarginOf(picks,M(0,5)));
             }
-            var piece=Boxed(strip,now?Skin.Tile:Skin.Surface,0,10,M(0,7,0,0));
+            var piece=Boxed(IllustratedStep(s,strip),now?Skin.Tile:Skin.Surface,0,10,M(0,7,0,0));
             piece.BorderThickness=M(3,0);piece.BorderBrush=C(now?Skin.Tab:Skin.Stroke);detail.Children.Add(piece);
         }
         var columns=new Grid();
@@ -163,4 +174,3 @@ public sealed partial class Shell {
         return frame;
     }
 }
-

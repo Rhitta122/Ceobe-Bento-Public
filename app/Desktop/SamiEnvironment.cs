@@ -15,7 +15,7 @@ internal static class SamiEnvironment {
     // events would mask changes caused by battles and cipher declarations.
     internal static string Collapse(Run r,int delta,string action){
         if(delta==0||r.Difficulty is <0 or >15||
-            !int.TryParse(r.HudStats.GetValueOrDefault("坍缩值"),out int n)||n is <0 or >999)return "";
+            !int.TryParse(r.Balance("坍缩值"),out int n)||n is <0 or >999)return "";
         int next=Math.Max(0,n+delta);
         int oldLevel=IceData.Level(r.Difficulty,n),level=IceData.Level(r.Difficulty,next);
         string shift=level==oldLevel?$"仍为 {level} 级":$"{oldLevel} → {level} 级";

@@ -18,7 +18,7 @@ internal static class DraftGuide
         return normal+(difficulty>=6?1:0)-(plan==1?2:0);
     }
     internal static int? Hope(Run r){
-        var parts=r.HudStats.GetValueOrDefault("希望","").Replace('／','/').Split('/');
+        var parts=(r.Balance("希望")??"").Replace('／','/').Split('/');
         if(parts.Length>2||!int.TryParse(parts[0],out int value)||value is <0 or >9999)return null;
         if(parts.Length==2&&(!int.TryParse(parts[1],out int total)||total<value||total>9999))return null;
         return value;

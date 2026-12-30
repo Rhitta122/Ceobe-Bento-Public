@@ -74,9 +74,9 @@ public sealed partial class Shell
     }
     void OpenHome(){if(!OnHome||previewHud)Nav(HomeIndex);}
     string AreaCaption=>run.Floor>0&&run.Floor<Catalog.Names.Length?Catalog.Names[run.Floor]:"尚未定位";
-    string Stock(string name)=>run.HudStats.GetValueOrDefault(name,"—");
+    string Stock(string name)=>(run.Balance(name)??"—");
     string StockKey(){
-        if(Catalog.Sarkaz)return run.Map?.MindMap?.Meter.Ideas?.ToString()??"—";
+        if(Catalog.Sarkaz)return run.Auto("构想")??run.Map?.MindMap?.Meter.Ideas?.ToString()??"—";
         if(Catalog.Sui)return GardenData.Ticket(run)?.ToString()??"—";
         if(!Catalog.Sami)return Stock("行动力");
         if(run.Map is Board m&&m.floor==run.Floor&&SignalFor(m) is (int n,true))return n.ToString();

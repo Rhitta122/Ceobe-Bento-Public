@@ -9,13 +9,22 @@ public sealed class SarkazMemory
 {
     sealed record Intent(Board From,int Index,long Time,string Prompt,int Squad,int Difficulty,int Unit,
                          string Context,bool Horn,int[] Recent,double[] Prior);
-    Board? last,armed,whole,after;
+    Board? last,armed,whole,after,beforeChange;
     Intent? pending;
     long stamp,armedAt,seenAt;
     bool committed;
+    internal bool AwaitingPicture=>pending==null&&last!=null&&!committed;
+    // The journal outlives a capture session. A provisional first frame
+    // cannot consume the boundary. This flag never changes payment data.
+    bool replayInterrupted=true,away;
+    void Fence(){replayInterrupted=true;away=false;}
     public int Delay=>pending!=null?180:armed!=null?250:last!=null?(committed?500:260):980;
+    internal void InterruptCapture(AtlasSweep sweep){
+        Reset();
+        sweep.Reset();
+    }
     public void Reset(){
-        last=armed=whole=after=null;pending=null;committed=false;stamp=armedAt=seenAt=0;
+        last=armed=whole=after=null;pending=null;committed=false;Fence();stamp=armedAt=seenAt=0;
     }
     public static Board Copy(Board b)=>JsonSerializer.Deserialize<Board>(JsonSerializer.Serialize(b))!;
     static bool Sure(Board b,int i)=>i>=0&&i<b.nodes.Count&&b.nodes[i].type!="未知"&&!b.nodes[i].manual&&
@@ -39,7 +48,7 @@ public sealed class SarkazMemory
         return anchors>=2;
     }
     public void Prompt(string tag,Run run,long now){
-        last=after=null;committed=false;
+        last=after=null;committed=false;Fence();
         if(tag is not ("paid" or "free")){pending=null;armed=null;return;}
         if(pending!=null&&tag==pending.Prompt&&now>=pending.Time&&now-pending.Time<=6500)return;
         pending=null;var pre=armed;armed=null;
@@ -77,15 +86,44 @@ public sealed class SarkazMemory
         return a.nodes.Zip(b.nodes).All(p=>Math.Abs(p.First.x-p.Second.x)<.009&&Math.Abs(p.First.y-p.Second.y)<.009);
     }
     public void Gap(long now){
-        armed=last=after=null;committed=false;
+        armed=last=after=null;committed=false;Fence();
         if(pending!=null&&(now<pending.Time||now-pending.Time>2600))pending=null;
         if(now<seenAt||now-seenAt>5500)whole=null;
+    }
+    // A short blind interval is not a new map. Fence only a confirmed
+    // same-name first column that could otherwise reuse off-screen nodes.
+    static bool DrawerAtRisk(Run run,Board map){
+        if(run.Map?.floor!=map.floor)return false;
+        var s=run.Steps.LastOrDefault(p=>p.board!=null||p.glimpse!=null);
+        if((s?.board??s?.glimpse) is not {Here:null,
+           MindMap:{Captured:true,Selected:<0,Onscreen:null,Meter.Complete:true} prior} old||
+           old.floor!=map.floor||old.nodes.All(n=>n.col<2)||map.Here!=null||
+           map.MindMap is not {Onscreen:null} now)return false;
+        bool drawing=old.atlas is {Cells.Length:>0} trail&&trail.Cells.Length>old.nodes.Count;
+        if(!drawing&&!(old.storyBreak&&prior.Meter!=now.Meter))return false;
+        var left=old.nodes.Where(n=>n.col==0).ToArray();
+        if(left.Length is <3 or >4||left.Any(n=>n.type!=left[0].type))return false;
+        if(now.Selected<0){
+            var next=map.nodes.Where(n=>n.col==0).ToArray();
+            return next.Length==left.Length&&next.All(n=>n.type==left[0].type);
+        }
+        return map.edges.Count==0&&map.nodes.Count==left.Length&&map.nodes.All(n=>n.col==0&&n.type==left[0].type);
     }
     public SarkazFrame Observe(Board b,Run run,long now){
         if(!b.auto||b.floor<1||!SarkazTravel.Valid(b)||b.MindMap!.ManualMeter||b.MindMap.CheckedPrices.Count>0||b.nodes.Any(n=>n.manual)||run.Sarkaz==null){
             Reset();return new(null,null,"待核对地图");
         }
         if(now<=stamp||now-stamp>8500)Reset();
+        if(last is {MindMap:{} prior}&&(last.floor!=b.floor||prior.UiMode!=b.MindMap.UiMode||
+           prior.Meter.Complete&&b.MindMap.Meter.Complete&&prior.Meter!=b.MindMap.Meter))
+            Fence();
+        if(replayInterrupted&&!away&&run.Map is {} origin&&last is {} earlier&&
+           earlier.floor==origin.floor&&b.floor==origin.floor&&
+           earlier.Signature()!=origin.Signature()&&b.Signature()!=origin.Signature())away=true;
+        // The changed tile can leave the viewport before it becomes stable.
+        // Fence the next accepted view at the preceding journal entry, even
+        // if a prompt or a gap has interrupted the rolling reader.
+        if(b.MindMap.Changed&&run.Map is {MindMap.Changed:false} active)beforeChange=active;
         if(whole!=null&&(whole.floor!=b.floor||now-seenAt>5500))whole=null;
         bool steady=now-stamp<=2500&&Steady(last,b);
         bool valid=b.MindMap.Meter.Complete&&Sure(b,Pick(b));
@@ -106,7 +144,17 @@ public sealed class SarkazMemory
         committed=steady||result!=null;
         last=b;stamp=now;
         if(!committed)return new(null,null,pending==null?"等待第二帧确认":"确认刷新结果中");
+        bool changed=beforeChange!=null&&beforeChange==run.Map&&beforeChange.floor==b.floor;
+        beforeChange=null;
+        if(changed&&result==null)whole=null;
         Board map=SarkazScroll.Join(whole,b,result!=null);
+        bool risk=replayInterrupted&&DrawerAtRisk(run,map);
+        // A repeated still frame did not revisit any of the hidden columns.
+        // Defer the cut until the drawer opens or we actually move and return.
+        bool same=risk&&!changed&&!away&&run.Map!.Signature()==map.Signature();
+        map.storyBreak=changed||risk&&!same;
+        replayInterrupted=same;
+        away=false;
         map.observed=true;
         if(result!=null){
             var s=map.MindMap!;
@@ -117,7 +165,16 @@ public sealed class SarkazMemory
             else s.Refreshes[i]=effects.MaxRolls; // cannot assume another chance on a resumed run
             s.FirstKnown=s.FirstUsed=true;
         }
-        whole=Copy(map);seenAt=now;
+        // Detail overlays may retain only a single column. Its confirmed
+        // counters still flow to the reader, but a crop is not a new full
+        // reference and cannot extend the 5.5s alignment time limit.
+        if(b.nodes.Any(n=>n.col!=b.nodes[0].col)){
+            whole=Copy(map);seenAt=now;
+        }else if(whole!=null&&(whole.MindMap?.UiMode!=b.MindMap.UiMode||result!=null||
+                 b.MindMap.Changed||whole.template!=b.template||!b.MindMap.Meter.Complete||
+                 whole.MindMap.Meter!=b.MindMap.Meter||b.MindMap.Unclear.Count!=0||
+                 b.nodes.Count<2||whole.nodes.GroupBy(n=>n.col).Count(col=>col.Count()==b.nodes.Count&&
+                     b.nodes.All(p=>p.type!="未知"&&col.Any(q=>q.row==p.row&&q.type==p.type)))!=1))whole=null;
         return new(map,result,result==null?map.message:
             $"已核对 · {SarkazData.Name(result.Before)} → {SarkazData.Name(result.After)}　"+(result.Free?"免费":"消耗 1 缕"));
     }
@@ -159,6 +216,9 @@ public static class SarkazScroll
             if(!matches.Select(i=>fresh.nodes[i].col).Distinct().Any(c=>
                  old.nodes.Where(q=>q.col==c+shift).Select(q=>q.row).OrderBy(y=>y)
                     .SequenceEqual(fresh.nodes.Where(q=>q.col==c).Select(q=>q.row).OrderBy(y=>y))))continue;
+            int anchor=fresh.nodes[matches[0]].col;
+            if(!at&&matches.All(i=>fresh.nodes[i].col==anchor)&&
+               (AtlasUnion.RepeatedStory(fresh,anchor)||AtlasUnion.RepeatedStory(old,anchor+shift)))return null;
             if(answer.HasValue)return null;
             answer=shift;
         }

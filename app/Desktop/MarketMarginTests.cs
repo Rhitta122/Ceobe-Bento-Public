@@ -131,7 +131,12 @@ public sealed partial class Shell
         ok(Read("希望 "+gamma.Name).Contains("2–"+(1+gain)),"筹款同价区间一致");
         tap("筹款 · 移除预算");ok(Read("现钱上限")=="","只清试算");
         tap("筹款 · 返回");tap("关闭购物建议");
-        Apply(msg,false,false);Demo();tap("查看购买建议");tap("商店 · 筹款");fundSelect["可刷"](s.RollsLeft);
+        Apply(msg,false,false);
+        if(MarketFor(true)!=null)throw new InvalidOperationException("导图复送不能变为浮栏实况");
+        ApplyObserved(msg with{},false,false,Environment.TickCount64-450);
+        if(MarketFor(true) is not {CheckingCash:true,Quote.Money:null})
+            throw new InvalidOperationException("导图后的首张实况不能核准余额");
+        Apply(msg with{},false,false);Demo();tap("查看购买建议");tap("商店 · 筹款");fundSelect["可刷"](s.RollsLeft);
         if(t==5){Number("本次票价",2);Number("手里票券",3);}
         if(t==6)Number("本次锭价",4);
         Number("第一件",12);Number("第二件",12);shot("hud",1600,900);

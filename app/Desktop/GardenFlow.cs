@@ -19,6 +19,7 @@ public sealed partial class Shell
     bool gardenHold,gardenRite,gardenTeam;int gardenFilter;
     GardenRun Garden=>GardenData.Info(run);
     void ResetGarden(){
+        ResetArbor();
         tracedBoard=null;tracedGoal=-1;tracedWay=null;CancelPresentation();gardenSaved=false;stashChoice="pioneer";
         visitShelf=visitIndex=0;visitTerms="";
         ClearGardenLookup();gardenCadence.Reset();gardenSeen=0;gardenTab=0;gardenGoal=2;gardenNode=gardenVisit=gardenReview=-1;gardenFilter=0;gardenRite=gardenTeam=gardenHold=false;
@@ -47,6 +48,7 @@ public sealed partial class Shell
         });
     }
     void GardenGo(bool game,int tab){
+        if(gardenTab==6&&tab!=6)ClearArborPreview();
         if(tab!=2){gardenSaved=false;CancelPresentation();}
         gardenTab=tab;
         if(game){mode="地图";RefreshHud();}else Nav(0);
@@ -123,6 +125,9 @@ public sealed partial class Shell
                     }
                     sceneKey=GardenData.Area(b.floor);
                     if(manual){gardenNode=-1;GardenGo(false,0);}
+                }else if(!fromFile&&recent&&autoPrev!=""&&GardenSlide.Confirm(older,b,now-gardenSeen) is {} strip&&GardenSlide.Adds(run,strip)){
+                    Change(r=>r.Steps.Add(new Step(strip.time,"滑动中 · 仅回看路线",strip.floor,r.StageId){glimpse=strip}),false);
+                    msg="已记住滑动中的路线 · 位置待停稳确认";
                 }else msg="已定位 "+GardenData.Area(b.floor)+" · 等下一帧复核";
                 autoPrev=fromFile?"":signature;gardenSeen=fromFile?0:now;
             }
@@ -151,4 +156,3 @@ public sealed partial class Shell
         if(floating&&mode==""&&(prior!=live?.Signature()||prevStage!=ShownStage()?.id))RefreshHud();
     }
 }
-

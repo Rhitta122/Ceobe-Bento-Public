@@ -356,7 +356,7 @@ internal static class BossGuide {
         SetRank(r,name,pick.Promote||pick.Direct?2:Math.Min(1,Top(pick.Person)));
         // A hope change can include discounts, refunds or a different ticket.
         // Never infer a new balance from the suggested price.
-        if(pick.Cost>0)r.HudStats.Remove("希望");
+        if(pick.Cost>0){r.HudStats.Remove("希望");r.Wallet?.Forget("希望");}
         r.Log("确认"+pick.Action+" · "+name+(pick.Cost>0?" · 希望待核":""));
         return true;
     }

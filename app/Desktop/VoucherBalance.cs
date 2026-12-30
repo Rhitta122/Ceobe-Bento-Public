@@ -19,7 +19,7 @@ internal static partial class LunchCoach
            q.Verb=="应急"||!q.Result.Bid.Eligible||!q.Fits||q.Result.Status is Actionability.OffTeam or Actionability.Invalid||
            q.Ticket.Temporary||q.Ticket.AdvanceOnly||Hope(r) is not int amount||amount is <0 or >999)return "";
         int price=q.Price.Value;
-        var raw=r.HudStats.GetValueOrDefault("希望","").Replace('／','/').Split('/');
+        var raw=(r.Balance("希望")??"").Replace('／','/').Split('/');
         bool capped=raw.Length==2&&int.TryParse(raw[0],out int seen)&&seen==amount;
         if(price+amount>999||capped&&(!int.TryParse(raw[1],out int top)||top<price+amount))
             return "倒推会超过上限，请取消选中再核对实价和希望。";

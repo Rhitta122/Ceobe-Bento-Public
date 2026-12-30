@@ -18,7 +18,7 @@ public sealed partial class Shell
             left.Children.Add(WrapText(rosterWarning,13,Skin.Second,M(0,2,0,6)));
         bool partial=lunchTrial!=null;
         var right=V(LunchHeading(partial?"TRIAL    /    本阶段试算":"SKILLS    /    技能预排",
-            partial&&v.Active.Length==0?"先选这阶段能用的人":v.Gap,
+            partial&&v.Active.Length==0?"先选这阶段能用的人":Meal.Solo(v)?"先核对手，再选一人":v.Gap,
             partial?"名单和手选技能仅本页有效。切页后恢复目标关备战，实际冷却和费用看现场。":
             "每人只用一个技能。点右侧可指定技能，作用于本局的"+(target==null?"未选关预案":"当前目标关")+"。技力差按基础面板，实战看技力条。"));
         if(target!=null&&full.Active.Length>0&&!run.Done&&storyTrial==null)TrialTools(right,game,full);
@@ -63,7 +63,7 @@ public sealed partial class Shell
                 if(gaps.Length>0)left.Children.Add(LunchLine("专项缺口",string.Join("、",gaps.Take(4)),true));
             }
             if(v.Reasons.Length>0){
-                left.Children.Add(Rule());left.Children.Add(T("配置线索    /    只列相关敌人",12,Skin.Accent,true));
+                left.Children.Add(Rule());left.Children.Add(T(Meal.Solo(v)?"对手备查    /    仅看选中的一位":"配置线索    /    只列相关敌人",12,Skin.Accent,true));
                 foreach(string line in v.Reasons)left.Children.Add(WrapText(line,13,Skin.Light,M(0,5)));
                 left.Children.Add(WrapText("数量按本关配置上下界。能力含条件触发，召唤、临时变化和高难加成另看机制。",12,Skin.Ghost,M(0,7)));
             }else if(v.Tactics.Length==0)
@@ -99,12 +99,16 @@ public sealed partial class Shell
             }
         }
         if(v.Active.Length==0&&!partial)right.Children.Add(WrapText("本局还没有可核对的出战成员。",13,Skin.Second));
-        if(v.Fit.Capacity>0){
+        if(Meal.Solo(v))
+            right.Children.Add(WrapText("搏杀  /  下方是可选干员的技能预案。按当前亮牌核对一人，不把全队的能力加在一起。",13,Skin.Light,M(0,3,0,8)));
+        else if(Meal.Duo(v))
+            right.Children.Add(WrapText("共斗  /  先看预选人数上限。下方是候选技能，只有进场手牌亮起的人才能部署。",13,Skin.Light,M(0,3,0,8)));
+        else if(v.Fit.Capacity>0){
             var spare=v.Active.Where(n=>!v.Plan.Skills.ContainsKey(BG.Identity(n))).ToArray();
             right.Children.Add(WrapText("可带 "+v.Fit.Capacity+" 人。"+(spare.Length==0?"按当前缺口分配技能。":
                 "本战候补  "+string.Join("、",spare)+"。"),13,Skin.Second,M(0,1,0,8)));
         }
-        if(Meal.CrewIncome(run,v) is {Length:>0} gain)
+        if(Meal.Preselect(v)==0&&Meal.CrewIncome(run,v) is {Length:>0} gain)
             right.Children.Add(WrapText(gain,12,Skin.Second,M(0,1,0,6)));
         if(Meal.Launchable(run,v) is {Length:>0} availableNow)
             right.Children.Add(LandingPanel(v,partial&&target?.id=="ro4_b_7",availableNow));
@@ -145,7 +149,7 @@ public sealed partial class Shell
         }
         if(v.Plan.Limited)right.Children.Add(WrapText("分支较多，仅展示限量搜索下的预案。",12,Skin.Second));
         if(v.Active.Length>0)right.Children.Add(WrapText("＊ 只在特定条件下补位。未知精英阶段仅看基础分支。",12,Skin.Dim,M(0,2,0,8)));
-        right.Children.Add(LunchButton(partial?"结束试算，按目标关比较招募":"按缺口比较招募",()=>LunchTurn(game,1),true));
+        right.Children.Add(LunchButton(partial?"结束试算，按目标关比较招募":Meal.Solo(v)?"按队伍长期缺口比较招募":"按缺口比较招募",()=>LunchTurn(game,1),true));
         right.Children.Add(LunchButton("核对干员和阶段",()=>LunchTurn(game,3)));
         waveHost.Children.Add(LunchBlock(Scroll(left),Scroll(right),56));
         return waveHost;

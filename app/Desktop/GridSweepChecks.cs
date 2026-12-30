@@ -1,5 +1,35 @@
 namespace Tide;
 public sealed partial class Shell {
+    static void CheckPartialChoice(Action<bool,string> ok){
+        void Verify(bool value,string name)=>ok(value,"残图保留 · "+name);
+        Board Pick(bool allow=true,Action<Board>? alter=null,bool automatic=false,string chosen=""){
+            var temp=AtlasWindow(0);
+            temp.auto=false;temp.ok=false;temp.source="局部回看";temp.template="floor-2-example";
+            alter?.Invoke(temp);
+            return BlackFrames.SelectReading(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new {
+                ok=true,auto=automatic,floor=2,template=chosen,message="手动读数",replay=temp
+            }),allow);
+        }
+        bool Ignored(Action<Board> edit)=>Pick(alter:edit).message=="手动读数";
+        var seen=Pick();
+        Verify(!seen.ok&&!seen.auto&&seen is {source:"局部回看",floor:2}&&seen.nodes.Count==12&&seen.edges.Count==17,"只接已配准的局部道路");
+        Verify(Pick(false).message=="手动读数","手动读取保留原图");
+        Verify(Pick(automatic:true).message=="手动读数","自动地图优先");
+        Verify(Pick(chosen:"floor-2-03").message=="手动读数","保留已有构型");
+        Verify(Ignored(x=>x.floor=4),"楼层冲突拒绝");
+        Verify(Ignored(x=>x.template="floor-4-03"),"模板楼层冲突拒绝");
+        Verify(Ignored(x=>x.nodes.ForEach(n=>n.current=false)),"缺人拒绝");
+        Verify(Ignored(x=>x.nodes[0].current=true),"双人拒绝");
+        Verify(Ignored(x=>x.edges.RemoveRange(4,13)),"线不足拒绝");
+        Verify(Ignored(x=>x.edges.Add(new[]{0,11})),"跨区假线拒绝");
+        Verify(Ignored(x=>x.edges.Add(x.edges[0])),"重复线拒绝");
+        Verify(Ignored(x=>x.rewrite=true),"不接改写");
+        Verify(Ignored(x=>x.observed=true),"不能作为训练证据");
+        Verify(Ignored(x=>x.auto=true),"不能提升为路线");
+        Verify(Ignored(x=>x.gold=9),"不能携带余额");
+        Verify(Ignored(x=>x.resources["希望"]="4"),"不能携带资源");
+        Verify(Ignored(x=>x.inferred.Add(new[]{0,2})),"不补推测边");
+    }
     static Board AtlasWindow(int left,bool sky=false){
         bool sea=Catalog.Topic=="blackflow";
         int width=sky?5:sea?4:3,height=sky||sea?3:2;
@@ -33,7 +63,13 @@ public sealed partial class Shell {
             atlasSweep.Reset();autoPrev=lastMap="";reading=null;deskRecall=hudRecall=null;Nav(0);
         }
         void Feed(Board? b){
-            if(Catalog.Sarkaz)System.Threading.Thread.Sleep(3);
+            if(Catalog.Sarkaz){
+                // A separate observation must use a distinct monotonic tick.
+                // Sleep(3) can wake in the same OS clock interval.
+                long before=Environment.TickCount64;
+                if(!System.Threading.SpinWait.SpinUntil(()=>Environment.TickCount64>before,1000))
+                    throw new TimeoutException("模拟拖动的系统时钟没有前进");
+            }
             bool part=b?.source=="局部回看";
             Apply(new Reading(part?null:b,null,false,"",Array.Empty<Box>(),Array.Empty<Item>(),b?.floor??0,1280,720)
                 {Glimpse=part?b:null},false,false);
@@ -47,6 +83,7 @@ public sealed partial class Shell {
             string Code(int i)=>b.nodes[i].col.ToString()+b.nodes[i].row;
             return string.Join(" ",b.edges.Select(e=>string.Concat(e.Select(Code).OrderBy(x=>x))).OrderBy(s=>s));
         }
+        if(args.Contains("forest-scout")&&sea){Fresh();CheckForestScout(ok,paint,tap,folder);return;}
         if(args.Contains("label-audit")&&sea){
             foreach(string file in Directory.EnumerateFiles(args.Last(),"*.png").OrderBy(v=>v)){
                 var reading=Task.Run(()=>SamiScale.ReadAsync(LocalVision.Load(file),0,false)).GetAwaiter().GetResult();
@@ -102,7 +139,7 @@ public sealed partial class Shell {
                     "斜向扩图逐线核对，不补缺口，不沿用已移出视野的人物，不猜楼层");
             }else if(sea)ok(run.Map==null&&chart.nodes.Count==12&&chart.edges.Count==12&&RecallMaps.Frames(run).Length==1,"放大局部只读去重，遮挡不变更路线");
             else {
-                var expected=Catalog.Sui?"0111 0313 0515 1121 1315 1323 1525 2131 2325 2333 2535 3133 3140 3335 3342 3544 3546":"0311 0313 0315 1113 1122 1322 1524 2224 2231 2233 2435 3133 3335";
+                var expected=Catalog.Sui?"0111 0313 0515 1113 1121 1315 1323 1525 2131 2325 2333 2535 3133 3140 3335 3342 3544 3546":"0311 0313 0315 1113 1122 1322 1524 2224 2231 2233 2435 3133 3335";
                 ok(merged.Count>1&&chart.nodes.Count==(Catalog.Sui?16:9)&&Roads(chart)==expected,"逐条核对往返全图节点与连线");
             }
             using(var reopened=new Journal(db.Root))ok(Roads(Last(reopened.Current).Map)==Roads(chart),"录像回放重开");
@@ -112,6 +149,93 @@ public sealed partial class Shell {
         var a=AtlasWindow(0);var b=AtlasWindow(1);var c=AtlasWindow(2);
         int count=sea?18:10,links=sea?27:13;
         ok(new[]{a,b,c}.All(AtlasUnion.Accept),"窗口均可识别");
+        if(Catalog.Sui){
+            Board StripCase(bool clipped){
+                var view=new Board{ok=true,auto=true,observed=true,source="窗口识别",floor=4,
+                    template="sui",Garden=new(){Mode=854},time=DateTime.UnixEpoch.AddSeconds(clipped?10:13)};
+                string[] types={"安全的角落","指点迷津","得偿所愿","作战","作战","紧急作战","失与得","诡意行商","误入奇境"};
+                for(int i=0;i<(clipped?9:6);i++){
+                    view.nodes.Add(new Spot{col=i/3,row=i%3*2+1,x=(clipped?.035:.30)+i/3*.331,y=.27+i%3*.167,
+                        type=clipped&&i<3?"未知":types[i]});
+                    if(i>=3)view.edges.Add(new[]{i-3,i});
+                }
+                if(!clipped)view.edges.Add(new[]{0,1});
+                view.edges.Add(new[]{1,2});view.edges.Add(new[]{4,5});
+                if(clipped){view.edges.Add(new[]{6,7});view.edges.Add(new[]{7,8});}
+                return view;
+            }
+            var old=StripCase(true);var now=StripCase(false);
+            var union=new AtlasUnion(now);
+            ok(AtlasUnion.Accept(old)&&AtlasUnion.Accept(now)&&union.Include(old)&&
+                Roads(union.Draw().Map)=="0103 0111 0305 0313 0515 1121 1315 1323 1525 2123 2325",
+                "边列复读 · 贴边漏读后只保留两帧实有的十一条路");
+            ok(now.nodes.Count==6&&now.edges.Count==6&&old.edges.Count==10&&now.atlas==null,
+                "边列复读 · 不更改当前图和历史");
+            void Deny(Action<Board,Board> change,string label){
+                var prior=StripCase(true);var current=StripCase(false);change(prior,current);
+                var proof=new AtlasUnion(current);
+                ok(!proof.Include(prior)&&proof.Export()==null,"边列复读 · "+label);
+            }
+            Deny((p,q)=>p.nodes.Take(3).ToList().ForEach(v=>v.x=.14),"可见列不同路");
+            Deny((p,q)=>p.nodes[0].type="安全的角落","旧图已经具名");
+            Deny((p,q)=>p.nodes[1].current=true,"旧图当前位置");
+            Deny((p,q)=>p.nodes[3].type="诡意行商","相邻名称冲突");
+            Deny((p,q)=>p.nodes[4].x+=.06,"同屏横移量冲突");
+            Deny((p,q)=>p.nodes[5].y+=.05,"行位置错位");
+            Deny((p,q)=>p.edges.RemoveAt(0),"同时缺少横路");
+            Deny((p,q)=>p.edges.Add(new[]{3,4}),"旧图另有相反证据");
+            Deny((p,q)=>q.nodes[1].type="失与得","普通节点不补");
+            Deny((p,q)=>q.Garden!.Weak=new[]{1},"未读清标题不补");
+            Deny((p,q)=>p.time=q.time.AddMilliseconds(1),"未来画面不用");
+            Deny((p,q)=>p.time=q.time.AddSeconds(-16),"过期不接");
+            Deny((p,q)=>p.floor=3,"不跨层");
+            Deny((p,q)=>p.Garden!.Mode=820,"不跨视图");
+            Deny((p,q)=>q.nodes[5].type=p.nodes[5].type="作战","单一类型不足");
+        }
+        var pulse=new DragTail();
+        var mapRead=new Reading(a,null,false,"",Array.Empty<Box>(),Array.Empty<Item>(),2,1280,720);
+        bool Due(long time,bool down,Reading? read,bool busy=false,int key=1,long id=7,bool enabled=true)=>
+            pulse.Sample(time,id,key,enabled,down,read,false,busy,900);
+        ok(!Due(1000,true,mapRead,true)&&Due(1240,false,null)&&Due(1700,false,mapRead)&&!Due(2450,false,null),
+            "忙时拖动松手后仍补读，丢帧不续期");
+        ok(Due(2700,true,mapRead)&&!Due(2900,false,null,key:2)&&!Due(3100,false,null),"换窗口清除补读");
+        ok(Due(3300,true,mapRead)&&!Due(3600,false,mapRead,id:8)&&!Due(3800,false,null),"换局不续读");
+        ok(Due(4000,true,mapRead)&&!Due(4300,false,mapRead,enabled:false)&&!Due(4500,false,null),"关闭跟随后停采");
+        ok(Due(4700,true,mapRead)&&!Due(5000,false,mapRead with{CoveredTitle=true})&&!Due(5200,false,null),"进入详情终止补读");
+        if(Catalog.Sui){
+            var moved=Copy(a);
+            moved.nodes.ForEach(p=>p.x+=.065);
+            moved.edges.Reverse();moved.nodes[0].type="未知";moved.Garden!.Hope=7;
+            var strip=GardenSlide.Confirm(a,moved,340);
+            ok(strip!=null&&strip.nodes[0].type=="未知"&&strip.edges.Count==a.edges.Count&&
+                !strip.auto&&!strip.observed&&strip.Here==null&&strip.Garden!.Hope==null&&
+                AtlasUnion.Accept(strip)&&!GardenAudit.Trust(strip),"平移保留重复实线，缺名不推测，不读希望和位置");
+            ok(GardenSlide.Confirm(a,a,310)==null&&GardenSlide.Confirm(a,moved,1201)==null,"同帧与切镜间隔不补图");
+            var wrong=Copy(moved);wrong.nodes[^1].x+=.04;
+            ok(GardenSlide.Confirm(a,wrong,300)==null,"局部错位拒绝");
+            wrong=Copy(moved);wrong.nodes[3].type="紧急作战";
+            if(wrong.nodes[3].type==a.nodes[3].type)wrong.nodes[3].type="作战";
+            ok(GardenSlide.Confirm(a,wrong,300)==null,"节点冲突拒绝");
+            wrong=Copy(moved);wrong.edges.RemoveAt(0);
+            ok(GardenSlide.Confirm(a,wrong,300)==null,"缺线拒绝");
+            Feed(Copy(a));gardenSeen=Environment.TickCount64-340;Feed(Copy(moved));
+            ok(run.Map==null&&RecallMaps.Frames(run).SingleOrDefault()?.Map.source==GardenSlide.Source,"连续滑动不必停稳即可在回看看到双帧图");
+            Feed(Copy(b));Feed(Copy(b));Feed(Copy(c));Feed(Copy(c));
+            ok(Last(run).Map.nodes.Count==count&&Last(run).Map.edges.Count==links&&run.Map!.nodes.Count==6,
+                "滚动保留的首屏接到稳定中屏和尾屏，未替换实时图");
+            Fresh();
+            var fit=new[]{Copy(a),Copy(b),Copy(c)};
+            foreach(var v in fit){var g=v.Garden!;g.Mode=820;g.DeskFit=true;g.Life=g.Hope=null;}
+            var other=Copy(fit[0]);other.Garden!.DeskFit=false;
+            ok(fit.All(AtlasUnion.Accept)&&!AtlasUnion.Compatible(other,fit[0]),"校正窗口隔离原生比例");
+            foreach(var v in fit){Feed(Copy(v));Feed(Copy(v));}
+            var reference=new AtlasUnion(c);reference.Include(b);reference.Include(a);
+            var shown=Last(run).Map;
+            ok(shown.nodes.Count==count&&Roads(shown)==Roads(reference.Draw().Map)&&
+                run.Map!.nodes.Count==6&&run.Map.Garden is {Life:null,Hope:null,Eligible:false}&&
+                !GardenAudit.Trust(run.Map),"界园校正宽度三屏合图且不引入资源或训练");
+            Fresh();
+        }
         Change(r=>{r.Take(a);r.Take(b);r.Take(c);},false);
         var original=JsonSerializer.Serialize(run);
         var frames=RecallMaps.Frames(run);
@@ -210,6 +334,7 @@ public sealed partial class Shell {
             Feed(Copy(piece));ok(RecallMaps.Frames(run).Length==oldCount+1&&run.Map==prior,"局部回看不改现行规划");
             Feed(null);Feed(Copy(piece));Feed(Copy(piece));
             ok(RecallMaps.Frames(run).Length==oldCount+1,"相同局部不重复记");
+            CheckPartialChoice(ok);
         }
         Fresh();PreviewAtlas();ok(deskRecall!=null&&Last(run).Map.nodes.Count==count,"演示直达");
     }

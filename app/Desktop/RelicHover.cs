@@ -39,7 +39,7 @@ public sealed partial class Shell
     {
         var previous=lastImage;long when=lastImageTime;
         lastImage=null;
-        if(read.Held!=null||read.Shop!=null||source==null||read.Map!=null||read.Match!=null||read.Ambiguous||read.Event!=""||now<=when&&previous!=null)return read;
+        if(read.BlockItemHover||read.PartsAlert||read.MovementObscured||read.MovementPanel||read.RosterCandidates?.Opening!=null||read.Held!=null||read.Shop!=null||source==null||read.Map!=null||read.Match!=null||read.Ambiguous||read.Event!=""||now<=when&&previous!=null)return read;
         var known=Catalog.Items.FirstOrDefault(i=>i.id==source.Id);
         if(known==null||GradeMap.Root(source.Id)!=source.Id||read.Goods.Any(x=>GradeMap.Root(x.id)==source.Id))return read;
         if(read.Words.Any(b=>Math.Abs((b.x+b.w*.5)/Math.Max(read.Width,1)-source.Position.U)<.045&&

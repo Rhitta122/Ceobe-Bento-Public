@@ -113,7 +113,10 @@ public static class Travel
             Gear.Suit => (x == 0 || y == 0) && x+y <= 3,
             // A random destination must never be used as an edge in a guaranteed path.
             Gear.Jet or Gear.Principle => true,
-            Gear.Snow => effective.IsOrdinaryEvent() || effective is Place.Clear or Place.Duel or Place.Exit or Place.Shortcut,
+            // The landing icon and the action on arrival are different. Only this
+            // occupied event has a confirmed Snow landing. Keep the hostile encounter.
+            Gear.Snow => effective.IsOrdinaryEvent() || effective is Place.Clear or Place.Duel or Place.Exit or Place.Shortcut
+                || effective==Place.UnknownFight && to is {Type:Place.Dispatch,Occupied:true,Done:false},
             Gear.Tendril => effective.IsShop(),
             Gear.Seat => effective.IsExit(),
             Gear.Steering => x == 0 || y == 0,

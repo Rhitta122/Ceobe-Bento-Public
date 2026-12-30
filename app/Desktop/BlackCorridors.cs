@@ -47,21 +47,29 @@ internal sealed class BlackCorridors : IDisposable
         // rows are never returned and a previous frame cannot enter this one.
         try{
             using var x=TensorFloat.CreateFromArray(Shape,sample);
-            binding.Bind("input",x);
-            var record=session.Evaluate(binding,"");
-            using var output=(TensorFloat)record.Outputs["logit"];
-            var raw=output.GetAsVectorView();
-            if(raw.Count!=Batch)throw new InvalidDataException("连线结果长度不符。");
-            var scores=new float[count];
-            for(int i=0;i<count;i++){
-                var value=raw[i];
-                if(!float.IsFinite(value))throw new InvalidDataException("连线结果无效。");
-                scores[i]=value;
+            // The pinned corridor.onnx has a one-dimensional logit output.
+            // Bind a fresh result for this evaluation. A failing batch must
+            // not reuse any previous result or consult a WinRT output map.
+            using var output=TensorFloat.Create(new long[]{Batch});
+            try{
+                binding.Bind("input",x);
+                binding.Bind("logit",output);
+                var record=session.Evaluate(binding,"");
+                if(!record.Succeeded)throw new InvalidDataException("连线模型计算未完成。");
+                var raw=output.GetAsVectorView();
+                if(raw.Count!=Batch)throw new InvalidDataException("连线结果长度不符。");
+                var scores=new float[count];
+                for(int i=0;i<count;i++){
+                    var value=raw[i];
+                    if(!float.IsFinite(value))throw new InvalidDataException("连线结果无效。");
+                    scores[i]=value;
+                }
+                return scores;
+            }finally{
+                binding.Clear();
             }
-            return scores;
         }finally{
             Array.Clear(sample);
-            binding.Clear();
         }
     }
 

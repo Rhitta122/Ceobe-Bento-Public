@@ -7,6 +7,9 @@ internal sealed class FloorNetwork {
     readonly List<int>[] links;
     internal readonly int[][] Columns;
     internal readonly int Components;
+    internal readonly int ObservedEdges;
+    readonly int[] region;
+    internal bool SameRegion(int a,int b)=>region[a]==region[b];
     internal FloorNetwork(Board board){
         map=board;
         links=map.nodes.Select(_=>new List<int>()).ToArray();
@@ -15,9 +18,11 @@ internal sealed class FloorNetwork {
         var groups=Enumerable.Range(0,links.Length).ToArray();
         int Find(int k){while(groups[k]!=k)k=groups[k];return k;}
         var skip=map.inferred.Select(e=>(e.Min(),e.Max())).ToHashSet();
+        var observed=new HashSet<(int,int)>();
         foreach(var edge in map.edges){
             int i=edge[0],j=edge[1];
             if(i==j||skip.Contains((Math.Min(i,j),Math.Max(i,j))))continue;
+            observed.Add((Math.Min(i,j),Math.Max(i,j)));
             if(map.nodes[i].col>map.nodes[j].col)(i,j)=(j,i);
             links[i].Add(j);
             bool both=map.nodes[i].col==map.nodes[j].col||
@@ -25,7 +30,9 @@ internal sealed class FloorNetwork {
             if(both)links[j].Add(i);
             groups[Find(i)]=Find(j);
         }
-        Components=Enumerable.Range(0,links.Length).Select(Find).Distinct().Count();
+        ObservedEdges=observed.Count;
+        region=Enumerable.Range(0,links.Length).Select(Find).ToArray();
+        Components=region.Distinct().Count();
     }
     internal int[] Trace(int start,int end){
         if(start<0||end<0||start>=links.Length||end>=links.Length)return Array.Empty<int>();
@@ -64,7 +71,9 @@ public sealed partial class Shell {
                 cells[i].Content=(from==i?"起 · ":to==i?"终 · ":rank>=0?(rank+1)+" · ":"")+Name(i);
             }
             caption.Text=from<0?"请点选起点":to<0?"已选 "+Name(from)+"，再点选终点":
-                path.Length==0?"没有读到连通路线，请补扫中间区域":$"经过 {path.Length} 格  ·  {path.Length-1} 条连线";
+                path.Length>0?$"经过 {path.Length} 格  ·  {path.Length-1} 条连线":
+                graph.Trace(to,from).Length>0?"已扫路线只能反向连通，试试对调起点和终点":
+                graph.SameRegion(from,to)?"按已读方向走不到，请核对起终点和分支":"未找到这两格间的路线，请核对方向和缺口";
             desc.Text=path.Length>0?string.Join("   →   ",path.Select(Name)):
                 "只追踪已经看见的道路。连线数不等于行动力消耗，实际通行还需核对资源、机制和节点状态。";
         }
@@ -81,10 +90,10 @@ public sealed partial class Shell {
         }
         var back=RecallPill("返回合图",()=>{cursor.Trace=false;SetRecall(game,cursor);},true,true,31);
         var clear=RecallPill("重选起点",()=>{from=to=-1;Render();});
-        var head=Pair(T($"整层路线   /   {columns.Length} 列 · {map.nodes.Count} 格 · {map.edges.Count} 线",17,Ink,true),H(clear,back));
+        var head=Pair(T($"整层路线   /   已扫 {columns.Length} 列 · {map.nodes.Count} 格 · {graph.ObservedEdges} 线",17,Ink,true),H(clear,back));
         var scroll=new ScrollViewer{Content=body,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         Render();
-        var state=graph.Components>1?$"分为 {graph.Components} 片，未跨区补线":"已扫区域相连";
+        var state=graph.Components>1?$"分为 {graph.Components} 片，未跨区补线":"仅查已扫区域";
         return Boxed(Area(V(head,Rule(10),Pair(caption,T(state,13,Mint,true)),Gap(12)),scroll,V(Rule(10),desc)),"#FA0D1822",16,16);
     }
 }

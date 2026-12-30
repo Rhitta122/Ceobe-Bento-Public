@@ -12,17 +12,25 @@ public sealed class GardenMap
     public GardenGuess[] Forecast{get;set;}=Array.Empty<GardenGuess>();
     public int[] Weak{get;set;}=Array.Empty<int>();
     public bool DeskFit{get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool HudFit{get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool Framed{get;set;}
+    // Consumed once by StoryVision.Parse. A saved board cannot request a crop.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int[]? VerifiedViewport{get;set;}
+    [JsonIgnore] internal int[]? HeaderViewport{get;set;}
+    // Ephemeral second opinion, never part of a board signature or replay.
+    [JsonIgnore] internal (WeakReference<BitmapSource> Frame,int Number)? FrameCounter{get;set;}
     public bool Eligible{get;set;}
     public bool Anchor{get;set;}
     // Detection confidence may reorder whole edges by one pixel. Keep the
     // endpoints in order and retain multiplicity, but ignore enumeration.
     internal static string Paths(IEnumerable<int[]> list)=>string.Join(";",list.Select(e=>string.Join(",",e)).OrderBy(e=>e,StringComparer.Ordinal));
     // A forecast must never cause a new observation or validate another frame.
-    internal string Signature()=>(DeskFit?"fit/":"")+string.Join("/",Mode,Origin,Life,Hope,Candle,Notice,Eligible,string.Join(",",Weak.OrderBy(i=>i)),Paths(Lit),Paths(Paid),string.Join(",",Prices.OrderBy(x=>x)),string.Join(",",Bright.OrderBy(x=>x)));
+    internal string Signature()=>(Framed?"inner/":HudFit?"hud/":"")+(DeskFit?"fit/":"")+string.Join("/",Mode,Origin,Life,Hope,Candle,Notice,Eligible,string.Join(",",Weak.OrderBy(i=>i)),Paths(Lit),Paths(Paid),string.Join(",",Prices.OrderBy(x=>x)),string.Join(",",Bright.OrderBy(x=>x)));
     internal static bool Has(IEnumerable<int[]> pairs,int a,int b)=>pairs.Any(e=>e[0]==a&&e[1]==b||e[0]==b&&e[1]==a);
 }
 public sealed class GardenRun
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public List<ArborPage>? Arbor{get;set;}
     public List<string> Away{get;set;}=new();
     public List<string> InScroll{get;set;}=new();
     public List<string> Guests{get;set;}=new();
@@ -69,6 +77,8 @@ internal static class GardenData
            b.nodes is not {Count:>=2 and <=35}||b.edges is not {Count:>0 and <=90}||b.inferred is not {Count:0}||
            g.Mode is not (90 or 820 or 854)||g.Candle is <0 or >99||g.Hope is <0 or >999||g.Life is <0 or >999||
            g.Forecast==null||g.Weak==null||g.Prices==null||g.Bright==null||g.Lit==null||g.Paid==null)return false;
+        if(g.Framed&&!g.HudFit)return false;
+        if(g.HudFit&&(g.DeskFit||g.Hope!=null||g.Life!=null||g.Candle!=null||g.Anchor||g.Eligible||g.Forecast.Length>0))return false;
         if(g.DeskFit&&(g.Mode!=820||g.Hope!=null||g.Life!=null||g.Anchor||g.Eligible||g.Forecast.Length>0))return false;
         var sky=b.floor>8;int n=b.nodes.Count;
         bool Idx(int j)=>j>=0&&j<n;
@@ -100,9 +110,9 @@ internal static class GardenData
              ((b.nodes[e[0]].current&&g.Prices.Contains(e[1]))||(b.nodes[e[1]].current&&g.Prices.Contains(e[0]))));
     }
     internal static GardenRun Info(Run r)=>r.Garden??=new();
-    internal static int? Stat(Run r,string key)=>int.TryParse(r.HudStats.GetValueOrDefault(key)?.Split('/')[0],out int n)&&n>=0?n:null;
-    internal static int? Ticket(Run r)=>r.Garden?.Bound==true?Stat(r,"票券"):null;
-    internal static int? Candle(Run r,Board b)=>r.Floor==b.floor&&r.Map?.Signature()==b.Signature()?r.Garden?.Candles??b.Garden?.Candle:b.Garden?.Candle;
+    internal static int? Stat(Run r,string key)=>int.TryParse(r.Balance(key)?.Split('/')[0],out int n)&&n>=0?n:null;
+    internal static int? Ticket(Run r)=>r.Garden?.Bound==true?Stat(r,"票券"):r.AutoNumber("票券");
+    internal static int? Candle(Run r,Board b)=>r.Floor==b.floor&&r.Map?.Signature()==b.Signature()?r.Garden?.Candles??(r.WindowOwns("烛火")?r.AutoNumber("烛火"):b.Garden?.Candle):b.Garden?.Candle;
     internal static int? Life(Run r)=>r.Garden?.OverLife??Stat(r,"目标生命值");
     internal static int? Hope(Run r)=>r.Garden?.OverHope??Stat(r,"希望");
     internal static void Record(Run r,Board b){
@@ -126,4 +136,3 @@ internal static class GardenData
     internal static string? Guess(Run r,Board b,int i)=>r.Difficulty==18&&b.observed&&b.auto&&!b.rewrite&&b.source=="窗口识别"&&
         b.Garden?.Forecast.FirstOrDefault(x=>x.Index==i) is {} q?$"推测 {q.Name} · 评分 {q.Score}":null;
 }
-

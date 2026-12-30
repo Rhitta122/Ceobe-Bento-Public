@@ -125,6 +125,8 @@ internal static partial class LunchCoach
             if(affected&&e.Charge==Toll.Life)fee+=" · 生命 −1";
             if(affected&&e.Charge==Toll.Shield)fee+=" · 核对护盾";
             var n=Known(r,p,RouteName(e,b,x),"余 "+x.Energy+" 行动力"+fee);
+            if(x.First&&ForestExchange.Arrive(r,x) is {Length:>0} gate)
+                n=n with{Task=(n.Task+" "+gate).Trim(),End=true};
             if(!x.First&&x.Via!=Gear.Express&&!x.Kind.CanRevisit()&&!x.Kind.IsExit())n=new(Point(p),"经过",K.Choice,n.Cost,"走过的格子不重复计收益。");
             yield return n with{CoinLimit=left is int balance?Math.Max(0,balance-e.Reserve):null,
                 CheckBalance=left==null,Exposed=x.Life is int hp&&hp+(x.Shield??0)<=3,

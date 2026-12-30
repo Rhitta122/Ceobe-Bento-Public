@@ -52,6 +52,12 @@ public sealed class SarkazMap
 
 public sealed class SarkazRun
 {
+    internal SarkazRun WithPanel(Run r){
+        if(r.Wallet==null)return this;
+        var copy=(SarkazRun)MemberwiseClone();
+        copy.Life??=r.AutoNumber("目标生命值");copy.Shields??=r.AutoNumber("护盾");
+        return copy;
+    }
     public const string Generic="未指定";
     public string BandId{get;set;}="";
     public string Era{get;set;}="";
@@ -112,7 +118,7 @@ public sealed class SarkazEffects
     public SarkazEffects(Run r,int zone){
         Difficulty=r.Difficulty;
         Zone=zone;
-        Settings=r.Sarkaz??new SarkazRun();
+        Settings=(r.Sarkaz??new SarkazRun()).WithPanel(r);
         var band=Settings.BandId;
         active=r.Bag.Where(x=>!x.used&&LunchCoach.StoryTicketSource(x)).Select(x=>x.name).ToHashSet();
         Squad=band switch{
@@ -156,4 +162,3 @@ public sealed class SarkazEffects
     }
 }
 public sealed record RollOffer(int? Fee,int Fixed,string Note,bool Conflict=false);
-

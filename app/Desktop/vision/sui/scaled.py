@@ -27,6 +27,17 @@ def internal_edges(u):
 
 class Desk(Live):
     def scan(self,a):
+        result=self._native(a)
+        try:
+            from view_fit import guarded
+            result=guarded(a,result,self.reader,self._native)
+            if result.get('floor') in (9,10):
+                from view_fit import fill_grid
+                return fill_grid(a,result,self.reader.grid)
+            return result
+        except (ImportError,ValueError,TypeError,KeyError,IndexError,cv.error,OSError):
+            return result
+    def _native(self,a):
         main=super().scan(a)
         if main.get('ok') or main.get('message')!='未确认界园路线，请收起挡住节点的面板':
             return main

@@ -6,10 +6,40 @@ public sealed partial class Shell {
     int routeOption;
     long routeRun;
     readonly SignalMeter signalMeter=new();
+    // A map preview may be reduced to 1440 pixels. Keep the native reading
+    // for this exact preview, never for the next capture or an archive.
+    readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource,object> seenSamiFrames=new();
+    WeakReference<BitmapSource>? samiNativeFrame;
+    int? samiNativeDigit;
+    bool samiNativeConflict;
+    bool AcceptSamiFrame(BitmapSource image,Reading read,Dictionary<string,string>? counters){
+        if(read.Map==null||read.Frame is not {} frame){samiNativeConflict=false;return true;}
+        // One immutable WGC image is one observation. Weak keys retain no pixels.
+        if(seenSamiFrames.TryGetValue(image,out _)||seenSamiFrames.TryGetValue(frame,out _))return false;
+        seenSamiFrames.Add(image,new object());
+        if(!ReferenceEquals(image,frame))seenSamiFrames.Add(frame,new object());
+        samiNativeFrame=new(frame);
+        samiNativeDigit=int.TryParse(counters?.GetValueOrDefault("抗干扰指数"),out int n)?n:null;
+        samiNativeConflict=false;
+        return true;
+    }
     (int? Value,bool Agree) SignalFor(Board board){
-        if(!iceFrames.TryGetValue(board.floor,out var cache)||!ReferenceEquals(cache.map,board))return (null,false);
-        var value=signalMeter.Get(cache.frame);
-        return (value.Value,value.Agree&&ReferenceEquals(run.Map,board)&&board.floor==run.Floor);
+        if(!iceFrames.TryGetValue(board.floor,out var cache))return (null,false);
+        bool saved=ReferenceEquals(cache.map,board);
+        if(cache.map.source!="窗口 · 可见节点")
+            return saved?(signalMeter.Get(cache.frame).Value,false):(null,false);
+        if(!lastFrameIsGame||run.Done||run.UnclearLayer||target!=null&&live==null||
+            !ReferenceEquals(run.Map,cache.map)||
+            run.Floor!=board.floor||!ReferenceEquals(reading?.Frame,cache.frame)||
+            reading?.Map is not {} current||current.source!=cache.map.source||
+            (!ReferenceEquals(current,cache.map)&&(!ReferenceEquals(current,live)||!SamiMemory.SameView(cache.map,current)))||
+            (!saved&&!ReferenceEquals(current,board)))return (null,false);
+        var v=signalMeter.Get(cache.frame);
+        if(samiNativeFrame?.TryGetTarget(out var exact)==true&&ReferenceEquals(exact,cache.frame)){
+            if(samiNativeConflict)return (null,false);
+            if(v.Value==null&&samiNativeDigit.HasValue)return (samiNativeDigit,false);
+        }
+        return v;
     }
     Action<int> RouteInspector(Board b,MemoryReport report,IceBoard view,StackPanel host,Board? sensor=null){
         if(routeRun!=run.Id){routeRun=run.Id;routeOption=0;}
@@ -105,7 +135,7 @@ public sealed partial class Shell {
                         if(SamiEnvironment.Loss(run)>0&&path.Cost>0)
                             box.Children.Add(WrapText($"按 {path.Cost} 次扣点核对生命上限。",12,Amber));
                         if(item.Cause=="惊讶"){
-                            int? gold=run.GoldOverride??b.gold;
+                            int? gold=run.GoldOverride??(run.WindowOwns("源石锭")?run.AutoNumber("源石锭"):b.gold);
                             box.Children.Add(WrapText((gold.HasValue?$"现有 {gold} 锭":"锭数待核")+"，进店再看余额和售价。",12,Sub));
                         }
                     }else box.Children.Add(WrapText($"最少需 {way.Need} 点，还差 {way.Need-budget} 点。到格回补不能预支。",12,Amber,M(0,5)));

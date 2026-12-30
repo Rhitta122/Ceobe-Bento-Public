@@ -26,12 +26,13 @@ internal sealed class AtlasUnion {
             Math.Abs(b.nodes[e[0]].col-b.nodes[e[1]].col)+Math.Abs(b.nodes[e[0]].row-b.nodes[e[1]].row)==1)&&
         b.edges.Select(e=>Pair(e[0],e[1])).Distinct().Count()==b.edges.Count;
     internal static bool Accept(Board b){
-        bool partial=Fragment(b);
+        bool partial=Fragment(b)||GardenSlide.Strip(b);
         if(!partial&&(!b.auto||b.source is not ("窗口识别" or "窗口拼接")||b.floor<1||!b.Valid())||b.rewrite||b.inferred is not {Count:0}||
            b.nodes.Any(t=>t.manual||t.type.Length>64)||b.nodes.Count(k=>k.current)>1||
            b.edges.Count==0||b.nodes.Select(n=>(n.col,n.row)).Distinct().Count()!=b.nodes.Count)return false;
         if(Catalog.Sarkaz)return b.MindMap is {Changed:false,ManualMeter:false,CheckedPrices.Count:0,ConfirmedBattles.Count:0,Prompt:""};
-        if(Catalog.Sui)return b.Garden is {Notice:false,DeskFit:false};
+        // Valid() separately forbids DeskFit resources, anchors and forecasts.
+        if(Catalog.Sui)return b.Garden is {Notice:false,Framed:false} g&&(!g.DeskFit||g.Mode==820&&b.floor<=8);
         return !Catalog.Sami&&b.template!=""&&(b.Here!=null||partial&&b.template=="zoom-grid")&&b.nodes.All(n=>n.row is >=0 and <16&&n.col is >=0 and <32)&&
             b.edges.All(e=>Math.Abs(b.nodes[e[0]].col-b.nodes[e[1]].col)+Math.Abs(b.nodes[e[0]].row-b.nodes[e[1]].row)==1);
     }
@@ -41,7 +42,7 @@ internal sealed class AtlasUnion {
         if(a.MindMap is {} m&&b.MindMap is {} m2)return m.UiMode==m2.UiMode&&
             (a.floor<=5||Math.Abs((a.time-b.time).TotalSeconds)<45);
         if(a.Garden is {} g&&b.Garden is {} g2){
-            if(g.Mode!=g2.Mode)return false;
+            if(g.Framed||g2.Framed||g.Mode!=g2.Mode||g.DeskFit!=g2.DeskFit)return false;
             if(a.floor>8)return a.nodes[g.Origin].col==b.nodes[g2.Origin].col&&Math.Abs((a.time-b.time).TotalSeconds)<=45;
         }
         return true;
@@ -52,10 +53,56 @@ internal sealed class AtlasUnion {
         return b.nodes[i].type;
     }
     static AtlasCell[] From(Board b)=>b.nodes.Select((n,i)=>new AtlasCell(n.col,n.row,Type(b,i))).ToArray();
+    // A full column can recur at distinct locations. AB / BB / BC is
+    // compatible with both ABBC and ABBBC, even with two votes per edge.
+    // Do not infer the length through that single shared seam.
+    static bool Repeated(IEnumerable<AtlasCell> cells,int col){
+        var pivot=cells.Where(p=>p.Col==col).Select(p=>(p.Row,p.Type)).OrderBy(q=>q.Row).ToArray();
+        return cells.Where(p=>p.Col!=col).GroupBy(p=>p.Col).Any(g=>g.Count()==pivot.Length&&
+            g.Select(p=>(p.Row,p.Type)).OrderBy(q=>q.Row).SequenceEqual(pivot));
+    }
+    internal static bool RepeatedStory(Board b,int col)=>Repeated(From(b),col);
     internal AtlasUnion(Board map){
         head=map;story=map.MindMap!=null;garden=map.Garden!=null;sky=garden&&map.floor>8;sea=!story&&!garden;
         Append(From(map),map.edges,0,0,2);
         if(map.MindMap?.Onscreen is {} visible&&visible.Count<map.nodes.Count)parts++;
+    }
+    // A road going into 指点迷津 may be invisible if the earlier label
+    // and its whole column were clipped. The only extra edge must already
+    // exist in the newer, readable view. This cannot add a guessed road.
+    bool CroppedGarden(Board b,Dictionary<int,int> ids,HashSet<(int,int)> overlap,int known,int common){
+        if(!garden||sky||!head.auto||!b.auto||head.source!="窗口识别"||b.source!="窗口识别"||
+           head.floor is <1 or >8||b.time>=head.time||(head.time-b.time).TotalSeconds>15||
+           head.Garden is not {DeskFit:false,Notice:false}||b.Garden is not {DeskFit:false,Notice:false}||
+           ids.Count<6||known<3||common<5||overlap.Count!=common)return false;
+        var reverse=ids.ToDictionary(z=>z.Value,z=>z.Key);
+        var diff=lines.Keys.Where(e=>reverse.ContainsKey(e.a)&&reverse.ContainsKey(e.b)&&!overlap.Contains(e)).Take(2).ToArray();
+        if(diff.Length!=1)return false;
+        var (x,y)=diff[0];
+        if(x>=head.nodes.Count||y>=head.nodes.Count)return false;
+        var u=head.nodes[x];var v=head.nodes[y];
+        if(u.row>v.row){(u,v)=(v,u);(x,y)=(y,x);}
+        if(u.col!=v.col||v.row!=u.row+2||Type(head,y)!="指点迷津"||!Named(Type(head,x))||
+           u.x<.09||u.x>.91||Math.Abs(u.x-v.x)>.012||
+           !head.edges.Any(e=>Pair(e[0],e[1])==Pair(x,y)))return false;
+        var a=b.nodes[reverse[x]];var z=b.nodes[reverse[y]];
+        if(a.col!=z.col||Math.Abs(a.x-z.x)>.012||a.x is <0 or >.06||z.x is <0 or >.06||
+           b.nodes.Where(t=>t.col==a.col).Any(t=>t.type!="未知"||t.current||t.x is <0 or >.06)||
+           b.nodes.Any(t=>t.col<a.col))return false;
+        double motion=u.x-a.x;
+        var anchors=new HashSet<string>();
+        foreach(var (old,now) in ids){
+            var q=b.nodes[old];
+            if(now<head.nodes.Count){
+                var p=head.nodes[now];
+                if(Math.Abs((p.x-q.x)-motion)>.018||Math.Abs(p.y-q.y)>.018)return false;
+            }else if(ids.Count!=b.nodes.Count)continue;
+            // A view already contained in the graph may confirm earlier votes.
+            // Names beyond the current viewport cannot anchor an extension.
+            if(q.col!=a.col&&Named(Type(b,old))&&Type(b,old)==cells[now].Type)
+                anchors.Add(Type(b,old));
+        }
+        return anchors.Count>=2;
     }
     // A shared text alone is never a position. Require an unambiguous common
     // subgraph, or a complete distinctive border column in the two lane themes.
@@ -94,11 +141,14 @@ internal sealed class AtlasUnion {
                 if(!overlapping.All(lines.ContainsKey)&&lines.Keys.Any(e=>ids.ContainsValue(e.a)&&ids.ContainsValue(e.b)&&!overlapping.Contains(e)))continue;
                 if(kinds.Count<2&&known<4)continue;
             }else{
-                if(known<2||overlapping.Count!=common||lines.Keys.Any(e=>ids.ContainsValue(e.a)&&ids.ContainsValue(e.b)&&!overlapping.Contains(e)))continue;
+                if(known<2||overlapping.Count!=common)continue;
+                if(lines.Keys.Any(e=>ids.ContainsValue(e.a)&&ids.ContainsValue(e.b)&&!overlapping.Contains(e))&&
+                   !CroppedGarden(b,ids,overlapping,known,common))continue;
                 if(cols.Count==1){
                     int c=cols.Single(),u=c+dx;
                     if(kinds.Count<2||src.Count(q=>q.Col==c)!=matched||cells.Count(p=>p.Col==u)!=matched||
                        !(src.Min(p=>p.Col)==c&&cells.Max(p=>p.Col)==u||src.Max(p=>p.Col)==c&&cells.Min(p=>p.Col)==u))continue;
+                    if(story&&(Repeated(src,c)||Repeated(cells,u)))return null;
                 }else if(common==0||kinds.Count<2&&(matched<4||common<3||!overlapping.GroupBy(e=>e.Item1).Any(g=>g.Count()>1)&&
                     !overlapping.GroupBy(e=>e.Item2).Any(g=>g.Count()>1)&&!overlapping.Any(e=>cells[e.Item1].Col==cells[e.Item2].Col)))continue;
             }
@@ -106,6 +156,36 @@ internal sealed class AtlasUnion {
             choice=(dx,dy);
         }
         return choice;
+    }
+    // Register a moving pair by a unique shared subgraph, then check that
+    // its endpoints actually travelled together. A node name alone cannot
+    // anchor a drag. The caller only keeps roads present in both readings.
+    internal (int dx,int dy,double px,double py)? ZoomMotion(Board before){
+        if(!sea||head.template!="zoom-grid"||head.floor<=0||!Fragment(head)||!Fragment(before)||
+           head.atlas!=null||before.atlas!=null||!Accept(head)||!Accept(before)||
+           (head.time-before.time).TotalMilliseconds is <45 or >1450||
+           Offset(before) is not {} shift)return null;
+        double? px=null,py=null;
+        int visible=0;
+        var captions=new HashSet<string>();
+        var cols=new HashSet<int>();var rows=new HashSet<int>();
+        foreach(var p in before.nodes){
+            if(!at.TryGetValue((p.col+shift.dx,p.row+shift.dy),out int i))continue;
+            var q=head.nodes[i];
+            double x=q.x-p.x,y=q.y-p.y;
+            px??=x;py??=y;
+            if(p.current!=q.current||Math.Abs(x-px.Value)+Math.Abs(y-py.Value)>.014)return null;
+            if(!Named(q.type)||q.type!=p.type)continue;
+            visible++;cols.Add(q.col);rows.Add(q.row);
+            if(q.type!="空节点")captions.Add(q.type);
+        }
+        if(visible<8||captions.Count<3||cols.Count<3||rows.Count<2||px==null||py==null||
+           Math.Abs(px.Value)>.23||Math.Abs(py.Value)>.28||
+           Math.Abs(px.Value)+Math.Abs(py.Value)<=.026)return null;
+        var prev=before.nodes.FirstOrDefault(z=>z.current);
+        var now=head.nodes.FirstOrDefault(z=>z.current);
+        if(prev!=null&&now!=null&&(prev.col+shift.dx!=now.col||prev.row+shift.dy!=now.row))return null;
+        return (shift.dx,shift.dy,px.Value,py.Value);
     }
     // On a matched Blackflow layout the side area sits beyond an empty
     // column. A later partial view or old imported trail cannot fill the gap.
@@ -152,8 +232,30 @@ internal sealed class AtlasUnion {
         if(before>0&&(added.Count!=0||lines.Count!=before))parts++;
         return true;
     }
+    internal bool ReplayStory(Board b,int dx){
+        if(!story||!Compatible(head,b))return false;
+        return Append(From(b),b.edges,dx,0,2);
+    }
+    internal bool IncludeStory(Board b,out int dx){
+        dx=0;
+        if(!story||Offset(b) is not {} d)return false;
+        dx=d.dx;
+        var src=From(b);
+        foreach(var g in src.GroupBy(p=>p.Col)){
+            int c=g.Key+d.dx;
+            int count=cells.Count(p=>p.Col==c);
+            if(count>0&&(g.Count()!=count||g.Any(p=>!at.TryGetValue((c,p.Row),out int i)||cells[i].Type!=p.Type)))return false;
+        }
+        return Append(src,b.edges,d.dx,0,1);
+    }
     internal bool Include(Board b,bool steady=true){
-        if(Offset(b) is not {} d||!Append(From(b),b.edges,d.dx,d.dy,steady?2:1))return false;
+        if(Offset(b) is not {} d)return false;
+        // Selection or movement changes the visible signature. The two stored
+        // sweeps can still describe incompatible off-screen branches. Stop at
+        // this boundary before adding votes, including the visible part.
+        if(steady&&story&&b.atlas!=null&&ReadableTrail(b) is {} previous&&
+           Crossed(previous,d.dx))return false;
+        if(!Append(From(b),b.edges,d.dx,d.dy,steady?2:1))return false;
         if(steady&&sea&&b.time<=head.time&&(head.time-b.time).TotalSeconds<=15&&Accept(b)){
             foreach(var n in b.nodes){
                 var key=(n.col+d.dx,n.row+d.dy);
@@ -164,18 +266,52 @@ internal sealed class AtlasUnion {
         if(steady)Import(b,d.dx,d.dy);
         return true;
     }
-    internal void Import(Board b,int dx=0,int dy=0){
-        if(b.atlas is not {Cells:{Length:>=2 and <140},Edges:{Length:>0 and <=300}} saved)return;
+    AtlasTrail? ReadableTrail(Board b){
+        if(b.atlas is not {Cells:{Length:>=2 and <140},Edges:{Length:>0 and <=300}} saved)return null;
         var p=saved.Cells;
         if(p.Any(v=>v==null||v.Type==null||v.Type.Length is 0 or >64||v.Col is <-32 or >64||v.Row is <-16 or >32||
             !sea&&(v.Row<0||v.Row>(sky?4:6))||sky&&(v.Col is <0 or >6))||
            p.Length<b.nodes.Count||!From(b).SequenceEqual(p.Take(b.nodes.Count))||
-           saved.Edges.Any(e=>e is not {Length:2}||e[0]==e[1]||e.Any(i=>i<0||i>=p.Length)))return;
+           saved.Edges.Any(e=>e is not {Length:2}||e[0]==e[1]||e.Any(i=>i<0||i>=p.Length)))return null;
         foreach(var e in saved.Edges){
             var x=p[e[0]];var y=p[e[1]];int w=Math.Abs(x.Col-y.Col),h=Math.Abs(x.Row-y.Row);
-            if(sea||sky?w+h!=1:w==0?h!=2:w!=1)return;
+            if(sea||sky?w+h!=1:w==0?h!=2:w!=1)return null;
         }
-        Append(p,saved.Edges,dx,dy,2);
+        return saved;
+    }
+    internal void Import(Board b,int dx=0,int dy=0){
+        if(ReadableTrail(b) is {} saved)Append(saved.Cells,saved.Edges,dx,dy,2);
+    }
+    // A pair of visible forks can each omit different, compatible branches.
+    // Only split when two newly combined roads would reverse the row order
+    // in the same gap. A fork, a merge, a missing road, or a crossing already
+    // recorded together by either reader is not evidence of a new conflict.
+    bool Crossed(AtlasTrail before,int dx){
+        if(!story||before.Cells.Length>40||lines.Count==0)return false;
+        static (int col,int left,int right)? Road(AtlasCell a,AtlasCell b,int shift){
+            if(a.Col>b.Col)(a,b)=(b,a);
+            if(a.Col+1!=b.Col)return null;
+            return (a.Col+shift,a.Row,b.Row);
+        }
+        var current=new HashSet<(int col,int left,int right)>();
+        var earlier=new HashSet<(int col,int left,int right)>();
+        foreach(var p in lines)
+            if(p.Value>=2&&Road(cells[p.Key.a],cells[p.Key.b],0) is {} q)current.Add(q);
+        foreach(var e in before.Edges)
+            if(Road(before.Cells[e[0]],before.Cells[e[1]],dx) is {} q)earlier.Add(q);
+        foreach(var a in earlier){
+            if(current.Contains(a))continue;
+            foreach(var b in current)
+                if(a.col==b.col&&(a.left-b.left)*(a.right-b.right)<0&&!earlier.Contains(b))return true;
+        }
+        return false;
+    }
+    internal static bool CrossedStoryRoads(Board older,Board newer){
+        if(older.atlas==null||newer.atlas==null)return false;
+        // RoundTrip has already checked identical visible coordinates.
+        var fresh=new AtlasUnion(newer);
+        fresh.Import(newer);
+        return fresh.ReadableTrail(older) is {} prior&&fresh.Crossed(prior,0);
     }
     internal AtlasTrail? Export(){
         var result=new List<AtlasCell>();var indices=new int[cells.Count];

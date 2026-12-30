@@ -1,10 +1,16 @@
-# 小刻的肉鸽便当 v0.36.1
+# 小刻的肉鸽便当 v0.37.0
 
 Windows x64 · 黑流树海、界园、萨卡兹、萨米
 
 本工具免费、非官方，由时夜维护。与鹰角网络、游戏运营方、MAA 和各资料站无隶属关系，未获官方背书。游戏原图、角色、名称、文字和商标的权利归相应权利人。AGPL-3.0-only 适用于项目有权许可的自有代码。详见[素材来源和使用声明](PROVENANCE.md)。感谢[里雪りあ](https://www.bilibili.com/video/BV15Eaa6AErJ/)带来的灵感，感谢 MAA 团队、资料站维护者、开源贡献者、分享实战的玩家和小霁（OpenAI Codex）。
 
-**本版变化**　本版将[新手入门指南](小刻的肉鸽便当-新手入门指南.pdf)从 20 页扩为 38 页。还没下载时从第 1 页开始，卡在某一步就看第 2 页的 24 个常见问题。第 17 页排查 Tab，第 19 页讲整层地图，第 33 页起讲备份和升级。截图和文件名示例沿用 v0.36.0，下载时请选 v0.36.1 的 Windows 完整包。 本次沿用 v0.36.0 的程序功能、模型与识图逻辑。
+**本版变化**　四主题都能跟着慢拖逐段合图。查路前先确认当前位置，商店和招募先核实本局余额与实际标价。[新手入门指南](小刻的肉鸽便当-新手入门指南.pdf) 共 69 页。第 2 页可按问题查找，第 19 页可按本局操作跳转。地图慢拖从第 20 页开始，查方向和缺口看第 27 页，首次启动和升级分别看第 8 和第 65 页。
+
+**黑流树海**　打开「结局」核对「旧日重燃」需要的信物。黄商店的零件试算会扣除预留和确定要花的移动费用。想卖掉手里最后一件零件时，先看换完还剩什么。战后「成功通过」指上一关，查新关请展开节点详情。详见第 29 至 33 页和第 54 至 59 页。
+
+**界园**　在地图中打开「树洞手记」，按位置分别记下拾遗、易与、祸乱。易与可以先读货架。刷新后另记一页，是否买到由你确认。详见第 34 至 36 页。
+
+**四主题**　在游戏里慢拖地图，前后留一列重叠，按 Tab 查看合图。提示「分为 2 片」时，先看左侧所选两格是否已经相通。核对余额看第 38 页，招募冲突看第 42 页，旧背包快照看第 47 页，仅核价的商品看第 53 页。
 
 **地图使用**　先在地图一侧停一下，缓慢拖过这一层，再在另一侧停稳。「地图 → 地图回看 → 整层路线」可以选起点、终点，检查已经读到的道路。萨米在主地图就能对合图规划路线。只看到了局部时，请让相邻两屏多保留几个相同节点。四个主题的地图、资源和策略均已随包提供。上版的录像检索、战前抓位、相似地图案例和更新缺件检查全部保留。
 
@@ -15,7 +21,7 @@ Windows x64 · 黑流树海、界园、萨卡兹、萨米
 
 **第一次使用**　完整解压，先看同目录的 TXT 或《小刻的肉鸽便当-新手入门指南.pdf》，再双击「小刻的肉鸽便当.exe」。从主地图打开「升级希望」，分别试算普通、紧急作战后下一张券的预算。
 
-**从公开版 v0.36.0 升级**，请先备份便携目录，再打开「设置 → 08 版本更新」。可选择匹配的增量包或完整包。校验后继续从原根目录的中文启动器进入，四个主题沿用原档。首次看到使用声明时可以退出，下次从同一入口重开会继续这次升级。不要手动解压增量包。
+**从公开版 v0.36.1 升级**，请先备份便携目录，再打开「设置 → 08 版本更新」。可选择匹配的增量包或完整包。校验后继续从原根目录的中文启动器进入，四个主题沿用原档。首次看到使用声明时可以退出，下次从同一入口重开会继续这次升级。不要手动解压增量包。
 
 **首次正常打开**，小刻先展示五项使用声明。请逐项阅读，手动勾选后选择「确认并继续」或「严格离线启动」。后者只影响本次运行，切换主题仍保持离线。退出或按 Esc 不记录已读。四个主题共用声明修订号，声明内容没有实质变化时，常规升级不用重复确认。体验脚本使用演示档，不会替你确认。
 
@@ -27,7 +33,7 @@ Windows x64 · 黑流树海、界园、萨卡兹、萨米
 - 官方 PC 客户端打开完整地图后，在助手按 F5 读取，也可以拖入截图。回到游戏，按 Tab 开关浮栏。游戏本身也可能响应 Tab。
 - 在「本局参谋 → 路线」切换首选和备选，点格看依据。点「大图」展开，再点「对照」收回。黑流看行动力，界园看票价与烛火，萨卡兹看构想，萨米看抗干扰。
 - 「本局参谋 → 藏品」可比较掉落、商店和本局已招干员，确认获得后才计入背包。「伤害与生存」能对比同一目标的单击和所需击数，假设对方满血、伤害等额且不回复。
-- **首次打开即可离线使用。** 四主题图鉴、小刻形象、识图模板和本地模型已随包提供。启动时在本机核对 1,920 个图片路径、115 项其他资料和 18 个识图脚本，无需旧目录、补图下载或 API 密钥。可在首次声明选择严格离线，也可用「本次严格离线.cmd」。一般启动会按设置检查程序更新。外部 AI 默认未连接。
+- **首次打开即可离线使用。** 四主题图鉴、小刻形象、识图模板和本地模型已随包提供。启动时在本机核对 1,920 个图片路径、115 项其他资料和 25 个识图脚本，无需旧目录、补图下载或 API 密钥。可在首次声明选择严格离线，也可用「本次严格离线.cmd」。一般启动会按设置检查程序更新。外部 AI 默认未连接。
 - 本工具不会代打。请核对地图、资源、敌人阶段和触发条件。隐藏节点为估计，结算以游戏为准。若出现安全告警，停止使用并核实来源，切勿关闭防护。
 
 [使用说明](使用说明.md) · [素材与许可](PROVENANCE.md) · [资源清单](Bento.Resources.json) · [文件摘要](SHA256SUMS.txt)
@@ -161,15 +167,21 @@ Windows x64 · 黑流树海、界园、萨卡兹、萨米
 
 ## Quick start
 
-**New in v0.36.1**  The [illustrated guide in Chinese](小刻的肉鸽便当-新手入门指南.pdf) now has 38 pages. Start on page 1 or use the 24 questions on page 2. See page 17 for Tab, page 19 for full-floor maps and page 33 for backups and updates. The examples show v0.36.0. For a fresh install choose the v0.36.1 Windows ZIP. Gameplay advice and recognition are unchanged.
+**New in v0.37.0**  Pan slowly to join map sections in all four themes. Check your current position before planning a route and verify your balance and prices before shopping or recruiting. The [illustrated Chinese guide](小刻的肉鸽便当-新手入门指南.pdf) has 69 pages. Use page 2 for common issues and page 19 for tasks. See pages 20–27 for joining maps and checking directions, page 8 for startup and page 65 for updates.
+
+**Blackflow Forest**  Check prerequisites for the fourth ending. Compare parts after allowing for reserves and known movement costs. Before selling the last copy, check which effects you will lose. After a victory, open the next node to check its stage. See pages 29–33 and 54–59.
+
+**Sui**  Use the tree hollow journal on the map to record each location. Check a trade shelf, save a separate entry after refreshing and confirm each purchase yourself. See pages 34–36.
+
+**All four themes**  Leave a column of overlap when panning. Press Tab to review the map. Even on a split map, your selected cells may be connected. Check balances on page 38, recruitment conflicts on page 42, inventory snapshots on page 47 and review-only prices on page 53.
 
 **Map tips**  Pause at one edge, pan slowly across the floor with overlapping views, then pause at the other edge. In 地图 → 地图回看 → 整层路线, select a start and a destination to trace observed roads. In Sami you can also plan directly on a merged board. Separate areas stay separate. The road count alone does not tell you the action cost. Revisit gaps if a view could not be aligned.
 
-Blackflow can now keep a partial view when the top row is clipped or a detail panel is open. Partial readings remain in map history. The new 升级希望 panel compares normal and emergency battle outcomes before spending Hope. A forecast never increases your current balance. Sami floors 5 and 6 use an estimate for emergency experience. This release keeps the existing strategy parameters and weights. It updates two map readers.
+Blackflow can now keep a partial view when the top row is clipped or a detail panel is open. Partial readings remain in map history. The new 升级希望 panel compares normal and emergency battle outcomes before spending Hope. A forecast never increases your current balance. Sami floors 5 and 6 use an estimate for emergency experience.
 
 Use the Chinese launcher after extracting the entire archive. The text guide and illustrated PDF are in the same folder. Closing the main window now offers minimize, cancel, or exit.
 
-**Upgrading from public v0.36.0?** Back up your portable folder. In Settings → 08 版本更新, choose the matching delta or the full package, then use the launcher in the original root. Closing the first-run statement pauses activation. The same launcher resumes it next time. Never extract a delta over your files.
+**Upgrading from public v0.36.1?** Back up your portable folder. In Settings → 08 版本更新, choose the matching delta or the full package, then use the launcher in the original root. Closing the first-run statement pauses activation. The same launcher resumes it next time. Never extract a delta over your files.
 
 **First launch.** Read the five statements and tick the box yourself. Choose 确认并继续 to continue with your settings or 严格离线启动 for one offline session across all four themes. Esc and closing the window leave the statement unread. The revision is shared across themes. Demo runs do not acknowledge it.
 
@@ -281,7 +293,7 @@ Confirm the current ticket price in 本局参谋 → 招募 to compare recruitin
 
 ### Settings 08 / Version updates
 
-Use the in-app updater for v0.36.0. When switching channels, install the full package separately and keep the previous folder. Never unpack a delta over an existing installation.
+If you have v0.36.1, back up the folder first, then use the in-app updater. When switching channels, install the full package separately and keep the previous folder. Never unpack a delta over an existing installation.
 
 A fresh folder starts a separate profile. Launch the old version from its original root if you need to continue a saved run. New and old profiles are not merged automatically.
 

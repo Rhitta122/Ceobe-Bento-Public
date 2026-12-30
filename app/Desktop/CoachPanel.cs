@@ -28,6 +28,10 @@ public sealed partial class Shell {
     }
     void AddReading(RosterReader.Result shot,bool manual){
         if(run.Done)return;
+        if(shot.Contact){
+            if(manual)coachNote=shot.ContactSummary;
+            return;
+        }
         if(shot.Source==RosterReader.AssistantView){
             if(manual)coachNote="这是小刻的助手页面。请切到游戏的编队或招募页面，再读取名单。";
             return;
@@ -63,6 +67,7 @@ public sealed partial class Shell {
     bool ObserveCoach(Reading read,bool manual){
         if(read.Map!=null||read.Match!=null||read.Event!=""||read.Prompt!=""||read.Ambiguous||run.Done)return false;
         var shot=read.RosterCandidates??RosterReader.Identify(read.Words,read.Width,read.Height,manual);
+        if(shot.Contact)return false;
         if(shot.Eligible||manual&&shot.Names.Length>0&&(shot.Source=="招募列表"||(Catalog.Sarkaz||Catalog.Sui||iceTab==6)&&currentPage==0&&read.Goods.Length==0)){
             AddReading(shot,manual);return true;
         }
@@ -74,22 +79,36 @@ public sealed partial class Shell {
             coachNote="没有可读取的游戏窗口。可在主窗口导入完整截图，或手填姓名。";
             OpenCoach(game,coachView);return;
         }
-        var t=target;var key=epoch;var owner=run;string teamTopic=Catalog.Topic;busy=true;
+        var t=target;var key=epoch;var owner=run;string teamTopic=Catalog.Topic;busy=true;manualEpoch=key;
         try{
-            var image=await GrabGame(t);
+            var image=await GrabGame(t,manual:true);
             if(image==null)throw new InvalidOperationException();
             var shot=await Task.Run(async()=>await RosterReader.ReadFrame(image,await LocalVision.Read(image),true));
             if(key!=epoch||closed||!WL.Alive(t)||owner!=run||teamTopic!=Catalog.Topic||run.Done)return;
+            VerifyWindow(t);
+            WindowAvailable();
+            if(shot.Contact){
+                receipts.Interrupt();formationEvidence.BreakSlots();
+                RememberLunch(shot);coachNote=shot.ContactSummary;OpenCoach(game,coachView);return;
+            }
             shot=CheckReceipt(CheckFormation(shot,false),false);
             if(shot.Source=="到达待核"){coachNote="请到本局参谋的招募页核实这次到达。";OpenCoach(game,1);return;}
             if(shot.Source=="编队待核"){coachNote=formationNote;OpenCoach(game,1);return;}
             RememberLunch(shot);
             AddReading(shot,true);
             if(shot.Source!=RosterReader.AssistantView)coachView=shot.Source=="招募列表"?2:1;
-        }catch{if(key==epoch&&!closed)coachNote="没有取得清晰画面。可重新读取或手动填写。";}
+        }catch(Exception ex)when(ex is not OutOfMemoryException){
+            if(key==epoch&&!closed&&owner==run&&t==target){
+                if(ex is GameCapture.FrameSizeException)WindowProblem("取图失败 · "+ex.Message);
+                coachNote=ex is GameCapture.FrameSizeException?ex.Message:"没有取得清晰画面。可重新读取或手动填写。";
+            }
+        }
         finally{
-            busy=false;nextCapture=Environment.TickCount64+1900;
-            if(!focused||!autoScan)capture?.Reset();
+            manualEpoch=null;busy=false;
+            if(key==epoch&&!closed&&owner==run&&t==target){
+                nextCapture=Environment.TickCount64+1900;
+                if(!focused||!autoScan)capture?.Reset();
+            }
         }
         if(!closed&&key==epoch&&owner==run&&(Catalog.Sarkaz||Catalog.Sui||iceTab==6))OpenCoach(game,coachView);
     }

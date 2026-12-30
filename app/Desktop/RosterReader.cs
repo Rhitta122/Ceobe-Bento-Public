@@ -1,9 +1,167 @@
 namespace Tide;
 
 // OCR only nominates names. Only a player confirmation may alter the run.
-internal static class RosterReader {
+internal static partial class RosterReader {
+    internal const string HireView="应急雇佣";
+    internal const string HireNotice="一战协助提示";
+
+    // Only nominate the current contact sheet. A gold selection edge is not a
+    // receipt, the refresh button is not the card price, and notices can stack.
+    static Result? ReadHire(Box[] words,int width,int height){
+        if(Catalog.Topic!="blackflow"||width<600||height<320||width/(double)height is <1.50 or >1.94)
+            return null;
+        var labels=words.Where(t=>t.x>=0&&t.y>=0&&t.w>0&&t.h>0&&
+                t.x+t.w<=width+1&&t.y+t.h<=height+1)
+            .Select(t=>(s:Clean(t.text),x:(t.x+t.w*.5)/width,y:(t.y+t.h*.5)/height,
+                 right:(t.x+t.w)/width,h:t.h/height)).ToArray();
+        bool heading=labels.Any(t=>t.y is >=.065 and <=.145&&t.x is >=.42 and <=.86&&
+            t.s.Contains("应急雇佣")&&t.s.Contains("干员"));
+        if(heading&&labels.All(t=>!t.s.Contains("招募券")&&!t.s.Contains("确认招募")&&
+           !t.s.Contains("放弃招募")&&!t.s.Contains("开始行动")&&!t.s.Contains("留存这张"))){
+            var tags=labels.Where(t=>t.y is >=.118 and <.73&&t.h is >=.010 and <=.035&&
+                 (t.x is >=.41 and <=.53 or >=.675 and <=.79)&&t.s.Contains("名同类")).ToArray();
+            bool action=labels.Any(t=>t.y is >=.79 and <.901&&t.x is >=.61 and <.91&&
+                 t.s.TrimStart('。','．','·','.').StartsWith("雇佣",StringComparison.Ordinal))||
+                labels.Any(t=>t.y is >=.16 and <.33&&t.x is >=.24 and <=.417&&t.s=="刷新");
+            if(action&&tags.Any(a=>tags.Any(z=>a.x<.54&&z.x>.66&&Math.Abs(a.y-z.y)<.024))){
+                var list=new List<string>();
+                foreach(var tag in tags.OrderBy(t=>Math.Round(t.y*10)).ThenBy(t=>t.x)){
+                    // A card label sits below and to the right of its own class count.
+                    var names=labels.Where(t=>t.h is >=.013 and <=.042&&t.y-tag.y is >=.023 and <=.076&&
+                          t.right-tag.x is >=.121 and <=.218&&Math.Abs(t.right-(tag.x<.54 ? .647 : .918))<=.041)
+                        .Select(t=>HireLabel(t.s))
+                        .Where(n=>BossGuide.Actors.ContainsKey(n)).Distinct().ToArray();
+                    if(names.Length==1&&!list.Contains(names[0]))list.Add(names[0]);
+                }
+                var seats=labels.Where(t=>t.y is >=.78 and <.9&&t.x is >=.73 and <.89&&
+                        t.s.Length==4&&t.s.StartsWith("剩余",StringComparison.Ordinal)&&
+                        t.s[2] is >= '1' and <= '3'&&t.s[3]=='次')
+                    .Select(t=>t.s[2]-'0').Distinct().ToArray();
+                return new Result(HireView,list.Count<=8?list.ToArray():Array.Empty<string>(),false){
+                    HireSeats=seats.Length==1?seats[0]:null};
+            }
+        }
+        // A toast can survive on top of a new screen. Give ordinary pages
+        // precedence. A partial notification can veto an arrival, never add it.
+        if(labels.Any(t=>t.s.Contains("招募券")||t.s.Contains("确认招募")||t.s.Contains("放弃招募")||
+           t.s.Contains("已招募干员")||t.s.Contains("开始行动")||t.s.Contains("留存这张")||
+           t.s.Contains("进阶")||t.s is "招募" or "招募指令" or "已编队"))return null;
+        var side=labels.Where(t=>t.x>=.824&&t.right>=.888&&t.y is >.045 and <.435&&t.h is >=.012 and <=.070).ToArray();
+        bool warning=false;
+        foreach(var line in side.OrderByDescending(t=>t.y)){
+            bool good=line.s.Contains("协助一场作战后离");
+            if(!good&&!(line.s.Contains("协助")&&line.s.Contains("场作")&&line.s.Contains("后离开")))continue;
+            var above=side.Where(t=>line.y-t.y is >=.018 and <=.066&&Math.Abs(line.x-t.x)<=.082&&
+                                    t.s.IndexOf("加入",StringComparison.Ordinal)>0).ToArray();
+            if(!good&&above.Length==0)continue;
+            warning=true;
+            if(good&&above.Length==1){
+                var s=above[0].s;string name=s[..s.IndexOf("加入",StringComparison.Ordinal)];
+                if(BossGuide.Actors.ContainsKey(name)&&name.Length>=2)
+                    return new Result(HireNotice,Array.Empty<string>(),false){HireName=name};
+            }
+        }
+        return warning?new Result(HireNotice,Array.Empty<string>(),false):null;
+    }
+
+    // Read the small name strips together, anchored to the green coins printed
+    // on this frame. A scroll can hide the top class-count captions. Absence of
+    // a caption does not propagate a name from another frame or column.
+    static async Task<Result> HireStrips(BitmapSource image,Box[] words,Result entry){
+        int width=image.PixelWidth,height=image.PixelHeight;
+        if(entry.Names.Length is <2 or >=8||width/(double)height is <1.585 or >1.615)return entry;
+        const int w=1152,h=720,cols=3,cw=332,ch=80;
+        var resized=new TransformedBitmap(image,new ScaleTransform((double)w/width,(double)h/height));
+        var source=new FormatConvertedBitmap(resized,PixelFormats.Bgra32,null,0);
+        var pixels=new byte[w*h*4];source.CopyPixels(pixels,w*4,0);
+        var grid=new List<(int x,int y)>();
+        foreach(int coin in new[]{678,990}){
+            // An undiscounted price shifts the icon right. Its position
+            // identifies a card, never the actual cost or a free hire.
+            int count=0,sum=0,first=0,last=0;
+            for(int y=142;y<=590;y++){
+                int row=0;
+                for(int x=coin-12;x<=coin+31;x++){
+                    int p=(y*w+x)*4,r=pixels[p+2],g=pixels[p+1],b=pixels[p];
+                    if(g>139&&b>96&&g>r+60&&b>r+22)row++;
+                }
+                if(row>=3){
+                    if(count==0)first=y;
+                    last=y;sum+=y*row;count+=row;
+                }
+                if(y-last<=2||count==0)continue;
+                if(count is >=113 and <=352&&last-first is >=13 and <=23){
+                    int cy=(sum+count/2)/count;
+                    if(Enumerable.Range(0,4).Any(i=>cy-i*121.5 is >=166 and <=208))
+                        grid.Add((coin+67,cy-56));
+                }
+                sum=count=0;
+            }
+        }
+        if(grid.Count is <3 or >8||!grid.Any(a=>grid.Any(b=>a.x<b.x&&Math.Abs(a.y-b.y)<5)))return entry;
+        var ordered=grid.OrderBy(t=>t.y).ThenBy(t=>t.x).ToArray();
+        double shift=ordered[0].y;
+        if(ordered.Any(t=>Math.Abs(t.y-shift-121.5*Math.Round((t.y-shift)/121.5))>4))return entry;
+        ordered=ordered.OrderBy(t=>Math.Round((t.y-shift)/121.5)).ThenBy(t=>t.x).ToArray();
+        var names=new string[ordered.Length];
+        var gaps=new List<int>();
+        for(int i=0;i<ordered.Length;i++){
+            var (x,y)=ordered[i];
+            var direct=words.Where(t=>t.h*h/height is >=9 and <31&&Math.Abs((t.y+t.h*.5)*h/height-y)<10&&
+                        Math.Abs((t.x+t.w)*w/width-x)<7)
+                .Select(t=>HireLabel(t.text)).Where(BossGuide.Actors.ContainsKey).Distinct().ToArray();
+            if(direct.Length>1)continue;
+            if(direct.Length==1){
+                if(direct[0].Length>=2||entry.Names.Contains(direct[0]))names[i]=direct[0];
+            }else gaps.Add(i);
+        }
+        if(!entry.Names.All(names.Contains)||names.Where(n=>n!=null).Distinct().Count()!=names.Count(n=>n!=null))
+            return entry;
+        if(gaps.Count>0){
+            int sw=cw*cols,sh=gaps.Count*ch;
+            var sheet=new byte[sw*sh];Array.Fill(sheet,(byte)255);
+            for(int j=0;j<gaps.Count;j++){
+                var (x,y)=ordered[gaps[j]];
+                for(int dy=-11;dy<12;dy++)for(int dx=-121;dx<4;dx++){
+                    int pixel=((y+dy)*w+x+dx)*4;
+                    int ink=Math.Min(pixels[pixel],Math.Min(pixels[pixel+1],pixels[pixel+2]));
+                    for(int k=0;k<cols;k++)if(ink>=126+32*k){
+                        int dst=(j*ch+16+2*(dy+11))*sw+k*cw+40+2*(dx+121);
+                        sheet[dst]=sheet[dst+1]=sheet[dst+sw]=sheet[dst+sw+1]=0;
+                    }
+                }
+            }
+            var bitmap=BitmapSource.Create(sw,sh,96,96,PixelFormats.Gray8,null,sheet,sw);bitmap.Freeze();
+            var retry=await LocalVision.Read(bitmap).ConfigureAwait(false);
+            for(int j=0;j<gaps.Count;j++){
+                var candidates=retry.Where(t=>(int)((t.y+t.h*.5)/ch)==j)
+                    .GroupBy(t=>(int)((t.x+t.w*.5)/cw))
+                    .Where(g=>Math.Abs(g.Max(t=>t.x+t.w)-(g.Key*cw+282))<11)
+                    .Select(g=>HireLabel(string.Concat(g.OrderBy(t=>t.x).Select(t=>t.text))))
+                    .Where(n=>n.Length>=2&&BossGuide.Actors.ContainsKey(n)).GroupBy(n=>n).ToArray();
+                if(candidates.Length==1&&candidates[0].Count()>=2&&!names.Contains(candidates[0].Key))
+                    names[gaps[j]]=candidates[0].Key;
+            }
+        }
+        var kept=names.Where(n=>!string.IsNullOrEmpty(n)).ToArray();
+        return kept.Length>entry.Names.Length?entry with{Names=kept}:entry;
+    }
+    static string HireLabel(string label){
+        var name=Clean(label);
+        return name.StartsWith("预备干员",StringComparison.Ordinal)?
+            name.Replace('·','-').Replace('．','-').Replace('.','-'):name;
+    }
+
+    internal const string LoadingView="作战载入";
     internal const string AssistantView="助手界面";
     internal record Result(string Source,string[] Names,bool Eligible) {
+        internal int? HireSeats{get;init;}
+        internal string? HireName{get;init;}
+        internal bool Contact=>Source is HireView or HireNotice;
+        internal string ContactSummary=>Source==HireView?
+            "应急雇佣 · "+(Names.Length==0?"名单待核":Names.Length+" 名候选")+"。在本局参谋的招募页核对剩余次数和锭价。":
+            (HireName==null?"应急雇佣提示":HireName+" · 应急雇佣")+"，仅协助一战，未记为长期入队。";
+        internal OpeningHand? Opening{get;init;}
         public int? Expected{get;init;}
         public int? Strips{get;init;}
         internal SquadEvidence.Sample? Panel{get;init;}
@@ -38,6 +196,33 @@ internal static class RosterReader {
         return null;
     }
     static string Clean(string text)=>text.Trim(' ','·','\n','\t','，',':','：').Replace(" ","").Replace('•','·').Replace('－','-');
+    internal const string RecapView="探索回顾";
+    internal const string RecapNotice="正在查看探索记录，招募记录不算当前券面。";
+
+    // The credits contain names and repeated past actions in a narrow central
+    // column. The separate score table instead counts battles and recruits.
+    // Neither a single past-tense word nor a centered name proves a recap.
+    static bool IsRecap((string name,double x,double y,double h)[] boxes){
+        if(Catalog.Topic!="blackflow"||!boxes.Any(z=>z.name.Contains("招募")))return false;
+        if(boxes.Any(b=>b.name is "放弃" or "进阶" or "希望" or "取消" or "开始行动" or "临时招募" or "确认留存"||
+            b.name.Contains("确认招募")||b.name.Contains("放弃招募")||b.name.Contains("留存这张")||
+            b.name.Contains("希望不足")||b.name.Contains("招募券")&&
+            !(b.name.StartsWith("获得",StringComparison.Ordinal)&&b.name.EndsWith("招募券",StringComparison.Ordinal)&&
+                Math.Abs(b.x-.5)<=.054&&b.h is >=.009 and <=.040)))return false;
+        if(boxes.Any(z=>z.x is >=.23 and <=.31&&z.y is >=.42 and <=.49&&z.name=="普通战斗次数"&&
+           boxes.Any(k=>Math.Abs(k.x-z.x)<.018&&k.y-z.y is >=.061 and <=.10&&k.name=="招募干员次数")&&
+           boxes.Any(k=>Math.Abs(k.x-z.x)<.035&&z.y-k.y is >=.055 and <=.10&&k.name=="通过步数")&&
+           boxes.Any(k=>Math.Abs(k.x-z.x)<.035&&z.y-k.y is >=.129 and <=.18&&k.name=="通过层数")))return true;
+        var center=boxes.Where(b=>Math.Abs(b.x-.5)<=.054&&b.h is >=.009 and <=.040).ToArray();
+        if(!center.Any(b=>b.name.Contains("招募")))return false;
+        bool Row(string word)=>center.Any(b=>b.name.Contains(word));
+        if(Row("保密等级")&&Row("获得了")&&Row("难度")&&Row("选择了"))return true;
+        if(!Row("通过了")||!Row("获得了")||!(Row("消耗了")||Row("进入了")||Row("前往了")))return false;
+        var log=center.Where(b=>b.name.Contains("通过了")||b.name.Contains("获得了")||
+            b.name.Contains("消耗了")||b.name.Contains("招募")).ToArray();
+        return log.Length>=4&&log.Max(b=>b.y)-log.Min(b=>b.y)>.14;
+    }
+
     internal static Result Identify(Box[] words,int width,int height,bool manual){
         if(width<100||height<100)return new("",Array.Empty<string>(),false);
         var boxes=words.Where(w=>w.w>0&&w.h>0&&w.x>=0&&w.y>=0&&w.x+w.w<=width+1&&w.y+w.h<=height+1)
@@ -56,6 +241,11 @@ internal static class RosterReader {
            (rosterTools&&rosterActions)||
            (advice&&(Found("核对券面")||Found("识别券面")||Found("录入券面"))))
             return new(AssistantView,Array.Empty<string>(),false);
+        if(Catalog.Topic=="blackflow"&&boxes.Any(b=>b.name.Contains("应急雇佣")||b.name.Contains("协助"))&&
+            ReadHire(words,width,height) is {} contact)return contact;
+        if(OpeningHand.Title(words,width,height) is {} start)
+            return new(OpeningHand.Source,Array.Empty<string>(),false){Opening=start};
+        if(IsRecap(boxes))return new(RecapView,Array.Empty<string>(),false);
         bool offers=boxes.Any(z=>z.name.Replace("已招募干员","").Contains("招募"))||Found("进阶")||Found("招募券")||Found("放弃招募")||Found("确认招募")||Found("招募指令")||Found("可招募")||Found("临时招募")||Found("可进阶");
         bool squad=boxes.Any(b=>b.name.Contains("编队")&&!b.name.Contains("加入编队")&&
             !b.name.Contains("移出编队")&&!b.name.Contains("试排编队")&&!b.name.Contains("已编队")&&
@@ -64,6 +254,16 @@ internal static class RosterReader {
         var candidates=boxes.Where(b=>b.h is >=.010 and <=.104&&b.y>.11&&b.x>.03&&b.x<.98)
             .OrderBy(b=>b.y).ThenBy(b=>b.x).Select(b=>b.name.TrimStart('=','一','－','·','•','、'))
             .Where(x=>BossGuide.Actors.ContainsKey(x)).Distinct().Take(20).ToArray();
+        // A loading tip can mention recruiting. Require both central title
+        // rows in order, and no independent evidence of a voucher or roster.
+        if(offers&&!squad&&!arrival&&candidates.Length==0&&
+           boxes.Any(b=>b.y>.88&&b.x is >.18 and <.82&&b.name.Contains("招募")&&b.name.Length>=8)&&
+           !boxes.Any(b=>b.y<=.88&&b.name.Contains("招募")||b.name.Contains("进阶")||
+               b.name.Contains("招募券")||b.name.Contains("确认招募")||b.name.Contains("放弃招募"))&&
+           boxes.Any(b=>b.name=="OPERATION"&&b.x is >=.43 and <=.57&&b.y is >=.3 and <=.53&&
+               boxes.Any(z=>z.name.StartsWith("ISW-",StringComparison.Ordinal)&&z.name.Length>4&&
+                   Math.Abs(z.x-b.x)<=.045&&z.y-b.y is >=.04 and <=.18&&z.h>b.h)))
+            return new(LoadingView,Array.Empty<string>(),false);
         if(offers)return new("招募列表",candidates,false);
         if(squad&&candidates.Length>=2)return new("编队",candidates,true){Expected=RosterCount(words,width,height)};
         if(arrival&&candidates.Length==1)return new("入队",candidates,true);
@@ -95,16 +295,179 @@ internal static class RosterReader {
     internal static async Task<Result> ReadFrame(BitmapSource image,Box[] words,bool manual){
         var stamp=SquadGrid.Mark(image);
         var value=await ReadPanel(image,words,manual).ConfigureAwait(false);
+        if(manual&&value.Source=="招募列表"){
+            try{value=await ReadFittedTicket(image,words,value).ConfigureAwait(false);}
+            catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){/* Keep direct candidates. */}
+        }
         return value with{Mark=stamp};
     }
+    // A lock badge belongs to the details pane, not the neighboring ticket.
+    // Remove only that individual OCR box, never the same name on a card.
+    static Box[] WithoutSkillBadges(Box[] words,int width,int height){
+        if(width<600||height<330||width/(double)height is <1.55 or >=1.65)return words;
+        bool Label(Box b,string text,double xmin,double xmax,double ymin,double ymax){
+            double x=(b.x+b.w*.5)/width,y=(b.y+b.h*.5)/height;
+            return b.h>0&&b.w>0&&b.x>=0&&b.y>=0&&b.x+b.w<=width+1&&b.y+b.h<=height+1&&
+                   x>=xmin&&x<=xmax&&y>=ymin&&y<=ymax&&b.text.Replace(" ","")==text;
+        }
+        if(!words.Any(b=>Label(b,"技能",.025,.105,.29,.43))||
+           !words.Any(b=>Label(b,"分支+",.124,.233,.29,.43)))return words;
+        bool Badge(Box b){
+            if(b.w<.016*height||b.w>.05*height||b.h<.016*height||b.h>.05*height||
+               b.w/b.h is <.8 or >1.25||b.x<.026*width||b.x+b.w>.10*width||
+               b.y<height*.45||b.y+b.h>.904*height||b.text.Trim().Length!=1)return false;
+            return words.Any(t=>Label(t,"进阶后解锁",.10,.203,.45,.91)&&t.x>=b.x+b.w&&
+               t.x-b.x-b.w<=height*.055&&Math.Abs((t.y+t.h*.5)-(b.y+b.h*.5))<=.5*b.h);
+        }
+        return words.Any(Badge)?words.Where(t=>!Badge(t)).ToArray():words;
+    }
+
+    // Temporary hires also carry a blue 招募 tag on the swap list. A skill
+    // column or the five-row grid alone is shared with real vouchers.
+    internal const string SwapView="编队换人";
+    static bool SwapPanel(BitmapSource image,Box[] words){
+        int w=image.PixelWidth,h=image.PixelHeight;
+        if(Catalog.Topic!="blackflow"||w<600||h<330||w/(double)h is <1.55 or >=1.65)return false;
+        bool Tab(Box b,string text,double left,double right)=>
+            Clean(b.text)==text&&(b.x+b.w*.5)/w>=left&&(b.x+b.w*.5)/w<=right&&
+            (b.y+b.h*.5)/h is >=.30 and <=.43;
+        bool tabs=words.Any(b=>Tab(b,"技能",.03,.12))&&words.Any(b=>Tab(b,"分支+",.124,.233));
+        var tags=words.Where(b=>Clean(b.text).Contains("招募")).ToArray();
+        if(tags.Any(b=>!Clean(b.text).EndsWith("招募",StringComparison.Ordinal)||
+           b.w<=0||b.h<=0||b.h>=.016*h||b.w>.048*w||b.x<=.26*w||
+           (b.x+b.w)/w is <=.30 or >=.988||(b.y+b.h*.5)/h is <=.15 or >=.82))return false;
+        if(words.Length==0||words.Any(b=>Clean(b.text) is "放弃" or "进阶" or "希望不足" or "确认留存" or "留存这张招募券" or "取消" or "希望"))return false;
+        var view=image.Format==PixelFormats.Bgra32?image:new FormatConvertedBitmap(image,PixelFormats.Bgra32,null,0);
+        double Ratio(double x,double y,double endX,double endY,Func<int,int,int,bool> match){
+            int l=(int)Math.Round(w*x),t=(int)Math.Round(h*y);
+            int dx=(int)Math.Round(w*endX)-l,dy=(int)Math.Round(h*endY)-t;
+            var box=new System.Windows.Int32Rect(l,t,dx,dy);
+            byte[] crop=new byte[dx*dy*4];
+            view.CopyPixels(box,crop,dx*4,0);
+            int hits=0;
+            for(int p=0;p<crop.Length;p+=4)if(match(crop[p+2],crop[p+1],crop[p]))hits++;
+            return hits/(double)(dx*dy);
+        }
+        static bool Cyan(int r,int g,int b)=>b>115&&g>90&&r*1.6<g;
+        static bool Red(int r,int g,int b)=>r>100&&r>1.7*g&&r>1.6*b;
+        // Red exit and gold hope are voucher controls, even with squad tags.
+        if(Ratio(.002,.007,.05,.053,Red)>.01||
+           Ratio(.29,.011,.38,.066,(r,g,b)=>r>160&&g>115&&b<85)>.01)return false;
+        bool confirm=Ratio(.85,.916,.982,.986,(r,g,b)=>r<80&&g>92&&b>108)>=.38;
+        bool white=Ratio(.71,.916,.846,.985,(r,g,b)=>r>182&&g>182&&b>182)>.005;
+        bool NeutralBack()=>Ratio(.012,.012,.110,.066,(r,g,b)=>r>35&&r<105&&Math.Abs(r-g)<14&&Math.Abs(g-b)<14)>=.83&&
+                           Ratio(.012,.012,.110,.066,(r,g,b)=>Math.Min(r,Math.Min(g,b))>166)>=.009;
+        // While dragging the columns the blue badge can slide toward the
+        // detail pane. Some temporary members instead have a red badge
+        // with a white "clear selection" control below. Require the plain
+        // confirm button, back arrow and an isolated band on a card row.
+        bool Footer(Box b,double lo,double hi)=>
+            (b.x+b.w*.5)/w>=lo&&(b.x+b.w*.5)/w<=hi&&(b.y+b.h*.5)/h is >.916 and <.984&&
+            b.h/h is >=.016 and <.060;
+        bool EnhancedBadge(Box b){
+            double x=(b.x+b.w)/w,y=(b.y+b.h*.5)/h;
+            if(Math.Abs(y-(.117+.154*Math.Round((y-.117)/.154)))>.010)return false;
+            bool Stripe(Func<int,int,int,bool> color)=>Ratio(x-.041,y-.010,x+.003,y+.010,color)>=.46&&
+                Ratio(x-.041,y-.023,x+.003,y-.014,color)<=.10&&Ratio(x-.041,y+.014,x+.003,y+.023,color)<=.10;
+            return white?x>.335&&Stripe(Red):Stripe(Cyan);
+        }
+        if(tabs&&confirm&&tags.Length>0&&
+           words.Any(b=>Footer(b,.88,.966)&&Clean(b.text).TrimStart('．','。','.')=="确认")&&
+           (!white||words.Any(b=>Footer(b,.71,.822)&&Clean(b.text).EndsWith("清空选择",StringComparison.Ordinal)))&&
+           NeutralBack()&&tags.All(EnhancedBadge))return true;
+        // All other evidence keeps the stricter original column and
+        // contrast checks, including a blank secondary control area.
+        if(white)return false;
+        foreach(var tag in tags){
+            double x=(tag.x+tag.w)/w,y=(tag.y+tag.h*.5)/h;
+            if(x<=.335||Ratio(x-.041,y-.010,x+.003,y+.010,(r,g,b)=>b>115&&g>100&&r*1.6<g)<.18)return false;
+        }
+        if(tabs&&confirm&&tags.Length>0)return true;
+        if(!tabs&&!confirm||!NeutralBack())return false;
+        int needed=tags.Length>0?2:3;
+        foreach(double center in new[]{.45,.724}){
+            int matches=0;
+            for(int row=0;row<5;row++){
+                double y=.117+row*.154;
+                if(Ratio(center-.029,y-.008,center+.029,y+.008,Cyan)<.46||
+                   Ratio(center-.029,y-.018,center+.029,y-.011,Cyan)>.10||
+                   Ratio(center-.029,y+.011,center+.029,y+.018,Cyan)>.10)continue;
+                if(++matches>=needed)return true;
+            }
+        }
+        return false;
+    }
+
     static async Task<Result> ReadPanel(BitmapSource image,Box[] words,bool manual){
         int width=image.PixelWidth,height=image.PixelHeight;
         var baseRead=Identify(words,width,height,manual);
-        if(baseRead.Source==AssistantView)return baseRead;
+        if(baseRead.Source==HireView){
+            try{return await HireStrips(image,words,baseRead).ConfigureAwait(false);}
+            catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){return baseRead;}
+        }
+        if(baseRead.Contact||baseRead.Source is AssistantView or LoadingView or RecapView)return baseRead;
+        if(words.Length==0&&await OpeningHand.WideBlank(image).ConfigureAwait(false) is {} restored)
+            baseRead=new Result(OpeningHand.Source,Array.Empty<string>(),false){Opening=restored};
+        else if(OpeningHand.Framed(image,words) is {} centered){
+            image=centered.View;words=centered.Words;
+            baseRead=new Result(OpeningHand.Source,Array.Empty<string>(),false){Opening=centered.Hand};
+        }
+        if(baseRead.Opening is {} opening){
+            try{
+                return baseRead with{Opening=await opening.Read(image,words).ConfigureAwait(false)};
+            }catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){
+                // Keep the page boundary even when a supplement fails.
+                return baseRead;
+            }
+        }
+        // A reserve-voucher modal can split the word 希望 into an operator name.
+        // Require its central title and a separate lower control. Keep the empty
+        // ticket signal so a previous selection cannot become arrival evidence.
+        if(baseRead.Source=="招募列表"&&words.Any(t=>t.x+t.w*.5>=width*.32&&t.x+t.w*.5<=width*.70&&
+           t.y+t.h*.5>=height*.09&&t.y+t.h*.5<=height*.30&&Clean(t.text)=="留存这张招募券")&&
+           words.Any(t=>t.x+t.w*.5>=width*.45&&t.x+t.w*.5<=width*.76&&
+           t.y+t.h*.5>=height*.55&&t.y+t.h*.5<=height*.90&&
+           (Clean(t.text).StartsWith("已留存",StringComparison.Ordinal)||Clean(t.text)=="确认留存")))
+            return new Result("招募列表",Array.Empty<string>(),false);
+        if((baseRead.Source is "招募列表" or "画面待核")&&SwapPanel(image,words))
+            return new Result(SwapView,Array.Empty<string>(),false);
         var stamp=SquadGrid.Mark(image);
         if(baseRead.Source!="招募列表"&&SquadGrid.Dialog(words))
             return new Result("编队待核",Array.Empty<string>(),false){
                 Panel=new(stamp.Serial,stamp.Time,default,Array.Empty<string>(),Popup:true)};
+        // This dense five-row layout does not share landmarks with a four-row coupon.
+        // The list and selection use separate evidence. Neither one creates a receipt.
+        if(baseRead.Source=="招募列表"&&!baseRead.Eligible&&width>=600&&height>=330&&width/(double)height is >=1.55 and <1.65)
+        {
+            var ticketWords=WithoutSkillBadges(words,width,height);
+            if(!ReferenceEquals(ticketWords,words)){
+                // Keep this a preview, even if a future page classifier changes.
+                var revised=Identify(ticketWords,width,height,manual);
+                if(revised.Source==baseRead.Source&&!revised.Eligible){
+                    words=ticketWords;
+                    baseRead=revised;
+                }
+            }
+            var fit=baseRead;
+            try {
+                fit=await CompactTicket.Read(image,words,baseRead).ConfigureAwait(false);
+                fit=await CompactTicketEdge.Retain(image,words,baseRead,fit).ConfigureAwait(false);
+                var focus=fit.Selected??await CompactFocus.Read(image,words).ConfigureAwait(false);
+                return focus==null?fit:fit with{Selected=focus};
+            }
+            catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){return fit;}
+        }
+        if(width>=960&&height>=590&&width/(double)height is >=1.55 and <1.65&&
+           baseRead.Source is ("编队" or "画面待核")){
+            try {
+                var squad=await ReadNativeSquad(image,words,stamp,baseRead).ConfigureAwait(false);
+                if(squad!=null)return squad;
+            }catch(Exception error)when(error is not (OutOfMemoryException or OperationCanceledException)){}
+        }
+        if(baseRead.Source=="画面待核"&&width>=600&&height>=330&&width/(double)height is >=1.55 and <1.65){
+            try {return await ArrivalReader.ReadCompact(image).ConfigureAwait(false)??baseRead;}
+            catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){return baseRead;}
+        }
         if(width<600||height<330||width/(double)height is <1.65 or >1.91)return baseRead;
         async Task<Result> Offer(Result before){
             var selection=TicketFocus.Read(image,words);
@@ -112,7 +475,6 @@ internal static class RosterReader {
             return card with{Selected=await selection.ConfigureAwait(false)};
         }
         if(baseRead.Source=="招募列表")return await Offer(baseRead).ConfigureAwait(false);
-        const int w=1600,h=900;
         var thumb=new TransformedBitmap(image,new ScaleTransform(160d/width,90d/height));
         var bg=new FormatConvertedBitmap(thumb,PixelFormats.Bgra32,null,0);var colors=new byte[160*90*4];bg.CopyPixels(colors,640,0);
         int paper=0,orange=0,blue=0,confirm=0,left=0;
@@ -128,8 +490,23 @@ internal static class RosterReader {
             var menu=new Result("招募列表",baseRead.Names,false);
             return await Offer(menu).ConfigureAwait(false);
         }
+        bool inset=InsetPage(colors,width,height,out bool transition);
+        if(transition&&baseRead.Source=="编队"&&image.IsFrozen)
+            return new Result("编队待核",Array.Empty<string>(),false){
+                Panel=new(stamp.Serial,stamp.Time,default,Array.Empty<string>(),Transitional:true)};
+        if(inset&&image.IsFrozen&&!SquadGrid.Dialog(words)){
+            var primary=paper<133?await ArrivalReader.Read(image,colors).ConfigureAwait(false)??baseRead:
+                await ReadOrdinary(image,words,width,height,baseRead,stamp).ConfigureAwait(false);
+            try{
+                return await ReadInset(image,words,stamp,primary).ConfigureAwait(false)??primary;
+            }catch(Exception ex)when(ex is not (OutOfMemoryException or OperationCanceledException)){return primary;}
+        }
         if(paper<133||orange<12&&blue<5)
             return await ArrivalReader.Read(image,colors).ConfigureAwait(false)??baseRead;
+        return await ReadOrdinary(image,words,width,height,baseRead,stamp).ConfigureAwait(false);
+    }
+    static async Task<Result> ReadOrdinary(BitmapSource image,Box[] words,int width,int height,Result baseRead,SquadGrid.Stamp stamp){
+        const int w=1600,h=900;
         var rescaled=new TransformedBitmap(image,new ScaleTransform((double)w/width,(double)h/height));
         var plane=new FormatConvertedBitmap(rescaled,PixelFormats.Gray8,null,0);
         var gray=new byte[w*h];plane.CopyPixels(gray,w,0);
@@ -168,7 +545,9 @@ internal static class RosterReader {
         }
         return legacy;
     }
-    static async Task<Result> ReadStrips(byte[] gray,Box[] words,int width,int height,Result baseRead)
+    static Task<Result> ReadStrips(byte[] gray,Box[] words,int width,int height,Result baseRead)=>
+        ReadLayout(gray,words,width,height,baseRead,false);
+    static async Task<Result> ReadLayout(byte[] gray,Box[] words,int width,int height,Result baseRead,bool centered)
     {
         const int w=1600,h=900;
         bool shaded=RestoreFooter(gray);
@@ -381,7 +760,7 @@ internal static class RosterReader {
             }
             if(read!=""){
                 found.Add(read);
-                positions.Add(new(SquadGlyph.Slot(r.x,r.y),read));
+                positions.Add(new(centered?InsetSlot(r.x,r.y):SquadGlyph.Slot(r.x,r.y),read));
             }
 #if TIDE_STUDY_PREVIEW || TIDE_ROSTER_DIAGNOSTICS
             details.Add($"{r.x},{r.y}/{r.width} {string.Join('/',raw)} >{vote.Name} {vote.Score} {vote.Gap} {vote.Runner}");

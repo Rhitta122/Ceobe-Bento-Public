@@ -16,6 +16,20 @@ internal static partial class LunchCoach
                 "此选择后不能离开。定位费不再预留。","核对实际部署费、接线和治疗。战后换层重读余额。",Risk.Stop,0);
             return;
         }
+        if(PursuitHere(r,r.Map)){
+            x.Add("pursuit","本层行动已用完",PursuitNotice,
+                "先处理当前格。免行动的加工品也不能据此多走一步。",
+                "转区后按新读数重算，不重复扣行动力。",Risk.Stop,0);
+            if(h.Out!=null||h.Back!=null||h.Price!=null){
+                var bill=new TripCost.Stop(h.Steps,h.Out,h.Back,h.Coins,x.Hold,h.Price);
+                x.Trip=bill;
+                x.Add("avoid","补给往返","先停下，别照当前方案绕店。",
+                    bill.Left is not int left?"单价或随身锭待核。":left<0?"按标价还差 "+(-left)+" 锭。":
+                        $"仅看标价会余 {left} 锭，须留 {x.Hold} 锭。",
+                    "先核对当前事件和行动力。往返填 0 不代表有下一步。",Risk.Stop,2);
+            }
+            return;
+        }
         if(VerifyFirst(r))
             x.Add("stale","行动或余额已变","重读本层行动力、希望和随身锭。","换层、付款前的余额不能沿用。",
                 "需要临时比较时，只填这次看到的数值。",Risk.Check,3);
@@ -90,7 +104,7 @@ internal static partial class LunchCoach
                     late?"若已错过，保留其它可达目标。":"钱不足先保当前战，不能拿未卖零件的估价抵账。",late?Risk.Check:Risk.Window,8);
             }else if(!contract){
                 x.Add("cross","尚未取得祭日之契",f>=3?"到熄日余径要靠加工品，不能徒步跨区。":"先备可跨区的加工品。",
-                    "谒日之祈只证明救过人。大红按钮进灰坑，保护 240 秒后开技能，核实契已入包。",
+                    "谒日之祈只证明救过人。大红按钮进灰坑。护到 240 技力，探险者自动开技。战后再核对契。",
                     x.Got("破碎噩兆")?"已有破碎噩兆，按救援已用再看站位。":"首次倒下可找手术祭坛，救援会失去一半生命上限。",Risk.Window,9);
             }else x.Add("pact","六层 · 熄日","每件加工品移动后即损毁，别排往返复用。",
                 "干员再部署时间 +50%，先补第二人。","缺乏常驻接线就避开非必要的生命蓝图加难。",Risk.Caution,12);

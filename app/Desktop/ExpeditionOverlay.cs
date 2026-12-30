@@ -5,7 +5,17 @@ public sealed partial class Shell
 {
     // In a battle or unknown view the quick bar must never suggest that an
     // archived map's resource count has been seen in the live frame.
+    string LiveFieldNotice{
+        get{
+            if(Catalog.Topic!="blackflow"||run.Done||previewHud||mode!=""||
+               !lastFrameIsGame||sizeNotice!=null||reading==null)return "";
+            if(reading.PartsAlert)return PartsOverload.Label(reading);
+            if(reading.MovementObscured)return "路线未读全 · 等移动提示消失";
+            return reading.MovementPanel?"选择移动方式 · 地图暂不更新":"";
+        }
+    }
     string Sightline(){
+        if(LiveFieldNotice is {Length:>0} warning)return warning;
         if(run.Done)return "第 "+run.Id+" 局   /   "+Outcome(run);
         if(ShownStage() is Stage s&&(!previewHud||mode=="推演"))return s.name+"  /  "+s.kind;
         var b=previewHud?run.Map:live;
@@ -16,10 +26,12 @@ public sealed partial class Shell
             return "构想 "+(value.Ideas?.ToString()??"—")+"   负荷 "+(value.Weight?.ToString()??"—")+"/"+(value.Capacity?.ToString()??"—");
         }
         if(Catalog.Sami){
-            int? signal=SignalFor(b) is (int n,true)?n:null;
-            return signal!=null?"图示抗干扰   "+signal:"手记抗干扰   "+Stock("抗干扰指数");
+            var (digit,agreed)=SignalFor(b);
+            int? wallet=run.AutoNumber("抗干扰指数");
+            int? signal=agreed?digit:(previewHud||digit==wallet?wallet:null);
+            return signal!=null?"图示抗干扰   "+signal:"手记抗干扰   "+(LiveWallet.Manual(run,"抗干扰指数")??"—");
         }
-        return "手记行动力  "+Stock("行动力")+"   零件  "+run.Bag.Count(g=>g.type=="零件");
+        return (run.Auto("行动力")!=null&&LiveWallet.Manual(run,"行动力")==null?"图示行动力  ":"手记行动力  ")+Stock("行动力")+"   零件  "+run.Bag.Count(g=>g.type=="零件");
     }
     Border DockLegend(out Action<string> announce){
         var tint=Skin.Accent;

@@ -122,7 +122,7 @@ public sealed partial class Shell
             else Info(left,"02   维度重构",two,clue.Second);
             if(clue.HasFourth)Info(left,"04   旧日重燃",clue.Conflict?"路线冲突":Meal.Carry(run,"祭日之契")?"已持契":"核对契约",true);
             else Info(left,"03   纠缠，调和",three,clue.Third);
-            foreach(string n in clue.Guide())Note(left,n,clue.Conflict||n.Contains("保护证据")||n.Contains("不预支"));
+            foreach(string n in clue.Guide(Meal.PursuitHere(run,run.Map)))Note(left,n,clue.Conflict||n.Contains("保护证据")||n.Contains("不预支"));
             if(clue.Locked){
                 left.Children.Add(Key("撤回锁战记录","锁战",()=>Record(Decision.Lock),false,editable));
                 Note(left,"只用于纠正记录，不会让游戏退出战斗。");
@@ -354,10 +354,14 @@ public sealed partial class Shell
             Note(left,"现有随身锭取自本局已确认余额。只有看到实际交易结果后，再填写交易后数字。投资余额和零件估价不计购买力。");
             left.Children.Add(Inputs(("投资","投资余额",9999),("原估价","原估价合计",9999),("原件","原件数",999)));
             left.Children.Add(Inputs(("出价","卖出价",9999),("新锭","实收后随身锭",9999),("新估价","现估价合计",9999),("新件","现件数",999)));
+            left.Children.Add(Inputs(("半价原估","半价件原估价",9999)));
+            Note(left,"原价卖出留空。确认半价卖出时，填这件零件卖前的单件估价。比如估价 32、实收 16，填 32。其他折扣或取整不明时请直接核对余额。");
             bool Verified(){
                 var old=new Budget.Cash(before,Num("投资"),Num("原估价"),Num("原件",999));
                 var updated=new Budget.Cash(Num("新锭"),Num("投资"),Num("新估价"),Num("新件",999));
-                return old.Sale(updated,Num("出价"),sheet.Receipt);
+                int? item=Num("半价原估");
+                if(sheet.Read("半价原估").Length!=0&&item==null)return false;
+                return old.Sale(updated,Num("出价"),sheet.Receipt,item);
             }
             var bar=new WrapPanel();
             bar.Children.Add(Key(sheet.Receipt?"已核已售出":"已看到售出回执","回执",()=>{sheet.Receipt=!sheet.Receipt;Draw();},sheet.Receipt,editable&&!clue.Locked));
@@ -371,6 +375,7 @@ public sealed partial class Shell
             Info(right,"卖出报价",Meal.Count(Num("出价"))+"   ·   不预支");
             Section(right,"实际到账");
             if(Verified()){
+                if(Num("半价原估") is int value)Note(right,$"半价卖出一件，零件总估价减少 {value}，随身锭增加 {Num("出价")}。");
                 Note(right,"随身锭、总估价和件数变化相符。确认后只更新余额，售出的零件请在零件箱手动核对。",true);
                 right.Children.Add(Key("确认新余额 "+Num("新锭")+" 锭","确认到账",()=>{
                     if(!CanAct()||!Verified()||clue.Locked||Num("新锭") is not int cash)return;

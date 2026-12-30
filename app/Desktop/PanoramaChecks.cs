@@ -31,6 +31,11 @@ public sealed partial class Shell {
             ok(deskRecall!=null&&FloorSnapshot(deskRecall.Selected).Map.nodes.Count==10,"独立演示直达整层预览");
             paint("preview",1366,768);tap("返回地图");
             CheckFogSweep(ok,paint,tap,folder,args);
+            CheckAutoFloor(ok,paint,tap);
+            SamiDetailChecks.Run(ok);
+            SamiConfluenceChecks.Run(ok);
+            SamiEventGuard.Run(ok);
+            CompactStallChecks.Run(ok);
         }
         tap("窗口关闭选项");tap("确认退出小刻");ok(closed,"主动确认后退出");
     }

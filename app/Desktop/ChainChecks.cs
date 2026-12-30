@@ -70,6 +70,18 @@ public sealed partial class Shell
         check(prior.Available(4)==8&&after.Available(4)==23&&prior.Sale(after,15,true),"单件已到账，金额和件数三项一致");
         check(!prior.Sale(after,15,false)&&!prior.Sale(after with{Appraisal=null},15,true)&&!prior.Sale(after with{Components=8},15,true)
             &&!prior.Sale(after with{Pocket=26},15,true)&&!(prior with{Pocket=null}).Available(0).HasValue,"报价或不一致回执不入账");
+        Budget.Cash fullBox=new(1,242,48,8),soldVine=new(17,242,16,7);
+        check(fullBox.Sale(soldVine,16,true,32)&&fullBox.Sale(new(3,242,44,7),2,true,4),
+            "半价卖出板藤或单株恋心草，实际到账与单件估价分别核对");
+        check(!fullBox.Sale(soldVine,16,true)&&!fullBox.Sale(soldVine,16,false,32)&&
+            !fullBox.Sale(soldVine,16,true,31)&&!fullBox.Sale(soldVine with{Appraisal=17},16,true,31)&&
+            !fullBox.Sale(soldVine with{Appraisal=28},16,true,20)&&!fullBox.Sale(soldVine with{Appraisal=32},16,true,32),
+            "缺半价依据、缺回执、取整歧义、其他折扣或总估价不符均保留原账");
+        check(!fullBox.Sale(soldVine with{Pocket=33},16,true,32)&&!fullBox.Sale(soldVine with{Components=6},16,true,32)&&
+            !fullBox.Sale(soldVine with{Appraisal=null},16,true,32)&&!fullBox.Sale(soldVine,null,true,32)&&
+            !fullBox.Sale(soldVine,0,true,0)&&!prior.Sale(after,15,true,15)&&
+            !(fullBox with{Components=1}).Sale(soldVine with{Components=0},16,true,32),
+            "半价不能放宽锭差、件数、缺项和输入冲突校验");
         check(new Budget.Cash(12,9000,9999,5).Available(2)==10&&new Budget.Cash(12,null,null,null).Available(2)==10,"投资与零件估值不影响当前余额");
         var state=new Meal.ChainState(5,true,true,false,false,true,false,true,true,false,false,false,50,true);
         int probes=0;
@@ -236,9 +248,23 @@ public sealed partial class Shell
         Hit("页3");Enter("投资","242");Enter("原估价","22");Enter("原件","8");
         Enter("出价","15");Enter("新锭","77");Enter("新估价","7");Enter("新件","7");
         Hit("算交易");check(!Label("确认新余额")&&Meal.Gold(run)==62,"孤立价格和估价不改写余额");
+        Enter("半价原估","x");Hit("回执");
+        check(!Label("确认新余额")&&Meal.Gold(run)==62,"半价栏误填不能悄悄退到等价核账");
+        Enter("半价原估","");
         Hit("回执");Draw("sale");
         check(Label("确认新余额 77")&&Meal.Gold(run)==62,"已见回执还需主动确认余额");
         Hit("确认到账");check(Meal.Gold(run)==77&&Meal.Hope(run)==5&&run.Bag.Count==2,"实际到账后只改随身锭，没收走零件");
+        Hit("页3");Enter("原估价","48");Enter("原件","8");Enter("出价","16");
+        Enter("新锭","93");Enter("新估价","16");Enter("新件","7");Hit("回执");
+        check(!Label("确认新余额")&&Meal.Gold(run)==77,"未核单件原估价不能反推出半价");
+        Enter("半价原估","32");Hit("算交易");
+        check(!Label("确认新余额")&&Meal.Gold(run)==77,"补填半价原估价后须重新确认回执");
+        Hit("回执");Draw("sale-half",950,580);
+        check(Label("确认新余额 93")&&Label("估价减少 32，随身锭增加 16")&&Meal.Gold(run)==77,"半价原估与到账分列，确认前不动余额");
+        Enter("半价原估","31");Hit("回执");
+        check(!Label("确认新余额")&&Meal.Gold(run)==77,"改成与报价不符的单件估价后撤回旧确认");
+        Enter("半价原估","32");Hit("回执");Hit("确认到账");
+        check(Meal.Gold(run)==93&&Meal.Hope(run)==5&&run.Bag.Count==2,"核实半价回执后只加实收，保留希望与手记");
         Hit("页0");Hit("报价");Hit("定位");Hit("标记");Draw("marked");
         check(Meal.MarkerReserve(run)==0&&Meal.VerifyFirst(run)&&Meal.Gold(run)==null,"已标记后重核实付");
         Hit("资源");check(lunchTab==3&&Label("核对后再保存"),"手动核实入口");

@@ -103,6 +103,7 @@ public sealed partial class Shell
             if(g.Guests.Count>0)main.Children.Add(WrapText("伺烛客    "+string.Join("、",g.Guests),13,Sub,M(0,5)));
             foreach(var (k,v) in g.Notes)main.Children.Add(WrapText(k+"   "+v,13,Skin.Accent,M(0,5)));
         }
+        ArborArchive(main,selected);
         foreach(var step in selected.Steps.Where(q=>q.board==null).Reverse().Take(150))
             main.Children.Add(WrapText(step.time.ToString("HH:mm:ss")+"    "+step.text,13,Sub,M(0,4)));
         var review=Pill("开图对照",()=>{gardenRecap=true;Nav(4);},true,true,30,10);review.Name="OpenRevisit";

@@ -31,6 +31,10 @@ public static class SamiLinks {
         if(image.PixelWidth!=W||image.PixelHeight!=H)return links;
         var pixels=new byte[W*H*4];
         image.CopyPixels(pixels,W*4,0);
+        return ReadLinks(pixels,board,highlighted);
+    }
+    internal static List<int[]> ReadLinks(byte[] pixels,Board board,bool highlighted,bool confluence=false){
+        var links=new List<int[]>();
         var points=board.nodes.Select(n=>(x:(int)Math.Round(n.x*W),y:(int)Math.Round(n.y*H))).ToArray();
         if(!board.rewrite&&points.Any(p=>PublicRoutes.HasBanner(pixels,p.x,p.y)||IceNotice.Match(pixels,p.x,p.y)))board.rewrite=true;
         for(int i=0;i<points.Length;i++)for(int j=i+1;j<points.Length;j++){
@@ -45,7 +49,7 @@ public static class SamiLinks {
                 bool boss=highlighted&&dy>50&&(board.nodes[dest].type=="险路恶敌"||
                     Catalog.Sami&&Catalog.Stages.Any(s=>s.kind=="首领"&&s.name==board.nodes[dest].type));
                 var from=a.x<b.x?a:b;var into=a.x<b.x?b:a;
-                if(Horizontal(pixels,from,into,highlighted)||boss&&Horizontal(pixels,from,
+                if(Horizontal(pixels,from,into,highlighted,confluence&&boss)||boss&&Horizontal(pixels,from,
                     (into.x,into.y+Math.Sign(from.y-into.y)*Math.Min(17,dy/9)),true))
                     links.Add(a.x<b.x?new[]{i,j}:new[]{j,i});
             }
@@ -111,13 +115,13 @@ public static class SamiLinks {
         return false;
     }
 
-    static bool Horizontal(byte[] image,(int x,int y) a,(int x,int y) b,bool highlighted){
+    static bool Horizontal(byte[] image,(int x,int y) a,(int x,int y) b,bool highlighted,bool confluence=false){
         // The horizontal strip begins after the outgoing arrow and ends before
         // the destination. Verify the entire S-shaped transition, not just stubs.
         int first=a.x+114,last=b.x-100;
         int dy=b.y-a.y;
         for(int profile=0;profile<3;profile++){
-            int hits=0,head=0,middle=0,tail=0,gap=0,longest=0;
+            int hits=0,head=0,middle=0,tail=0,gap=0,longest=0,clear=0;
             for(int j=0;j<36;j++){
                 double t=(j+.5)/36;
                 double u=profile==0?t*t*(3-2*t):profile==1?t:(1-Math.Tanh(3-6*t))*.5;
@@ -137,11 +141,29 @@ public static class SamiLinks {
                     int violet=(Violet(image,x,k-1)+Violet(image,x,k)+Violet(image,x,k+1))/3;
                     if(violet>29&&violet-Math.Max(Violet(image,x,k-12),Violet(image,x,k+12))>17){hit=true;break;}
                 }
-                if(hit){hits++;gap=0;if(j<10)head++;else if(j>=26)tail++;else middle++;}
+                if(hit){hits++;gap=0;if(j<10)head++;else if(j>=26)tail++;else middle++;if(j>=8&&j<33)clear++;}
                 else longest=Math.Max(longest,++gap);
             }
             if(hits>=25&&head>=6&&tail>=5&&middle>=10&&longest<=6)return true;
+            // White selection brackets cover the first part of a road. On a
+            // separately verified pair only, require the rest to be continuous.
+            if(confluence&&clear==25&&tail>=8&&Brackets(image,a.x,a.y))return true;
         }
         return false;
+    }
+    static bool Brackets(byte[] image,int x,int y){
+        if(x<149||x>=W-149||y<17||y>=H-21)return false;
+        for(int side=-1;side<=1;side+=2){
+            int top=0,bottom=0,tip=0,total=0;
+            for(int dx=94;dx<=148;dx++)for(int dy=-16;dy<=20;dy++){
+                if(Luma(image,x+side*dx,y+dy)<=225)continue;
+                total++;
+                if(dx<=120&&dy<=-5)top++;
+                if(dx<=120&&dy>=9)bottom++;
+                if(dx>120&&dy is >=-4 and <=8)tip++;
+            }
+            if(total is <130 or >520||top<18||bottom<18||tip<32)return false;
+        }
+        return true;
     }
 }

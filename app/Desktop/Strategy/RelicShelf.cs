@@ -142,7 +142,7 @@ public sealed class RelicShelf
     {
         var set=Cache.Saved(name);
         bool different=set?.Grade!=null&&grade!=null&&set.Grade!=grade;
-        var env=Scene with{Skill=skill,At=rental?new StageFacts{Who=name,Emergency=true}:null};
+        var env=Scene with{Skill=skill,KnownRank=grade,At=rental?new StageFacts{Who=name,Emergency=true}:null};
         var estimate=RelicMath.ForTicket(Held,Find(name),env,different?null:set?.Body,skill);
         if(estimate==null)return null;
         var changes=estimate.Changes.AsEnumerable();
@@ -155,7 +155,7 @@ public sealed class RelicShelf
         var items=Include(item,layers);
         var env=(scene??Scene).With(items);
         return RelicEffect.Resolve(items.FirstOrDefault(x=>x.Item.Id==item.Id)??new(item,layers),
-            Find(name),env with{Skill=env.Skill??Slot(name)});
+            Find(name),env with{Skill=env.Skill??Slot(name),KnownRank=env.KnownRank??Roster.FirstOrDefault(x=>x.Name==name)?.UpgradeRank});
     }
     public Bench Compare(string name,TestBody body,Benefit? pick,Situation? scene=null,int? layers=null)
     {
@@ -169,7 +169,7 @@ public sealed class RelicShelf
         var crew=Roster.Select(r=>{
             bool? active=r.Away?false:Scene.Team==null?null:r.Lineup;
             return new TeamRelics.Teammate(Find(r.Name),r.Work,active,Cache.Main.Contains(r.Name),
-                Cache.Saved(r.Name)?.Body,Slot(r.Name));
+                Cache.Saved(r.Name)?.Body,Slot(r.Name)){KnownRank=r.UpgradeRank};
         }).ToArray();
         var picks=TeamRelics.Choose(preview??Scene,crew,Held,options,Need,Reserve);
         if(Missing.Length>0)

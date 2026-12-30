@@ -210,6 +210,26 @@ class Sui(Reader):
    side=[(center[t]-base[t]).mean()for t in peaks]
    if min(diff)>13 and min(side)>14 and min(center[t].max()for t in peaks)>132:return 1
   return 0
+ @staticmethod
+ def covered_dots(m,x,y,below):
+  # A raised sign can cover dot 3. Demand two complete, aligned bright
+  # dots plus the wide cap over the third position. No sign-only joins.
+  if below[2]!=NAMES.index('指点迷津') or below[3]<85 or below[4]<72:return False
+  tile=m[y+38:y+65,x-12:x+13]
+  if tile.shape!=(27,25):return False
+  cap=tile[18:21].max(axis=0)
+  if (cap[3:22]>165).sum()<12 or (cap[:2]>155).any() or (cap[-2:]>155).any():return False
+  if (tile[20:24,8:17].mean()>180 or (tile[24:27,5:20].max(axis=0)>170).sum()<10):return False
+  peaks=[]
+  for t in (5,13):
+   dot=tile[t-2:t+3]
+   cols=np.flatnonzero(dot.max(axis=0)>165)
+   if not 2<=len(cols)<=5 or cols[0]<8 or cols[-1]>16 or np.any(np.diff(cols)!=1):return False
+   dy,dx=np.unravel_index(dot.argmax(),dot.shape)
+   if not 1<=dy<=3 or dot[dy,dx]<195 or (dot>165).sum()<5:return False
+   if max(tile[t-3,8:17].max(),tile[t+3,8:17].max())>126:return False
+   peaks.append((int(dy),float(cols.mean())))
+  return abs(peaks[0][0]-peaks[1][0])<=1 and abs(peaks[0][1]-peaks[1][1])<=1
  def graph(self,im,m,nodes):
   at=self.start(im,nodes)
   prices=[i for i,(x,y,*_)in enumerate(nodes) if x<805 and self.sc(m[y-30:y-1,x+11:x+69],'three')>.72]
@@ -218,6 +238,7 @@ class Sui(Reader):
    for j,(u,v,*_)in enumerate(nodes):
     if x==u and v-y==80:
      state=self.vertical(m,x,y)
+     if not state and at<0 and not prices and self.covered_dots(m,x,y,nodes[j]):state=1
      if (at==i and j in prices) or (at==j and i in prices):state=3
      if state:vert.append([i,j,state])
     elif abs(u-x-287)<8:links.append((i,j,x,y,u,v))
@@ -230,6 +251,12 @@ class Sui(Reader):
    if len(uncertain):
     scores=scores.copy()
     scores[uncertain]=np.where(core_score(image,[links[i]for i in uncertain])>=.57,np.maximum(.63,scores[uncertain]),0)
+    # Keep the existing non-crossing and bend checks. A narrow red path
+    # to the emergency may not form a white peak in the max-RGB image.
+    if at>=0:
+     from view_fit import red_arm
+     for idx in uncertain:
+      if scores[idx]==0 and red_arm(im,links[idx],nodes,at):scores[idx]=.63
    # Background branches, clocks and cursor tips can join the ends of
    # two legitimate straight links. Require a continuous ridge at the bend.
    forks=[k for k,(i,j,x,y,u,v)in enumerate(links) if y!=v and .62<=scores[k]<.87]

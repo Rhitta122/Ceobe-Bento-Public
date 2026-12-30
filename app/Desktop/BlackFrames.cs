@@ -42,7 +42,30 @@ internal static class BlackFrames
         try{if(current!=null)await Task.Run(Drop).ConfigureAwait(false);}
         finally{gate.Release();}
     }
-    internal static async Task<Board> Read(BitmapSource input,Box[] words,int hint,bool portable=false){
+    internal static Task<Board> Read(BitmapSource input,Box[] words,int hint,bool portable=false)=>
+        ReadScene(input,words,hint,portable,false);
+
+    sealed record Extra(Board? replay);
+    internal static Board SelectReading(ReadOnlySpan<byte> bytes,bool allowReplay){
+        var first=JsonSerializer.Deserialize<Board>(bytes)??throw new InvalidDataException();
+        // Manual reads keep the exact original result. A secondary reading
+        // cannot become an automatic map or inject prices and projections.
+        if(allowReplay&&first is {ok:true,auto:false,template:"",floor:>=1 and <=5}&&
+           JsonSerializer.Deserialize<Extra>(bytes)?.replay is
+             {source:"局部回看",ok:false,auto:false,rewrite:false} piece&&
+           piece.floor==first.floor&&piece.template is {Length:>0}&&
+           piece.template.StartsWith($"floor-{first.floor}-",StringComparison.Ordinal)&&
+           piece.nodes is {Count:>=6 and <140}&&piece.nodes.Count(n=>n?.current==true)==1&&
+           piece.resources is {Count:0}&&piece.inferred is {Count:0}&&
+           piece is {atlas:null,sweep:null,meters:null,gold:null,savedGold:null,observed:false,auditVersion:0}){
+            piece.ok=true;
+            bool valid=AtlasUnion.Accept(piece);
+            piece.ok=false;
+            if(valid)return piece;
+        }
+        return first;
+    }
+    internal static async Task<Board> ReadScene(BitmapSource input,Box[] words,int hint,bool portable,bool allowReplay){
         if(!File.Exists(Scanner.Runtime))throw new IOException("请在完整的助手目录中运行，缺少地图组件。");
         int w=input.PixelWidth,h=input.PixelHeight;
         if(w<=0||h<=0||(long)w*h>33_554_432L)throw new InvalidDataException("图片尺寸超出地图读取范围。");
@@ -63,7 +86,7 @@ internal static class BlackFrames
                 using var limit=new CancellationTokenSource(TimeSpan.FromSeconds(16));
                 using var reg=limit.Token.Register(worker.Abort);
                 try{
-                    var result=worker.Exchange(input,meta,hint,portable);
+                    var result=worker.Exchange(input,meta,hint,portable,allowReplay);
                     if(limit.IsCancellationRequested)throw new TimeoutException();
                     Reads++;
                     return result;
@@ -129,7 +152,7 @@ internal static class BlackFrames
                 send.Write(work,0,stride*height);
             }
         }
-        internal Board Exchange(BitmapSource picture,byte[] meta,int floor,bool portable){
+        internal Board Exchange(BitmapSource picture,byte[] meta,int floor,bool portable,bool allowReplay){
             if(!portable)Native();
             bool accelerated=!portable&&engine!=null;
             if(++serial==0)serial=1;
@@ -146,7 +169,7 @@ internal static class BlackFrames
                     int n=receive.ReadInt32();
                     if(n<0&&n>=-1024*1024){
                         ReadExact(work,-n);
-                        return JsonSerializer.Deserialize<Board>(work.AsSpan(0,-n))??throw new InvalidDataException();
+                        return SelectReading(work.AsSpan(0,-n),allowReplay);
                     }
                     if(!accelerated||engine==null||n is <1 or >BlackCorridors.Batch)throw new InvalidDataException();
                     ReadExact(work,n*BlackCorridors.Features*4);

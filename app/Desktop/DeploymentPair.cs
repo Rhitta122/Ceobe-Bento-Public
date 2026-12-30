@@ -11,6 +11,7 @@ internal static partial class LunchCoach
         string Effect,bool Recheck,bool CheckCamera=false)
     {
         internal bool CheckOwner {get;init;}
+        internal bool CheckRig {get;init;}
         internal string OwnerChange {get;init;}="";
         // Sui's combat mastery I belongs to this run, not to the operator's
         // Elite tier alone. Only the three Radian tokens are selected by it.
@@ -34,7 +35,7 @@ internal static partial class LunchCoach
         internal bool ConfirmPrice=>Recheck||CheckTower;
         internal int Estimate=>Math.Max(0,Base-Discount);
         internal string Summary=>Token+" · "+Tile+" · "+(CheckTower?"核对界园战斗精通Ⅰ":Recheck?"按手牌核价":Discount==0?"基础 "+Base+" 费":
-            "仅计减费 "+Base+" → "+Estimate+" 费")+" · "+(Slots==0?"不占部署数":SlotUnknown?"免位待核":CheckCamera?"首车看模组":"另占 1 位")+
+            "仅计减费 "+Base+" → "+Estimate+" 费")+" · "+(Slots==0?"不占部署数":SlotUnknown?"免位待核":CheckCamera?"首车看模组":CheckRig?"部署位待核":"另占 1 位")+
             (Effect==""?"":"。"+Effect);
         internal sealed record Balance(int Cost,int Places,int Left,int Spare,bool Estimated)
         {
@@ -47,9 +48,9 @@ internal static partial class LunchCoach
         {
             if(cash is not (>=0 and <=999)||vacant is not (>=0 and <=99)||
                printed is <0 or >999||!ownerHere&&actualOwner is (<0 or >999)||
-               SlotUnknown||ConfirmPrice&&printed==null||CheckOwner&&!ownerHere&&actualOwner==null||CheckCamera&&freeFirst==null)return null;
+               SlotUnknown||ConfirmPrice&&printed==null||CheckOwner&&!ownerHere&&actualOwner==null||(CheckCamera||CheckRig)&&freeFirst==null)return null;
             int charge=(printed??Estimate)+(ownerHere?0:actualOwner??OwnerCost);
-            int slots=(CheckCamera&&freeFirst==true?0:Slots)+(ownerHere?0:1);
+            int slots=((CheckCamera||CheckRig)&&freeFirst==true?0:Slots)+(ownerHere?0:1);
             return new(charge,slots,cash.Value-charge,vacant.Value-slots,printed==null||!ownerHere&&actualOwner==null);
         }
     }
@@ -78,6 +79,7 @@ internal static partial class LunchCoach
            grade>=who.cost.Length||slot>who.skills.Length||who.skills[slot.Value-1].phase>grade||
            LockRisk(r,name,!BG.Members(r).Contains(name)))return null;
         var (token,cost,tile)=who.skills[slot.Value-1].key switch{
+            "skchr_mcnist_1" or "skchr_mcnist_2" or "skchr_mcnist_3" when Black&&grade>=1=>("结构性原理",10,"近战格"),
             "skchr_phatm2_2"=>("本能的召唤",5,"近战格"),
             "skchr_radian_1"=>("戴乌",18,"近战格"),
             "skchr_radian_2"=>("赛柯",16,"近战格"),
@@ -104,6 +106,13 @@ internal static partial class LunchCoach
         if(tie)effects.Add("束伥索减 5 费");
         if(bill)effects.Add("伥物房账簿减 10 费");
         if(Black&&recheck&&off<cost)effects.Add("费用按本次牌面复核");
+        // The namesake part in the expedition does not unlock a combat token.
+        // The printed price already includes any relic discount.
+        bool rig=token=="结构性原理";
+        if(rig){
+            recheck=true;
+            effects.Add("基础 10 费，挡 3，持续 "+(grade==2?30:20)+" 秒，独立再部署");
+        }
         bool first=token=="移动摄影器"&&grade==2&&!book;
         if(first)effects.Add("专业级改良镜头只免首辆在场车，最后一辆退场不返位");
         if(token=="移动摄影器"&&slot==2)effects.Add("二技能结束车会晕 5 秒，提前接防");
@@ -113,7 +122,7 @@ internal static partial class LunchCoach
         }
         return new(name,token,tile,owner.First??owner.Base,cost,cat||book?0:1,off,string.Join("、",effects),recheck,first){
             GardenOperatorElite=Catalog.Sui&&name=="电弧"&&grade>=1?grade:null,
-            CheckOwner=owner.First==null,OwnerChange=owner.Changed?owner.Text:""
+            CheckRig=rig&&!book,CheckOwner=rig||owner.First==null,OwnerChange=owner.Changed?owner.Text:""
         };
     }
 }

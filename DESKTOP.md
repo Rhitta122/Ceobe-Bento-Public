@@ -1,12 +1,12 @@
 # 桌面项目介绍 · Desktop companion
 
-**[下载 38 页新手指南 PDF](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.36.1/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　第一次用，从第 1 页开始。遇到问题，第 2 页可以直接跳到解法。第 17 页排查 Tab，第 19 页看长地图，第 24 页试算升级希望，第 35 页找回旧记录。
+**[下载 69 页新手指南 PDF](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.37.0/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　启动遇到问题，先看第 2 页。第 19 页按本局操作查找。第 20 页开始讲拖图，第 34 页记树洞，第 43 页算升级希望，第 53 页核对价格，第 66 页找回记录。
 
-**[Windows x64 免安装包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)** · [对应桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip) · [更新与修复](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1) · [版本记录](CHANGELOG.md)
+**[Windows x64 免安装包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.37.0-win-x64.zip)** · [对应桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.37.0-source.zip) · [更新与修复](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.0) · [版本记录](CHANGELOG.md)
 
-**v0.36.1 · Windows x64** 保留小刻首页、四主题识图和 Tab 浮栏。打开「本局参谋 → 路线」，点格查依据、切换路线看消耗。v0.13.0 需要手动下载并解压到新的可写目录，保留旧版及「便当记录」。
+**v0.37.0 · Windows x64** 保留小刻首页、四主题识图和 Tab 浮栏。打开「本局参谋 → 路线」，点格查依据、切换路线看消耗。v0.13.0 需要手动下载并解压到新的可写目录，保留旧版及「便当记录」。
 
-**公开版 v0.36.0 升级**　先备份，再用「设置 → 08 版本更新」选择[配对增量包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.0-to-v0.36.1-win-x64.delta.zip)或完整包。从原根目录启动，四主题继续使用原档。请勿解压增量包覆盖旧文件。
+**公开版 v0.36.1 升级**　先备份，再用「设置 → 08 版本更新」选择[配对增量包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.36.1-to-v0.37.0-win-x64.delta.zip)或完整包。从原根目录启动，四主题继续使用原档。请勿解压增量包覆盖旧文件。
 
 **从其他渠道切换**　请先保存进度，退出旧助手并备份整个旧目录。手动核对发布页的 SHA-256，将 Windows ZIP 完整解压到新的可写目录。请勿覆盖旧目录或用旧版更新器载入。
 
@@ -14,7 +14,7 @@
 
 [四主题首页与通关画面](README.md#四主题图鉴) · [四种玩法演示](README.md#四种玩法) · [English gallery](README_EN.md#gallery)
 
-| 桌面版 v0.36.1 | 能做什么 | 使用边界 |
+| 桌面版 v0.37.0 | 能做什么 | 使用边界 |
 | --- | --- | --- |
 | 黑流树海、界园、萨卡兹、萨米 | 按当前主题识别地图，结合已招阵容、资源、目标结局提供提示 | 各主题机制分开计算，缺信息时需要玩家确认 |
 | 结局和关卡 | 提示前置与事件，预览部分关卡的敌人路线、停留和分支 | 看到事件标题不会自动确认已取得信物。等待参数不能当实战倒计时 |
@@ -24,7 +24,13 @@
 | 萨米支援提示 | 黄沙风向、哨兵分流等，保留手选和恢复自动 | 黄沙与禁区的若干特殊支援缺少直接实战正例，未确认不等于没有 |
 | 分辨率 | 推荐 1080p 或 1440p | 4K 与 8K 仅完成合成画面 OCR 检查，不能保证实战表现 |
 
-## v0.36.1 常用功能怎么用
+## v0.37.0 常用功能怎么用
+
+**这一局先看哪里？** 进入游戏后，慢拖地图并给前后两屏留出一列重叠。按 Tab 查看合图，留意「只读」和「上次合图」标记。即使整图分片，选中两格之间已显示「经过」几格时，仍可查看这段路径。
+
+**黑流树海**　玩「旧日重燃」时，先看灰坑前缺哪类干员，再比较花费希望和存希望。去黄商店时，零件试算会考虑换件后的空位和行动力。
+
+**界园与萨卡兹**　界园可在地图的「树洞手记」里逐格记录。萨卡兹背包翻页后，先看当前页与已见名单，再逐件确认。看到「仅核价」时请核对游戏画面，小刻不会自动购买。
 
 ### 长图怎么接起来
 
@@ -32,7 +38,7 @@
 
 这张券用不用？在 **升级希望** 里核对等级、经验和希望，比较普通和紧急作战获胜后的余额。若先拿券后打仗，请按当前余额算。萨米五、六层紧急的基础经验暂按 36 估算。
 
-[看四主题实图示例](docs/SCREENS.md) · [38 页入门指南](app/小刻的肉鸽便当-新手入门指南.pdf) · [首次使用说明](app/00-第一次使用请先看.txt)
+[看四主题实图示例](docs/SCREENS.md) · [69 页入门指南](app/小刻的肉鸽便当-新手入门指南.pdf) · [首次使用说明](app/00-第一次使用请先看.txt)
 
 右上角「公告」可查看安全警示和使用声明。勾选「下次公告更新前不再显示」仍可收到新版提醒。[看看新界面](docs/SCREENS.md)
 
@@ -94,7 +100,7 @@
 
 **Tab 没反应时**，先切回游戏前台。官服 PC 端取消过辅助权限，可在主窗口点「Tab 没反应？」重新授权本目录的 Tide.Tab.exe，或改用 F7–F10。**想隐藏采集黄框**，在「设置 → 02 识图与浮栏」开启「无黄框识别」。它只在本次运行有效，授权不成功仍可正常识图。两种权限相互独立。
 
-普通希望加成没有补上实际缺口时，助手会建议先留钱。新货预算由你填写，刷新或购买后请按新画面重算。助手不会代买、刷新、取款或自动入账。[查看全部新增、修复和已知限制](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)
+普通希望加成没有补上实际缺口时，助手会建议先留钱。新货预算由你填写，刷新或购买后请按新画面重算。助手不会代买、刷新、取款或自动入账。[查看全部新增、修复和已知限制](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.0)
 
 ## 试一条备选路线
 
@@ -122,9 +128,9 @@
 
 ## Desktop overview
 
-**[Download the 38-page beginner’s guide (PDF in Chinese)](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.36.1/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　Start on page 1 or use the shortcuts on page 2. See page 17 for Tab, 19 for long maps, 24 for hope after leveling up and 35 for missing saves.
+**[Download the 69-page beginner’s guide (PDF in Chinese)](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.37.0/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　Start with the troubleshooting index on page 2 or the task index on page 19. See page 20 for panning, 34 for tree hollows, 43 for Hope, 53 for prices and 66 for recovering saves.
 
-**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.1-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1) · [Changelog](CHANGELOG.md)
+**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.37.0-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.37.0-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.0) · [Changelog](CHANGELOG.md)
 
 Keep the old folder and its saves. The v0.13.0 updater has a 16 MiB limit. Download manually and extract separately.
 
@@ -134,7 +140,13 @@ Use 本局参谋 → 路线 to compare paths and inspect uncertain stops. Blackf
 
 Use 藏品 → 掉落与商店 to compare actual shop prices or browse tiers assuming free acquisition. Consider your deployed squad, missing roles and remaining reserves. Closing the current offer group clears it in both the main window and the overlay.
 
-## Using v0.36.1
+## Using v0.37.0
+
+**Start with the map.** Leave a column in common while panning and use Tab to inspect the joined view. A path between two selected nodes can still exist on a map split into sections. Check the read-only and previous-map labels before following a route.
+
+**Blackflow Forest**　Check squad gaps and the Hope you need to save before the fourth ending. When comparing parts, check the slots and actions left after an exchange.
+
+**Sui and Sarkaz**　Save tree hollow notes by cell in Sui. In Sarkaz, check which items are visible now and which were seen earlier before confirming inventory. Verify prices in the game. The app never purchases for you.
 
 ### Follow a long floor across screens
 
@@ -142,7 +154,7 @@ Pause at one edge of the map, pan slowly with a few nodes in common between view
 
 Open **升级希望** to compare the Hope remaining after a regular or emergency win. If the voucher comes first, spend only what you have. The base 36 XP shown for emergency battles on Sami floors 5 and 6 is an estimate.
 
-[Four theme examples](docs/SCREENS.md) · [38-page guide in Chinese](app/小刻的肉鸽便当-新手入门指南.pdf) · [First-use notes](app/00-第一次使用请先看.txt)
+[Four theme examples](docs/SCREENS.md) · [69-page guide in Chinese](app/小刻的肉鸽便当-新手入门指南.pdf) · [First-use notes](app/00-第一次使用请先看.txt)
 
 Open 公告 at the top right to review safety tips and the statement. Muting notices leaves update prompts enabled. [See the new screens](docs/SCREENS.md)
 
@@ -204,7 +216,7 @@ Open 公告 at the top right to review safety tips and the statement. Muting not
 
 **If Tab does not respond**, put the game in front first. On the official PC client, select Tab 没反应？ to retry permission for Tide.Tab.exe in the current directory, or switch to F7–F10. **To request borderless capture**, open Settings 02 and turn on 无黄框识别 for this session. Normal capture remains available if permission fails. The two permissions are independent.
 
-If a small Hope gain leaves a shortfall, the app can suggest keeping your cash. Enter your own budget for future stock and recheck it after buying or refreshing. Purchases, withdrawals, refreshes and bookkeeping stay under your control. [See all changes, fixes and limitations](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.36.1)
+If a small Hope gain leaves a shortfall, the app can suggest keeping your cash. Enter your own budget for future stock and recheck it after buying or refreshing. Purchases, withdrawals, refreshes and bookkeeping stay under your control. [See all changes, fixes and limitations](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.0)
 
 The game hotkey helper may request elevation. External guides may receive URL parameters. Optional Sami reviews send only confirmed text and required credentials to your chosen service. To disable network features from the first launch, run 本次严格离线.cmd.
 
@@ -216,7 +228,7 @@ Device login does not submit a report. Review your account, text and attachments
 
 For future updates on this channel, retain the root launcher and back up all records. The CLI at the repository root is a separate project.
 
-**On public v0.36.0?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.36.1/Ceobe-Bento-v0.36.0-to-v0.36.1-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
+**On public v0.36.1?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.0/Ceobe-Bento-v0.36.1-to-v0.37.0-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
 
 **Switching channels?** Save your progress, close the old app and back up its folder. Check the SHA-256 on the release page and extract the Windows ZIP into a fresh writable folder. Keep your old installation intact and skip its updater.
 

@@ -27,6 +27,7 @@ internal static class RouteRead
         int keep=theme==6&&f is 1 or 2&&steps.Any(x=>x.Name=="谒日之祈")?10:
             theme==5&&f==9&&steps.Any(x=>x.Name=="隐蝶墨")&&!have.Contains("寅诗壶")?30:0;
         int life=theme==5&&f is 9 or 10&&steps.Any(x=>x.Name=="无封长盒")?6:0;
-        return new(theme,f,steps.Distinct().ToArray()){Keep=keep,LifeNeeded=life};
+        int? level=theme==6&&int.TryParse(run.Balance("指挥等级"),out int lv)&&lv is >=1 and <=10?lv:null;
+        return new(theme,f,steps.Distinct().ToArray()){Keep=keep,LifeNeeded=life,RecordedLevel=level};
     }
 }

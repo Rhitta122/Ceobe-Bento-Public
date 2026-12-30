@@ -73,6 +73,7 @@ public static class Conditional
         Influence Note(string note,Channel c=Channel.Trigger,bool unclear=false)
             =>new(b,c,known.ToArray(),note==""?Array.Empty<string>():new[]{note},unclear);
         if(b.Theme!=env.Theme)return Note("",Channel.Excluded);
+        if(FieldTriggers.Resolve(owned,op,env) is {} cue)return cue;
         if(RelicMargin.Hand(b,op,env) is {} hand)return hand;
         if(b.Grant>0)
         {
@@ -274,9 +275,10 @@ public static class Conditional
                 Sum(Stat.Attack,100);Sum(Stat.Defence,100);Sum(Stat.Block,1);
                 return Note("本人部署 "+actor.DeployedSeconds+" 秒，20 秒结束");
             case "rogue_6_relic_cargo_2":
-                if(env.Box is not >=0)return Note("待核零件箱件数，不计加工品");
-                int count=Math.Min(99,env.Box.Value);Sum(Stat.Attack,count*8);Sum(Stat.Hp,count*8);
-                return Note("已确认零件 "+count+" 件",Channel.Direct);
+                if(!RelicEconomy.RedCargo(b))return Note("请核对悲伤的红的效果",Channel.Check);
+                if(env.Box is not >=0)return Note("待核零件箱当前件数，加工品也计入");
+                int redBonus=RelicEconomy.RedBonus(env.Box.Value);Sum(Stat.Attack,redBonus);Sum(Stat.Hp,redBonus);
+                return Note("已确认零件 "+env.Box.Value+" 件，含加工品，最多计 99 件",Channel.Direct);
             case "rogue_6_relic_cargo_10":
                 if(actor?.Emergency==true){Sum(Stat.Attack,40);Sum(Stat.Hp,40);Sum(Stat.Defence,40);}
                 return Note("仅应急干员 · 折扣仅限应急助力，按券面实际价格");

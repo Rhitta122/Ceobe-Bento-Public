@@ -74,8 +74,8 @@ internal static partial class LunchCoach
         else if(baseNote.Pick is {} urgent&&urgent.Name!=name&&baseNote.For!=Role.None&&
           !offer.Result.Improves.Contains(baseNote.For))reason="另需"+Title(baseNote.For)+"，先看"+urgent.Name+"能否保住这战。";
         else if(worse>0)reason="当前能过就先等，防止挤占后手。";
-        else if(b.Short>0)reason="能补"+Title(offer.Result.Improves[0])+"，核对下一步能否补上。";
-        else{reason="可补"+Join(offer.Result.Improves)+"。";cautious=false;}
+        else if(b.Short>0)reason="能补"+offer.Gains(1)+"，核对下一步能否补上。";
+        else{reason="可补"+offer.Gains()+"。";cautious=false;}
         string comparison=tag.Leg==HB.Portion.Both?"仅按已确认同人直升抵两项。":"";
         if(b.Price==0)comparison+="零费仍占这次机会。";
         if(b.Short>0&&worse==0)comparison+="原计划就差 "+gapBefore+"，这次没让缺口变大。";

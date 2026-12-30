@@ -7,6 +7,7 @@ public sealed partial class Shell
     bool storyHold,storyEditing,storyLearn;
     string storyNote="",storyItem="",storyGoal="",storyCase="",storySearch="";
     void ResetStory(){
+        ClearStorySlide();
         storyTrial=null;
         storyTrace.Reset();ClearOpening();storyOffsets.Clear();storyTab=storyColumn=storyRow=0;storySlot=storyLink=-1;
         storyHold=storyEditing=storyCatalog=storyEconomical=false;storyFilm="";storyRunId=0;storyVisit=-1;
@@ -48,6 +49,7 @@ public sealed partial class Shell
             if(!manual&&storyHold){Say("路线校对中，已保留当前地图");return;}
             var observation=manual?new SarkazFrame(SarkazMemory.Copy(raw),null,msg):storyTrace.Observe(raw,run,now);
             msg=observation.Notice;
+            FinishStorySlide(read,observation);
             if(observation.Map is Board b){
                 if(manual){storyHold=fromFile;storyEditing=false;storyLink=-1;storyTrace.Reset();}
                 if(fromFile){b.source="截图导入";b.observed=false;}
@@ -98,7 +100,9 @@ public sealed partial class Shell
                 var match=Catalog.Stages.FirstOrDefault(q=>read.Words.Any(w=>w.text.Trim()==q.name));
                 if(match!=null){query=match.name;kind="";selectedStage=match;Nav(1);}
             }else if(manual&&PreviewFamily(read)){msg="核对藏品品级 · 未记入背包";}
-            else if(manual&&read.Goods.Length>0){itemQuery="";itemType="";Nav(2);}
+            else if(manual&&read.Goods.Length>0){
+                if(StoryCandidateUpdate(false)==null&&StoryCandidateUpdate(true)==null){itemQuery="";itemType="";Nav(2);}
+            }
             else if(!run.Done&&ObserveCoach(read,manual)&&manual)StoryGo(false,coachView==2?3:2);
         }
         if(run.Done)msg="本局已结算，新建探索后将恢复读取";

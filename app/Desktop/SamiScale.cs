@@ -21,7 +21,7 @@ internal static class SamiScale {
         return dark>=112&&white>=29;
     }
     internal static async Task<Reading> Retry(BitmapSource src,Reading first){
-        if(first.Held!=null||first.Shop!=null||!Catalog.Sami||first.Map!=null||first.Match!=null||first.Event!=""||first.RosterCandidates?.Eligible==true)return first;
+        if(first.Held!=null||first.Shop!=null||first.CoveredTitle||first.Ambiguous||!Catalog.Sami||first.Map!=null||first.Match!=null||first.Event!=""||first.RosterCandidates?.Eligible==true)return first;
         try{
             if(!LooksInset(src))return first;
             int w=src.PixelWidth,h=src.PixelHeight;
@@ -51,6 +51,12 @@ internal static class SamiScale {
             var retry=IceReading.Detect(src,words,"",anchors,icons:true);
             if(retry.Map is not { } b||!b.Valid()||b.floor!=floor||b.nodes.Count<4||b.edges.Count<2||
                b.nodes.Select(n=>n.col).Distinct().Count()<2)return first;
+            // An inset HUD retry can recover the floor behind an open drawer.
+            // Validate this candidate just like the primary reading.
+            if(await SamiPane.Filter(src,retry).ConfigureAwait(false) is {} pane)return pane;
+            if(Scanner.SamiCombatDetail(retry) is {} detail)return detail;
+            var guarded=SamiEventGuard.Apply(retry);
+            if(!ReferenceEquals(guarded,retry))return first;
             return retry with{Message=retry.Message+"  ·  已复核缩放标题"};
         }catch(Exception ex)when(ex is not OutOfMemoryException){return first;}
     }

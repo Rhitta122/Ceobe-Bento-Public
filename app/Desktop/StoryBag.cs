@@ -4,18 +4,38 @@ namespace Tide;
 public sealed partial class Shell
 {
     string storyOther="";
+    // Desk and HUD may both be mounted. A replaced page must not stay alive
+    // through the scan loop or redirect a later manual read back to this tab.
+    sealed class StoryBagTabs:WrapPanel { internal bool CandidateFilter; internal Action? SyncCandidates; }
+    WeakReference<StoryBagTabs>? deskStoryBagTabs,hudStoryBagTabs;
+    // Only the explicit candidate filter keeps a manual read on this tab.
+    Action? StoryCandidateUpdate(bool game)=>StoryRowUpdate(game,true);
+    Action? StoryRowUpdate(bool game,bool candidatesOnly=false){
+        if(!Catalog.Sarkaz||closed)return null;
+        var reference=game?hudStoryBagTabs:deskStoryBagTabs;
+        if(reference==null||!reference.TryGetTarget(out var tabs)||tabs.SyncCandidates==null)return null;
+        if(candidatesOnly&&!tabs.CandidateFilter)return null;
+        var host=game&&!previewHud?panel?.Content as System.Windows.Media.Visual:page;
+        return host?.IsAncestorOf(tabs)==true?tabs.SyncCandidates:null;
+    }
+    void SyncStoryCandidates(){
+        StoryRowUpdate(false)?.Invoke();
+        StoryRowUpdate(true)?.Invoke();
+    }
     UIElement StoryBag(bool game){
         if(PanelForBag(game) is {} pageView)return pageView;
         var env=StoryEnv;
         var active=run.Bag.Where(x=>!x.used).GroupBy(x=>x.id).Select(g=>(it:g.First(),n:g.Count())).ToArray();
-        var read=(reading?.Goods??Array.Empty<Item>()).Select(i=>i.id).ToHashSet();
+        var owner=run;
         var search=Input(itemQuery,"可搜名称和效果");AccentInput(search);
-        var pool=V();var list=Scroll(pool);var tabs=new WrapPanel();
+        var pool=V();var list=Scroll(pool);var tabs=new StoryBagTabs();
+        if(game)hudStoryBagTabs=new(tabs);else deskStoryBagTabs=new(tabs);
+        string category=itemType;
         var total=T("",12,Sub);
         var labels=new[]{"全部","画面候选","已持有","收藏品","遗愿","灵感","构想","支援道具","分队","年代","难度"};
         int limit=24;
         void Mark(Item item,int step){
-            if(run.Done)return;
+            if(run.Done||!Catalog.Sarkaz||!ReferenceEquals(owner,run))return;
             StorySave(game,r=>{
                 int idx=r.Bag.FindLastIndex(v=>v.id==item.id&&!v.used);
                 if(step>0){
@@ -28,14 +48,52 @@ public sealed partial class Shell
         }
         void Fill(){
             pool.Children.Clear();
-            string t=itemQuery.Trim();
-            var set=Catalog.Items.Where(i=>(itemType switch{
+            // The page can stay open through automatic scans or a window switch.
+            // Take a fresh snapshot on a filter/search change, then validate the
+            // clicked row against the current source before making a journal edit.
+            var read=(reading?.Goods??Array.Empty<Item>()).Select(i=>i.id).ToHashSet();
+            int source=epoch;
+            bool window=lastFrameIsGame;
+            string t=search.Text.Trim();
+            bool candidates=category=="画面候选";
+            bool fromPicture=candidates||t=="";
+            void Change(Item item,int step,FrameworkElement row){
+                // Buttons may outlive their row after a redraw. Even a new
+                // frame with the same item ID does not remount an old row.
+                var host=game&&!previewHud?panel?.Content as System.Windows.Media.Visual:page;
+                if(closed||host?.IsAncestorOf(tabs)!=true||
+                   !ReferenceEquals(owner,run)||run.Done||!Catalog.Sarkaz)return;
+                if(!pool.IsAncestorOf(row)||fromPicture&&read.Contains(item.id)&&(source!=epoch||window!=lastFrameIsGame||
+                   reading?.Goods.Any(i=>i.id==item.id)!=true)){
+                    if(pool.IsAncestorOf(row))Fill();
+                    total.Text=step>0?"画面已变化，未记入。请重新核对。":"画面已变化，未移除。请重新核对。";
+                    return;
+                }
+                Mark(item,step);
+            }
+            var set=Catalog.Items.Where(i=>(category switch{
                 "" or "全部"=>true,"已持有"=>active.Any(z=>z.it.id==i.id),
-                "画面候选"=>read.Contains(i.id),_=>i.type==itemType
+                "画面候选"=>read.Contains(i.id),_=>i.type==category
             })&&(i.name.Contains(t,StringComparison.OrdinalIgnoreCase)||i.desc.Contains(t,StringComparison.OrdinalIgnoreCase)))
                 .OrderByDescending(i=>t!=""&&i.name==t).ThenByDescending(i=>read.Contains(i.id)).ToArray();
+            tabs.CandidateFilter=candidates;
+            // The catalogue also shows live badges. Leave unrelated manual
+            // rows in place when only candidates outside this filter change.
+            tabs.SyncCandidates=()=>{
+                if(!ReferenceEquals(owner,run))return;
+                var next=reading?.Goods??Array.Empty<Item>();
+                if(read.Count==0&&next.Length==0)return;
+                if(source==epoch&&window==lastFrameIsGame){
+                    if(read.SetEquals(next.Select(i=>i.id)))return;
+                    if(!candidates&&set.All(i=>read.Contains(i.id)==next.Any(n=>n.id==i.id)))return;
+                }
+                // Keep the search box, scroll viewer, expanded limit and side panel.
+                Fill();
+            };
             total.Text="共 "+set.Length+" 项　已记 "+active.Sum(z=>z.n)+" 件";
-            if(set.Length==0)pool.Children.Add(WrapText(itemType=="画面候选"?"这次画面没有可确认的物品。可在游戏里打开物品页再识别，或切回全部搜索。":"换个名称、效果或分类试试。",14,Sub,M(6)));
+            if(set.Length==0)pool.Children.Add(WrapText(!candidates?"换个名称、效果或分类试试。":
+                read.Count>0&&t!=""?"当前画面有候选，但没有匹配的物品。清空搜索即可查看。":
+                "这次画面没有可确认的物品。可在游戏里打开物品页再识别，或切回全部搜索。",14,Sub,M(6)));
             foreach(var it in set.Take(limit)){
                 int n=active.FirstOrDefault(x=>x.it.id==it.id).n;
                 var detail=SarkazData.Attributes.Value[it.id];
@@ -47,12 +105,12 @@ public sealed partial class Shell
                 },storyItem==it.name||storyOther==it.name,true));
                 if(it.type=="收藏品")row.Children.Add(Pill("谁能用",()=>OpenRelic(game,RelicBridge.Match(it.id,it.name)),false,true));
                 if(hold&&!run.Done){
-                    if(n>0)row.Children.Add(Pill("移除",()=>Mark(it,-1),false,true));
-                    if(n==0||mix)row.Children.Add(Pill(n==0?"记入":"＋1",()=>Mark(it,1),n==0,true));
+                    if(n>0)row.Children.Add(Pill("移除",()=>Change(it,-1,row),false,true));
+                    if(n==0||mix)row.Children.Add(Pill(n==0?"记入":"＋1",()=>Change(it,1,row),n==0,true));
                 }
                 if(!mix&&!hold)row.Children.Add(Pill("环境",()=>StoryGo(game,1),false,true));
                 var h=WrapText(it.name+(n>0?" ×"+n:""),15,n>0?Mint:Ink);
-                var info=it.type+"　"+it.rarity+(clue?"　待核对":"")+(mix?"　当前负荷 "+SarkazThoughts.Weight(detail,env):"");
+                var info=it.type+"　"+it.rarity+(clue?n>0?"　待核对":"　待核对 · 未确认获得":"")+(mix?"　当前负荷 "+SarkazThoughts.Weight(detail,env):"");
                 var content=V(Pair(h,row),T(info,12,clue?Amber:Sub),WrapText(it.desc,13,Gray,M(0,4)));
                 AddResourceRelic(content,it.id);
                 if(SarkazThoughts.Keep(it.name) is string warn)content.Children.Add(WrapText(warn,12,Amber,M(0,3)));
@@ -66,7 +124,7 @@ public sealed partial class Shell
         void Tabs(){
             tabs.Children.Clear();
             foreach(var name in labels){
-                var b=MapTab(name,()=>{itemType=name;limit=24;Tabs();Fill();list.ScrollToTop();Transit.Reveal(list,!testing,148);},itemType==name||itemType==""&&name=="全部",29,6);
+                var b=MapTab(name,()=>{itemType=category=name;limit=24;Tabs();Fill();list.ScrollToTop();Transit.Reveal(list,!testing,148);},category==name||category==""&&name=="全部",29,6);
                 b.Padding=M(4,0,4);
                 if(b.Content is TextBlock caption)caption.FontSize=13;
                 tabs.Children.Add(MarginOf(b,M(0,0,3,4)));

@@ -10,6 +10,8 @@ public sealed partial class Shell
 {
     static void CheckReadingGuards(Action<bool,string> check)
     {
+        CheckInsetReading(check);
+        CheckNativeSquad(check);
         var journal=new SquadEvidence();
         string[] old={"米格鲁","安赛尔"};
         string[] add={"米格鲁","安赛尔","克洛丝"};
@@ -92,6 +94,165 @@ public sealed partial class Shell
         check(read.Names.Length>=2&&read.Names.All(BG.Actors.ContainsKey),"合成图原读数可用 · "+read.Names.Length+" 名，补读视图 "+read.Panel?.Aligned.Length);
         var alert=Task.Run(()=>RosterReader.ReadFrame(frame,new[]{new Box("不可出战",36,18,100,31)},true)).GetAwaiter().GetResult();
         check(alert.Panel?.Popup==true&&!alert.Eligible,"确认弹窗阻止本张候选");
+    }
+    static void CheckNativeSquad(Action<bool,string> check)
+    {
+        void Test(bool ok,string note)=>check(ok,"窄屏编队 · "+note);
+        var ink=new byte[160*90*4];Array.Fill(ink,(byte)218);
+        for(int y=1;y<6;y++)for(int x=116;x<126;x++)ink[(y*160+x)*4+2]=40;
+        for(int y=82;y<88;y++)for(int x=121;x<157;x++)ink[(y*160+x)*4]=41;
+        bool Page(byte[] area,int w=1152,int h=720)=>RosterReader.NativeSquadPage(area,w,h);
+        Test(Page(ink)&&Page(ink,1920,1200),"原生 16:10 双控件和四条分隔均可核");
+        Test(!Page(ink,1280,720)&&!Page(ink,720,450)&&!Page(ink[..^1]),"普通比例、小画面和截断输入保留旧流程");
+        var bad=ink.ToArray();Array.Fill(bad,(byte)220,0,160*10*4);
+        Test(!Page(bad),"无快捷编队色块不补名");
+        bad=ink.ToArray();Array.Fill(bad,(byte)220,160*80*4,160*10*4);
+        Test(!Page(bad),"无开始行动色块不补名");
+        foreach(int x in new[]{6,55,102,154}){
+            bad=ink.ToArray();
+            for(int y=20;y<43;y++)bad[4*(160*y+x)]=65;
+            Test(!Page(bad),"分隔被弹窗盖住不补名 "+x);
+        }
+        var g=new byte[1600*900];Array.Fill(g,(byte)205);
+        bool fits=true;
+        for(int i=0;i<13;i++){
+            var (x,y)=RosterReader.NativeBand(i);
+            fits&=!RosterReader.NativeBandFit(g,i,out _);
+            for(int row=y;row<y+23;row++){
+                Array.Fill(g,(byte)50,row*1600+x,144);
+                if(row>=y+4&&row<y+19)Array.Fill(g,(byte)219,row*1600+x+8,14);
+            }
+            fits&=RosterReader.NativeBandFit(g,i,out bool edge)&&edge;
+        }
+        Test(fits&&!RosterReader.NativeBandFit(g,13,out _)&&!RosterReader.NativeBandFit(g,-1,out _),"姓名条同物理槽位，空格、越界不补");
+        Test(!RosterReader.NativeBandFit(g[..511],0,out _),"残缺面板无法确认");
+        bool Nominate(string name,int w,double score,double gap)=>RosterReader.NativeName(new(name,score,gap,""),w);
+        Test(Nominate("砾",23,.91,.39)&&!Nominate("砾",23,.81,.39),"短名须有足够字形支持");
+        Test(!Nominate("白面鸮",35,.97,.51)&&!Nominate("桃金娘",61,.92,.04),"拒绝疑似断名和相似字");
+        Test(!new[]{"余","令","珊比","蒂比","梓兰","铃兰"}.Any(x=>Nominate(x,19*x.Length,.96,.34)),"易混姓名留给人工核对");
+        var ledger=new SquadEvidence();
+        var empty=Array.Empty<string>();
+        var labels=new[]{"桃金娘","芬","白面鸮"};
+        SquadEvidence.Verdict Seen(long k,bool native,long hwnd=7){
+            var f=new SquadEvidence.Sample(k,k*500,new(7,0),labels){Inset=true,Native=native,
+                Observed=labels.Select((n,i)=>new SquadEvidence.Label(i,n)).ToArray()};
+            return ledger.Observe("n",1,hwnd,f,empty,3,3,empty);
+        }
+        Test(Seen(1,false).Names.Length==0&&Seen(2,true).Names.Length==0,"留边画面不能替原生画面投第一票");
+        Test(Seen(3,true).Names.SequenceEqual(labels),"原生画面再次同格命中才补名");
+        Test(Seen(4,true,0).Names.Length==0&&Seen(5,true,9).Names.Length==0,"导入单张、换窗不借用旧票");
+        Test(Seen(6,false,9).Names.Length==0,"原生画面不能替留边画面投第一票");
+        string[] clear={"机械师","桃金娘","提丰","医疗阿米娅","予愿安洁莉娜"};
+        string[] rough={"机械师","桃金娘","提丰","阿米娅","安洁莉娜"};
+        var first=new RosterReader.Result("编队",rough,true){Expected=5};
+        var full=new RosterReader.Result("编队",clear,true){Strips=5,
+            Positions=clear.Select((name,i)=>new SquadEvidence.Label(i,name)).ToArray()};
+        var field=new SquadEvidence.Sample(72,1000,new(31,0),empty);
+        var held=RosterReader.JoinNative(first,full,field,5);
+        Test(held is {Panel.Native:true}&&held.Names.SequenceEqual(clear[..3])&&
+             held.Panel.Aligned.SequenceEqual(clear),"有歧义的短名先留空，异格和职业形态不提前算入");
+        Test(RosterReader.JoinNative(first,full,field,null)==null&&
+             RosterReader.JoinNative(first,full with{Positions=full.Positions[..4]},field,5)==null&&
+             RosterReader.JoinNative(first,full,field with{Mask=true},5)==null,
+             "没有明示人数、名牌缺一或有遮挡时不拆开旧读数");
+        Test(RosterReader.JoinNative(first with{Names=rough[..2].Concat(rough[3..]).ToArray()},full,field,5)==null&&
+             RosterReader.JoinNative(first with{Positions=new[]{new SquadEvidence.Label(0,"阿米娅")}},full,field,5)==null&&
+             RosterReader.JoinNative(first with{Names=rough[..3].Append("古米").ToArray()},full,field,5)==null,
+             "不靠两个锚点覆盖原有位置和不同人名");
+        var state=new SquadEvidence();
+        var panel=held!.Panel!;
+        SquadEvidence.Verdict Form(long id)=>state.Observe("a",3,8,
+            panel with{Serial=id,Time=id*500},held.Names,5,null,empty);
+        Test(Form(1).Names.SequenceEqual(clear[..3])&&Form(2).Names.SequenceEqual(clear),
+             "复读两帧同格才补全异格与职业形态");
+        var both=clear.Append("安洁莉娜").ToArray();
+        var same=new RosterReader.Result("编队",both,true){Strips=6,Expected=6,
+            Positions=both.Select((n,j)=>new SquadEvidence.Label(j,n)).ToArray()};
+        var distinct=RosterReader.JoinNative(first with{Expected=6,Names=both},same,
+            field with{Cells=new(63,0)},6);
+        Test(distinct!=null&&distinct.Names.SequenceEqual(both),"原干员和异格各有独立名牌时保留两人");
+    }
+    static void CheckInsetReading(Action<bool,string> check)
+    {
+        byte[] ink=new byte[160*90*4];
+        void Paint(int x,int y,byte r,byte g,byte b){
+            int p=(160*y+x)*4;
+            ink[p]=b;ink[p+1]=g;ink[p+2]=r;ink[p+3]=255;
+        }
+        for(int y=0;y<90;y++)for(int x=8;x<152;x++){
+            Paint(x,y,188,188,188);
+            if(x>120&&y>80)Paint(x,y,255,139,36);
+            if(x>106&&y<9)Paint(x,y,24,150,219);
+        }
+        check(RosterReader.InsetPage(ink,1280,720)&&RosterReader.InsetPage(ink,1920,1080),"左右留边与编队页眉、按钮同时满足");
+        check(!RosterReader.InsetPage(ink,1920,1200)&&!RosterReader.InsetPage(ink,640,360)&&
+              !RosterReader.InsetPage(ink[..^1],1280,720),"原生宽高比、低分辨率和不完整图不走留边补读");
+        for(int y=13;y<70;y++)Paint(57,y,221,221,221);
+        check(!RosterReader.InsetPage(ink,1280,720),"半透明快编遮住卡列时放弃留边补读");
+        check(!RosterReader.InsetPage(ink,1280,720,out bool transition)&&transition,"叠化卡列同时挡住旧队的首读姓名");
+        for(int y=13;y<70;y++){
+            Paint(57,y,120,120,120);
+            if(y<32)Paint(11,y,140,140,140);
+        }
+        check(!RosterReader.InsetPage(ink,1280,720,out transition)&&transition,"侧栏开始合起，两层名牌重叠不能认作旧编队");
+        for(int y=13;y<70;y++){Paint(57,y,188,188,188);Paint(11,y,188,188,188);}
+        for(int i=0;i<90;i++)for(int j=0;j<8;j++)Paint(j,i,188,188,188);
+        check(!RosterReader.InsetPage(ink,1280,720),"不能用单侧黑边开启校正");
+        check(!RosterReader.InsetPage(ink,1280,720,out transition)&&!transition,"非留边画面不改变原判断");
+        int seat=0;bool fits=true;
+        foreach(var (x,y,n)in new[]{(340,260,4),(830,178,5),(1340,260,4)})
+            for(int i=0;i<n;i++){
+                int line=(int)Math.Round(y+154.4*i);
+                fits&=RosterReader.InsetSlot(x,line)==seat++&&RosterReader.InsetSlot(x,line+22)<0;
+            }
+        check(fits&&seat==13&&RosterReader.InsetSlot(744,260)<0,"留边编队 4/5/4 列分别定位，拒绝行列间隙");
+        string[] names={"米格鲁","安赛尔","克洛丝"};
+        SquadEvidence.Label[] labels={new(0,names[0]),new(1,names[1]),new(2,names[2])};
+        var empty=new RosterReader.Result("画面待核",Array.Empty<string>(),false);
+        var extra=new RosterReader.Result("编队",names,true){Positions=labels,Strips=3};
+        var frame=new SquadEvidence.Sample(1,1500,new(7,0),Array.Empty<string>());
+        var proposal=RosterReader.JoinInset(empty,extra,frame,3);
+        check(proposal is {Names.Length:0,Eligible:false,Panel.Inset:true}&&
+              proposal.Panel.Aligned.SequenceEqual(names),"校正结果只做双帧候选，不覆盖首读");
+        check(RosterReader.JoinInset(empty with{Names=names[..2]},extra,frame,3)==null&&
+              RosterReader.JoinInset(empty with{Source="招募列表"},extra,frame,3)==null,"手动待核与券面名字不能转成编队首读");
+        check(RosterReader.JoinInset(empty,extra,frame,4)==null&&
+              RosterReader.JoinInset(empty,extra with{Strips=2},frame,3)==null&&
+              RosterReader.JoinInset(empty,extra,frame with{Cells=new(11,0)},3)==null,"编队人数、条带或位置与独立槽位不符则保留原读");
+        check(RosterReader.JoinInset(empty,extra with{Positions=new[]{labels[0],labels[1],new SquadEvidence.Label(0,names[2])}},frame,3)==null&&
+              RosterReader.JoinInset(extra with{Positions=new[]{new SquadEvidence.Label(2,names[1])}},extra,frame,3)==null,
+              "同一格有两个名字或原姓名对不上位置则弃补");
+        check(new[]{frame with{Popup=true},frame with{Mask=true},frame with{Wide=true},frame with{Transitional=true},
+                    frame with{Cells=new(7,32)}}.All(s=>RosterReader.JoinInset(empty,extra,s,3)==null),"弹窗、遮挡、宽屏、叠化与不明槽位全部弃补");
+        var set=new[]{"米格鲁","安赛尔","克洛丝","砾","流星"};
+        RosterReader.Result View(params int[] selected)=>new("编队",selected.Select(i=>set[i]).ToArray(),true){
+            Positions=selected.Select(i=>new SquadEvidence.Label(i,set[i])).ToArray(),Expected=5,Strips=5};
+        var cropped=View(0,2,3,4) with{Strips=4};
+        var whole=View(1,2,3,4);
+        var together=RosterReader.CompleteInset(cropped,whole,5);
+        check(together!=null&&together.Names.SequenceEqual(set)&&
+            RosterReader.JoinInset(empty,together,frame with{Cells=new(31,0)},5)?.Names.Length==0,
+            "独立五格与同位三锚点补一条，仍只算一帧");
+        check(RosterReader.CompleteInset(cropped,whole with{Strips=4},5)==null&&
+            RosterReader.CompleteInset(cropped,View(1,2,3),5)==null&&
+            RosterReader.CompleteInset(cropped,View(2,3,4),5)==null,"两次缺条、锚点不足、无人补缺不能拼");
+        var swapped=whole with{Positions=whole.Positions.Select(p=>p.Slot==1?p with{Slot=0}:p).ToArray()};
+        check(RosterReader.CompleteInset(cropped,swapped,5)==null&&
+              RosterReader.CompleteInset(cropped,whole with{Expected=4},5)==null,
+              "两种裁剪占位或页眉人数有冲突则弃补");
+        var evidence=new SquadEvidence();
+        SquadEvidence.Verdict Read(long id,long now,bool inset=true,long handle=8)=>
+            evidence.Observe("x",23,handle,proposal!.Panel! with{Serial=id,Time=now,Inset=inset},
+                Array.Empty<string>(),3,null,Array.Empty<string>());
+        check(Read(1,1000).Extra.Length==0&&Read(1,1500).Blocked&&Read(2,1150).Extra.Length==0&&
+              Read(3,1250).Extra.SequenceEqual(names),"相同采集和过近时点不能多算，时距满足才补名");
+        check(Read(4,1500,false).Extra.Length==0&&Read(5,1750).Extra.Length==0&&
+              Read(6,2000).Extra.SequenceEqual(names),"切换留边与全屏后重新累积证据");
+        var changed=evidence.Observe("x",23,8,proposal!.Panel! with{Serial=7,Time=2300,Cells=new(15,0)},
+            Array.Empty<string>(),4,null,Array.Empty<string>());
+        check(changed.Names.Length==0&&changed.Recheck&&changed.Note.Contains("4 个编队位"),"增减员时提示新人数，禁止沿用上次三人");
+        check(Read(8,6000).Extra.Length==0&&Read(8,6300,true,9).Extra.Length==0&&
+              Read(9,6600,true,0).Extra.Length==0,"相隔过久、跨窗口和静图不补人");
     }
     void CheckFormationPage(Action<bool,string> check,Action<string,int,int> page,Action<string> tap)
     {
