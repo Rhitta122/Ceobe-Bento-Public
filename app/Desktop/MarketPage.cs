@@ -345,6 +345,7 @@ public sealed partial class Shell {
             if(frame.Loot&&!board.Locked)caption=pick==null?"战后 0 锭  ·  核对  ›":"战后先看  "+pick.Pick.Entry.Candidate.Item.Name+"  ›";
             else if(GateOnShelf(frame,board) is {Saves:true} gate&&
                 (decision==null||ShopGate(board,gate,decision).Prefer))caption="重构减负  ·  比价  ›";
+            else if(decision?.Shared==true)caption="同价任选一件  ›";
             else if(pick!=null){
                 var name=pick.Pick.Entry.Candidate.Item.Name;
                 if(name.Length<=10)caption="优先看  "+name+"  ›";
@@ -768,7 +769,7 @@ public sealed partial class Shell {
             bool singleQuote=Catalog.Sarkaz&&liveQuote.Detail;
             var ticket=!pause&&!liveQuote.Detail&&!loot&&decision is {VoucherReview:true} check?check:null;
             var banner=verify?"购买按钮没读清，请先确认能否买入":
-                locked?"本战已经锁定，战后再核对":loot?decision!.Reason:pickNow!=null?"优先看  "+pickNow.Pick.Entry.Candidate.Item.Name:
+                locked?"本战已经锁定，战后再核对":loot?decision!.Reason:decision?.Shared==true?decision.Reason:pickNow!=null?"优先看  "+pickNow.Pick.Entry.Candidate.Item.Name:
                 checking?"等待下一帧确认随身锭":ticket!=null?ticket.Reason:q.Top!=null&&decision!=null?decision.Reason:
                 liveQuote.Short?"画面提示余额不足，先留钱":ShelfReadNotice(liveQuote,q.Lines.Length) is {} coverage?coverage:
                 liveQuote.Trading&&liveQuote.Rows.All(r=>r.Sold||r.Price==null)?"标价尚未读清，请露出完整价签后再读":
@@ -860,8 +861,8 @@ public sealed partial class Shell {
             foreach(var line in q.Lines.OrderByDescending(l=>loot&&l==pickNow)){
                 var pick=line.Pick;var offer=pick.Entry;var item=offer.Candidate.Item;
                 int index=Array.FindIndex(liveQuote.Rows,x=>x.Item.id==item.Id);
-                bool focus=line==pickNow;
-                string sign=verify?"待核":focus&&loot?"领用顺序":focus?(comparisonGate?.Prefer==true?"常规比较 · ":"优先 · ")+line.Label:pause?"暂缓":line.Label;
+                bool focus=line==pickNow||decision?.Includes(line)==true;
+                string sign=verify?"待核":focus&&loot?"领用顺序":focus?(comparisonGate?.Prefer==true?"常规比较 · ":decision?.Shared==true?"任选一件 · ":"优先 · ")+line.Label:pause?"暂缓":line.Label;
                 var color=focus?Skin.Accent:pause||line.Grade is RelicLadder.Band.Blocked or RelicLadder.Band.Risk?Amber:Ink;
                 var names=pick.People.Where(z=>z.Contributes).Select(z=>z.Name).Distinct().Take(5).ToArray();
                 var notes=names.Where(n=>!line.Reason.Contains(" · "+n+" ")).ToArray();

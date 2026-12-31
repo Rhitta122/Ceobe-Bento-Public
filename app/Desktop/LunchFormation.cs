@@ -31,7 +31,7 @@ public sealed partial class Shell
             ui.Origin=lunchTab is 0 or 1 or 2 or 3 or 7?lunchTab:3;
             ui.ResetChoice();
             LunchTurn(game,6);
-        },false,"参谋 · 编队核实");
+        },false,"参谋 · "+caption);
     }
     static string CrewStamp(Run r)=>string.Join("|",Catalog.Topic,r.Id,r.Floor,r.StageId,Meal.Target(r)?.id,
         r.Map?.Here==null?"":Meal.Position(r.Map.Here),Meal.Read(r).Capacity,Meal.Life(r),Meal.Shield(r),
@@ -83,6 +83,28 @@ public sealed partial class Shell
             var missing=team.Except(intake.Names).ToArray();
             if(missing.Length>0)lists.Children.Add(WrapText("本帧未见   "+string.Join("、",missing)+"。不推断离队。",12,Skin.Second,M(0,2)));
             if(intake.Note!="")lists.Children.Add(WrapText(intake.Note,12,Skin.Dim,M(0,2)));
+            bool CurrentPair(SquadPair.Proof proof)=>SameCard(intake)&&formationEvidence.Pair.Current(proof,
+                target?.Handle.ToInt64()??0,CrewStamp(run),Environment.TickCount64);
+            if(intake.Pair is {} proof&&CurrentPair(proof)){
+                var phase=new WrapPanel();
+                foreach(var mark in proof.Marks){
+                    if(!SquadPair.Offered(run,mark))continue;
+                    string verb=Meal.OnTeam(run,mark.Name)?"核实":"编入";
+                    phase.Children.Add(ActionKey(verb+" "+mark.Name+" · "+Meal.Phase(mark.Rank),"连续核实 "+mark.Name,()=>{
+                        long handle=target?.Handle.ToInt64()??0;
+                        if(!Allowed()||!CurrentPair(proof)||!formationEvidence.Pair.CanConfirm(run,proof,mark,handle,CrewStamp(run),Environment.TickCount64)){
+                            feedback.Text="读数已变化或本战不可用，请重读并核对出战资格。";return;
+                        }
+                        state.Person=mark.Name;
+                        Save(r=>formationEvidence.Pair.Confirm(r,proof,mark,handle,CrewStamp(r),Environment.TickCount64));
+                        formationEvidence.BreakSlots();
+                    },false,editable));
+                }
+                if(phase.Children.Count>0){
+                    lists.Children.Add(WrapText("连续两帧一致。逐人点击确认姓名、精英和在编状态，不扣希望。临时或应急干员请另行核实。",12,Skin.Second,M(0,5)));
+                    lists.Children.Add(phase);
+                }
+            }
             var returning=intake.Names.Where(n=>Meal.Status(run,n) is Duty.Gone or Duty.Verify or Duty.Blocked).ToArray();
             if(returning.Length>0)lists.Children.Add(WrapText("重新读到 "+string.Join("、",returning)+"，请核实身份和期限。",13,Skin.Second,M(0,3)));
             if(newPeople.Length>0){

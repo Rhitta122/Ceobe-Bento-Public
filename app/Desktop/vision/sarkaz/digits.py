@@ -64,6 +64,7 @@ def read_meter(im,table):
     load,cap=best(1,'-1/-1').split('/')
     return list(map(int,[idea,load,cap]))
 def model(source):
-    v=np.load(source,allow_pickle=False)
-    return (v['digits'],v['vectors'].astype(np.float32)/1000)
+    from sarkaz import model_inputs
+    with model_inputs.bank(source) as v:
+        return (v['digits'],v['vectors'].astype(np.float32)/1000)
 

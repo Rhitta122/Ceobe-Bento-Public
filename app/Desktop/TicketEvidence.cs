@@ -12,24 +12,26 @@ internal sealed class TicketEvidence
     internal sealed record Note(string Name,string Verb,string Reason,long Time,bool Complete){
         // A conflict is not a proposed operator. Retain only the observed
         // arrival for the life of this note so a reread cannot bypass it.
+        internal PromotionReceipt? Recovery{get;init;}
         internal string? ConflictingArrival{get;init;}
     }
     (string Topic,long Run,long Hwnd) key;
     readonly List<(long time,Focus view)> recent=new();
     long last,when;
+    PromotionReceipt? pending;
     Note? active;
     string partial="";
     public void Clear(){
-        key=default;recent.Clear();active=null;partial="";last=when=0;
+        key=default;pending=null;recent.Clear();active=null;partial="";last=when=0;
     }
     internal Note? Current(string topic,long owner,long handle,long time)=>
         key==(topic,owner,handle)&&handle!=0&&active is {} a&&time>=a.Time&&time-a.Time<=90000?a:null;
-    internal void Interrupt()=>recent.Clear();
-    internal void Dismiss(){recent.Clear();active=null;partial="";}
+    internal void Interrupt(){recent.Clear();pending=null;if(active?.Recovery!=null)active=null;}
+    internal void Dismiss(){pending=null;recent.Clear();active=null;partial="";}
     internal static bool Ambiguous(string name)=>BG.Actors.Keys.Any(n=>n.StartsWith(name+"·",StringComparison.Ordinal));
     internal static bool Arrival(Hit result)=>result.Source is "获得或进阶" or "入队";
     internal static Hit Withhold(Hit h)=>h with{Source="到达待核",Names=Array.Empty<string>(),Eligible=false};
-    internal Hit Observe(string topic,long owner,long handle,Hit h)
+    internal Hit Observe(string topic,long owner,long handle,Hit h,Run? context=null)
     {
         if(handle==0||h.Mark is not {} stamp){
             Clear();
@@ -37,14 +39,19 @@ internal sealed class TicketEvidence
         }
         if(key!=(topic,owner,handle)){Clear();key=(topic,owner,handle);}
         long now=stamp.Time;
-        if(stamp.Serial<=last||now<when)return Arrival(h)?Withhold(h):h;
+        if(stamp.Serial<=last||now<when){pending=null;return Arrival(h)?Withhold(h):h;}
+        var prior=pending;pending=null;
         last=stamp.Serial;when=now;
         recent.RemoveAll(s=>now-s.time>2300);
         if(active!=null&&now-active.Time>90000)Dismiss();
         if(h.Source=="招募列表"){
             active=null;partial="";
             if(h.Selected is {} p&&BG.Actors.ContainsKey(p.Name)&&p.Verb is "招募" or "进阶")
+            {
                 recent.Add((now,p));
+                if(p.Verb=="进阶"&&context?.Id==owner&&Catalog.Topic==topic&&h.Names.Count(n=>n==p.Name)==1)
+                    pending=PromotionReceipt.Begin(context,p.Name,stamp);
+            }
             else recent.Clear();
             return h;
         }
@@ -64,7 +71,8 @@ internal sealed class TicketEvidence
             }else{
                 var p=choices[0];
                 if(p.Name==arrived&&!Ambiguous(arrived))
-                    active=new(p.Name,p.Verb,"选中卡与到达页一致。",now,true);
+                    active=new(p.Name,p.Verb,"选中卡与到达页一致。",now,true){
+                        Recovery=p.Verb=="进阶"&&prior?.Matches(context,arrived,stamp)==true?prior:null};
                 else if(p.Name.StartsWith(arrived+"·",StringComparison.Ordinal)||p.Name==arrived&&Ambiguous(arrived)){
                     partial=arrived;
                     active=new(p.Name,p.Verb,"到达页可能是简称。请再读一次完整编队。",now,false);
@@ -255,3 +263,4 @@ internal static class TicketFocus
         }catch(Exception e)when(e is not OutOfMemoryException){return null;}
     }
 }
+

@@ -45,7 +45,7 @@ public sealed partial class Shell
             }
             var page=V();
             string budget=active.Loot?"本页按已核 0 锭比较。未计入背包，随身锭不变。":first==null?"保留随身锭，不自动投资":
-                (plan.VoucherReview?"先付这一笔":next==null?"只买这一件":"两件均按当前价")+
+                (plan.VoucherReview?"先付这一笔":plan.Shared?"任选一件":next==null?"只买这一件":"两件均按当前价")+
                 "   /   花 "+plan.Price+" 锭   /   余 "+plan.Remaining+" 锭   /   至少留 "+plan.Keep+" 锭";
             var gate=GateOnShelf(active,q);
             var comparisonGate=gate==null?null:ShopGate(q,gate,plan);
@@ -66,7 +66,7 @@ public sealed partial class Shell
             }
             if(comparisonGate is {Detail.Length:>0})
                 explanation.Children.Add(Line("合付",comparisonGate.Detail+" 只按现钱，不预支收入。",Skin.Second));
-            if(first!=null&&!preferGate)
+            if(first!=null&&!preferGate&&!plan.Shared)
                 PickArt.Shelf(explanation,first.Candidate.Item,first.Price,next?.Candidate.Item,next?.Price);
             if(first!=null&&next!=null)
                 explanation.Children.Add(Line("顺序","先确认第一笔，未到账的收益不能抵价。",Skin.Second));

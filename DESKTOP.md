@@ -1,12 +1,12 @@
 # 桌面项目介绍 · Desktop companion
 
-**[下载 72 页新手指南 PDF](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.37.1/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　启动问题看第 2 页，操作索引看第 19 页。第 20 页讲拖图，第 34 页记树洞，第 41～42 页核对整券与练度，第 45 页算希望，第 55 页核价，第 69 页找回记录。
+**[下载 76 页新手指南 PDF](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.37.2/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　启动问题看第 2 页，操作索引看第 19 页。第 41～42 页讲同券补人和练度，第 45 页核对进阶，第 56 页算预留，第 71～72 页更新资源，第 73 页找回记录。
 
-**[Windows x64 免安装包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.1-win-x64.zip)** · [对应桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.1-source.zip) · [更新与修复](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.1) · [版本记录](CHANGELOG.md)
+**[Windows x64 免安装包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.2-win-x64.zip)** · [对应桌面源码](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.2-source.zip) · [更新与修复](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.2) · [版本记录](CHANGELOG.md)
 
-**v0.37.1 · Windows x64** 保留小刻首页、四主题识图和 Tab 浮栏。打开「本局参谋 → 路线」，点格查依据、切换路线看消耗。v0.13.0 需要手动下载并解压到新的可写目录，保留旧版及「便当记录」。
+**v0.37.2 · Windows x64** 保留小刻首页、四主题识图和 Tab 浮栏。打开「本局参谋 → 路线」，点格查依据、切换路线看消耗。v0.13.0 需要手动下载并解压到新的可写目录，保留旧版及「便当记录」。
 
-**公开版 v0.37.0 升级**　先备份，再用「设置 → 08 版本更新」选择[配对增量包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.0-to-v0.37.1-win-x64.delta.zip)或完整包。从原根目录启动，四主题继续使用原档。请勿解压增量包覆盖旧文件。
+**公开版 v0.37.1 升级**　先备份，再用「设置 → 08 版本更新」选择[配对增量包](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.1-to-v0.37.2-win-x64.delta.zip)或完整包。从原根目录启动，四主题继续使用原档。请勿解压增量包覆盖旧文件。
 
 **从其他渠道切换**　请先保存进度，退出旧助手并备份整个旧目录。手动核对发布页的 SHA-256，将 Windows ZIP 完整解压到新的可写目录。请勿覆盖旧目录或用旧版更新器载入。
 
@@ -14,7 +14,7 @@
 
 [四主题首页与通关画面](README.md#四主题图鉴) · [四种玩法演示](README.md#四种玩法) · [English gallery](README_EN.md#gallery)
 
-| 桌面版 v0.37.1 | 能做什么 | 使用边界 |
+| 桌面版 v0.37.2 | 能做什么 | 使用边界 |
 | --- | --- | --- |
 | 黑流树海、界园、萨卡兹、萨米 | 按当前主题识别地图，结合已招阵容、资源、目标结局提供提示 | 各主题机制分开计算，缺信息时需要玩家确认 |
 | 结局和关卡 | 提示前置与事件，预览部分关卡的敌人路线、停留和分支 | 看到事件标题不会自动确认已取得信物。等待参数不能当实战倒计时 |
@@ -24,11 +24,11 @@
 | 萨米支援提示 | 黄沙风向、哨兵分流等，保留手选和恢复自动 | 黄沙与禁区的若干特殊支援缺少直接实战正例，未确认不等于没有 |
 | 分辨率 | 推荐 1080p 或 1440p | 4K 与 8K 仅完成合成画面 OCR 检查，不能保证实战表现 |
 
-## v0.37.1 常用功能怎么用
+## v0.37.2 常用功能怎么用
 
-**本次更新**　黑流树海招募券翻页后，可以保留原名单，再补进下一屏的人。打开「本局参谋 → 招募」，先核对名字、等级和实价。新手指南第 41、42 页有主窗和 Tab 示例，第 61 页可查四主题的预算与路线提醒。
+**本次更新**　资源更新已接通。默认只检查，有新内容时点首页「查看更新」，再决定是否下载。进阶后能核对精二，招募和购买也会比较留资源的选择。新手指南第 45、56、71、72 页有示例。
 
-先核对是否为同一张券，再补入漏掉的人。模糊的等级先留空，免费和未知价格分开看。新权重仍在验证，本版沿用上版的推荐模型。
+从 0.37.1 升级请先打开「设置 → 08 版本更新」检查程序。安装 0.37.2 后，官方资源仓库和验证指纹已经填好。首批 18 份签名模型和随包版本一致，显示一致时不用再下。
 
 **这一局先看哪里？** 进入游戏后，慢拖地图并给前后两屏留出一列重叠。按 Tab 查看合图，留意「只读」和「上次合图」标记。即使整图分片，选中两格之间已显示「经过」几格时，仍可查看这段路径。
 
@@ -42,7 +42,7 @@
 
 这张券用不用？在 **升级希望** 里核对等级、经验和希望，比较普通和紧急作战获胜后的余额。若先拿券后打仗，请按当前余额算。萨米五、六层紧急的基础经验暂按 36 估算。
 
-[看四主题实图示例](docs/SCREENS.md) · [72 页入门指南](app/小刻的肉鸽便当-新手入门指南.pdf) · [首次使用说明](app/00-第一次使用请先看.txt)
+[看四主题实图示例](docs/SCREENS.md) · [76 页入门指南](app/小刻的肉鸽便当-新手入门指南.pdf) · [首次使用说明](app/00-第一次使用请先看.txt)
 
 右上角「公告」可查看安全警示和使用声明。勾选「下次公告更新前不再显示」仍可收到新版提醒。[看看新界面](docs/SCREENS.md)
 
@@ -104,7 +104,7 @@
 
 **Tab 没反应时**，先切回游戏前台。官服 PC 端取消过辅助权限，可在主窗口点「Tab 没反应？」重新授权本目录的 Tide.Tab.exe，或改用 F7–F10。**想隐藏采集黄框**，在「设置 → 02 识图与浮栏」开启「无黄框识别」。它只在本次运行有效，授权不成功仍可正常识图。两种权限相互独立。
 
-普通希望加成没有补上实际缺口时，助手会建议先留钱。新货预算由你填写，刷新或购买后请按新画面重算。助手不会代买、刷新、取款或自动入账。[查看全部新增、修复和已知限制](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.1)
+普通希望加成没有补上实际缺口时，助手会建议先留钱。新货预算由你填写，刷新或购买后请按新画面重算。助手不会代买、刷新、取款或自动入账。[查看全部新增、修复和已知限制](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.2)
 
 ## 试一条备选路线
 
@@ -120,7 +120,7 @@
 
 打开外站时浏览器会访问相应站点。黑流树海的 Tomimi 链接可能携带难度、楼层、源石锭及部分物品信息。桌面版的严格离线模式关闭外站跳转、在线复盘、在线反馈和更新检查。
 
-**资源更新默认关闭。** 「设置 → 08 版本更新 → 资源更新」与程序包分开。没有内置的资源仓库或可信签名指纹。仅当你另行核实 GitHub 公开来源和公钥指纹后，才保存来源、检查资源或导入对应的签名资源 ZIP。无需填写访问令牌。在线只取变动包，对局和识图结束后再生效。有旧版时可切回。
+**资源更新默认只检查。** 在「设置 → 08 版本更新 → 资源更新」点「检查资源」，或从首页提醒点「查看更新」。核对内容和大小后再点「下载变更」。请保留官方来源，勿输入令牌。普通资料等本局结束、暂停识别且空闲时再生效。模型变更需退出小刻再打开。可切回上一版或随包版本，校验不通过会保留原资料。严格离线或关闭启动检查后，启动时不会联网检查资源。
 
 **反馈由你决定是否公开。** 右上「反馈」或「设置 → 09 问题反馈」可预览、复制和离线导出。本机诊断默认保留最近 7 天、最多 240 条，可关闭或清空。默认不附日志。可选的复现脚本只按文本读取。截图会压缩并移除元数据，画面里的 UID、昵称和聊天须在添加前自行遮挡。
 
@@ -132,9 +132,9 @@
 
 ## Desktop overview
 
-**[Download the 72-page beginner’s guide (PDF in Chinese)](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.37.1/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　See page 2 for troubleshooting, 19 for the task index, 20 for panning, 34 for tree hollows, 41–42 for vouchers and levels, 45 for Hope, 55 for prices and 69 for recovering saves.
+**[Download the 76-page beginner’s guide (PDF in Chinese)](https://raw.githubusercontent.com/Rhitta122/Ceobe-Bento-Public/v0.37.2/app/%E5%B0%8F%E5%88%BB%E7%9A%84%E8%82%89%E9%B8%BD%E4%BE%BF%E5%BD%93-%E6%96%B0%E6%89%8B%E5%85%A5%E9%97%A8%E6%8C%87%E5%8D%97.pdf)**　See pages 2 and 19 for help, 41–42 for vouchers and levels, 45 for promotions, 56 for budgeting, 71–72 for resource updates and 73 for save recovery.
 
-**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.1-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.1-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.1) · [Changelog](CHANGELOG.md)
+**[Windows x64 portable app](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.2-win-x64.zip)** · [Desktop source](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.2-source.zip) · [Release notes](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.2) · [Changelog](CHANGELOG.md)
 
 Keep the old folder and its saves. The v0.13.0 updater has a 16 MiB limit. Download manually and extract separately.
 
@@ -144,11 +144,11 @@ Use 本局参谋 → 路线 to compare paths and inspect uncertain stops. Blackf
 
 Use 藏品 → 掉落与商店 to compare actual shop prices or browse tiers assuming free acquisition. Consider your deployed squad, missing roles and remaining reserves. Closing the current offer group clears it in both the main window and the overlay.
 
-## Using v0.37.1
+## Using v0.37.2
 
-**What changed**　On a Blackflow Forest recruitment voucher, keep the first page and add candidates from the next. Check names, levels and actual costs under 本局参谋 → 招募. See pages 41–42 of the Chinese guide for the main window and Tab, and page 61 for budget and route checks.
+**What changed**　The official resource channel is connected. Review the home notice before downloading. You can also confirm promotions and compare hiring or buying against keeping your resources. See pages 45, 56 and 71–72 of the guide.
 
-Check that the voucher is the same before adding names. Leave unclear levels blank and distinguish unknown prices from free offers. This release retains the previous recommendation models.
+On 0.37.1, use Settings → 08 版本更新 to update the app first. The official source and signing fingerprint are preset in 0.37.2. All 18 models in the first signed list match the bundle, so no additional download is needed.
 
 **Start with the map.** Leave a column in common while panning and use Tab to inspect the joined view. A path between two selected nodes can still exist on a map split into sections. Check the read-only and previous-map labels before following a route.
 
@@ -162,7 +162,7 @@ Pause at one edge of the map, pan slowly with a few nodes in common between view
 
 Open **升级希望** to compare the Hope remaining after a regular or emergency win. If the voucher comes first, spend only what you have. The base 36 XP shown for emergency battles on Sami floors 5 and 6 is an estimate.
 
-[Four theme examples](docs/SCREENS.md) · [72-page guide in Chinese](app/小刻的肉鸽便当-新手入门指南.pdf) · [First-use notes](app/00-第一次使用请先看.txt)
+[Four theme examples](docs/SCREENS.md) · [76-page guide in Chinese](app/小刻的肉鸽便当-新手入门指南.pdf) · [First-use notes](app/00-第一次使用请先看.txt)
 
 Open 公告 at the top right to review safety tips and the statement. Muting notices leaves update prompts enabled. [See the new screens](docs/SCREENS.md)
 
@@ -224,11 +224,11 @@ Open 公告 at the top right to review safety tips and the statement. Muting not
 
 **If Tab does not respond**, put the game in front first. On the official PC client, select Tab 没反应？ to retry permission for Tide.Tab.exe in the current directory, or switch to F7–F10. **To request borderless capture**, open Settings 02 and turn on 无黄框识别 for this session. Normal capture remains available if permission fails. The two permissions are independent.
 
-If a small Hope gain leaves a shortfall, the app can suggest keeping your cash. Enter your own budget for future stock and recheck it after buying or refreshing. Purchases, withdrawals, refreshes and bookkeeping stay under your control. [See all changes, fixes and limitations](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.1)
+If a small Hope gain leaves a shortfall, the app can suggest keeping your cash. Enter your own budget for future stock and recheck it after buying or refreshing. Purchases, withdrawals, refreshes and bookkeeping stay under your control. [See all changes, fixes and limitations](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.2)
 
 The game hotkey helper may request elevation. External guides may receive URL parameters. Optional Sami reviews send only confirmed text and required credentials to your chosen service. To disable network features from the first launch, run 本次严格离线.cmd.
 
-**Resource updates are off by default.** Settings 08 → 资源更新 is separate from program upgrades. No resource feed or publisher fingerprint is preset. Independently verify the public GitHub repository and signing-key fingerprint before saving the source, checking for changes or importing a matching signed resource ZIP. No access token is needed. Online updates fetch only changed packages. Activation waits until the run and capture are idle. You can revert if a previous pack exists.
+**Resource updates default to checks only.** Open Settings → 08 版本更新 → 资源更新 or the home notice. Review the changes before downloading. Keep the official source and never enter a token. Data applies when idle after the run with recognition paused. Restart the app to use new models. You can restore the previous or bundled version. Failed verification keeps your existing data. Strict offline mode blocks online checks.
 
 **You decide what becomes public.** Open 反馈 or Settings 09 to preview, copy or export locally. Diagnostics keep up to 240 entries for seven days by default. You can turn them off or clear them. Logs are excluded by default. Optional scripts are read as text. Images are compressed and stripped of metadata. Mask IDs, names and chat before attaching an image.
 
@@ -236,7 +236,7 @@ Device login does not submit a report. Review your account, text and attachments
 
 For future updates on this channel, retain the root launcher and back up all records. The CLI at the repository root is a separate project.
 
-**On public v0.37.0?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.0-to-v0.37.1-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
+**On public v0.37.1?** Back up your portable folder. Choose the [matching delta](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.1-to-v0.37.2-win-x64.delta.zip) or full ZIP in Settings → 08 版本更新. Keep using the original root launcher and profiles. Do not extract a delta by hand.
 
 **Switching channels?** Save your progress, close the old app and back up its folder. Check the SHA-256 on the release page and extract the Windows ZIP into a fresh writable folder. Keep your old installation intact and skip its updater.
 

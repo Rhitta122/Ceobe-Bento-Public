@@ -19,6 +19,28 @@ internal static partial class LunchCoach
         var reading=HPlan.Read(f.Fit,Hope(r),Math.Clamp(Read(r).ReserveHope,0,999),wish,quotes,
             f.Active.Length!=0&&!f.TeamOnly&&f.Unknown.Length+f.Unverified+slate.Skipped.Length==0&&
             !r.Done&&!ChainLocked(r)&&!VerifyFirst(r),urgent,f.Target!=null);
+        // The default bridge trades only on price and role coverage. Keep it
+        // visible, but do not silently undo a decisive, affordable preference.
+        // Named targets, missing evidence, danger and protected budgets win.
+        if(reading.What==Spend.Bridge&&reading.Pick is {} lead&&slate.PolicyWinner==lead.Name&&
+           wish.Mode==LifePlan.Open&&wish.Here==null&&!urgent&&health is >3&&
+           reading.Budget is {Allowed:true,ExtraShort:0}&&reading.Other!=null&&
+           quotes.All(x=>x.Exact&&!x.Quote.Limited&&x.Quote.Status!=Actionability.Verify)&&
+           !Read(r).Stale&&!r.UnclearLayer&&f.Plan.Limited==false)
+            return reading with{What=Spend.Use,Why="当前优先人选在可用希望内，低价人选也能补位"};
+        // With a price-sensitive order the free option can now lead. Check the
+        // best paid alternative against that very card, without moving either
+        // row or promoting a conditional burst into a reason to spend.
+        if(reading is {What:Spend.Free,Pick:{Mechanism:""} free,Budget:{Price:0}}&&
+           wish.Mode==LifePlan.Open&&wish.Here==null&&!urgent&&health is >3&&
+           f.Prep is {CanGuide:true,Certain:true}&&slate.Skipped.Length==0&&
+           quotes.FirstOrDefault(q=>q.Exact&&q.Quote is {Status:Actionability.Take,Bid.Cost:>0}) is {} paid){
+            var second=HPlan.Read(f.Fit,Hope(r),Math.Clamp(Read(r).ReserveHope,0,999),wish,
+                quotes.OrderByDescending(q=>ReferenceEquals(q,paid)).ToArray(),true,urgent,f.Target!=null);
+            var both=KeepHopeChoice(r,f,slate,wish,quotes,second);
+            if(both.What==Spend.Trade&&both.Other is {Price:0}&&ReferenceEquals(both.Alternative,free)&&
+               both.Foregone.Length>0)return both;
+        }
         return KeepHopeChoice(r,f,slate,wish,quotes,reading);
     }
 

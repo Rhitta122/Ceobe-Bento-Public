@@ -18,11 +18,13 @@ internal sealed class SquadEvidence
         bool Popup=false,bool Wide=false,bool Mask=false,bool Transitional=false){
         internal bool Inset{get;init;}
         internal bool Native{get;init;}
+        internal SquadPhase.Mark[] Marks{get;init;}=Array.Empty<SquadPhase.Mark>();
         internal Label[]? Observed{get;init;}
         internal Label[] Glyphs{get;init;}=Array.Empty<Label>();
     }
     internal sealed record Verdict(string[] Names,string[] Extra,string[] Check,string Note,int? Count,bool Blocked){
         internal bool Recheck{get;init;}
+        internal SquadPair.Proof? Pair{get;init;}
     }
     // Five global, standardized card measurements. Parameters only, with no
     // operator ID, replay timestamps, panel order, name list or connection data.
@@ -59,7 +61,8 @@ internal sealed class SquadEvidence
     readonly Dictionary<int,(string Name,long Since,long Last)> rows=new();
     int layout;
     bool inset,native;
-    internal void BreakSlots(){rows.Clear();layout=0;inset=native=false;}
+    internal readonly SquadPair Pair=new();
+    internal void BreakSlots(){Pair.Reset();rows.Clear();layout=0;inset=native=false;}
     static bool Similar(string x,string y)=>x!=y&&((x is "珊比" or "蒂比")&&(y is "珊比" or "蒂比")
         ||(x is "余" or "令")&&(y is "余" or "令")
         ||(x is "铃兰" or "梓兰")&&(y is "铃兰" or "梓兰"));

@@ -203,8 +203,8 @@ public sealed partial class Shell
             Note(RollRule(topic));
             if(topic==5&&empty)Note("可刷只填普通次数。若免票弹窗显示 4 次，先核对额外免票，普通次数最多仍为 3。",Sub);
             var redraw=MB.Roll(s);
-            var pickNow=MarketChoice(active,q);
-            string focus=pickNow is {} pick?"先核对「"+pick.Pick.Entry.Candidate.Item.Name+"」再刷，":"";
+            var pickNow=MarketFirst(active,q,out var planNow);
+            string focus=planNow?.Shared==true?"先核对并列商品，任选一件，":pickNow is {} pick?"先核对「"+pick.Pick.Entry.Candidate.Item.Name+"」再刷，":"";
             Note(BillText(redraw)+"。"+(!empty&&s.RollsLeft!=0?focus+"刷新可能换走当前商品。新货和招募券内人选未知。":""),redraw.Meets?Skin.Accent:Amber,"刷新");
             var budget=MarketMargin.Budget(s);
             page.Children.Add(T("03    /    刷完想留几锭买新货",14,Ink,true,M(0,4,0,5)));
@@ -252,12 +252,12 @@ public sealed partial class Shell
                 (x.Grade is RelicLadder.Band.T0 or RelicLadder.Band.T1 or RelicLadder.Band.T2||ShopChoice.HopeOnly(x))&&
                 x.Pick.Priority is not (TeamRelics.Tier.Risk or TeamRelics.Tier.Blocked)&&
                 MB.Buy(s,offer.Price,held:q.Data.Has(a)).Status==MB.Outcome.Enough;
-            if(!empty&&MarketDecision(active,q) is {VoucherReview:true} route)
+            if(!empty&&planNow is {VoucherReview:true} route)
                 Note(route.Reason+"。"+route.Detail+route.Switch,Skin.Second,"同店券");
             var key=s.VoucherPrice==null?q.Lines.Where(Covers).OrderBy(x=>x.Pick.Entry.Price).FirstOrDefault():null;
             if(key!=null&&(budget==null||key.Pick.Entry.Price<=budget.Value.Room||key.Grade==RelicLadder.Band.T0)){
                 string message="可补足希望    /    "+key.Pick.Entry.Candidate.Item.Name+"  "+key.Pick.Entry.Price+" 锭";
-                if(pickNow!=null&&key!=pickNow&&pickNow.Pick.Entry.Price is int cost&&key.Pick.Entry.Price is int value&&s.Cash is int coins){
+                if(planNow?.Shared!=true&&pickNow!=null&&key!=pickNow&&pickNow.Pick.Entry.Price is int cost&&key.Pick.Entry.Price is int value&&s.Cash is int coins){
                     int floor=budget?.Floor??s.Reserve;
                     int missing=cost+value+floor-coins;
                     message+=missing>0?"。和「"+pickNow.Pick.Entry.Candidate.Item.Name+"」都买并保留预算还差 "+missing+" 锭，先核下战。":
@@ -276,10 +276,10 @@ public sealed partial class Shell
             foreach(var line in q.Lines){
                 var f=line.Pick.Entry;var a=f.Candidate.Item;var pair=MB.Pair(s,f.Price,held:q.Data.Has(a));
                 string name=a.Name;var buy=pair.First;
-                bool priority=line==pickNow;
+                bool priority=line==pickNow||planNow?.Includes(line)==true;
                 var tone=priority?Skin.Accent:Ink;
                 var head=StyleKit.Left(MarginOf(Picture(a.Id,name,34),M(0,0,9)),
-                    Pair(WrapText((priority?"先看   ":"")+name,16,tone),T(f.Price.HasValue?f.Price+" 锭":"待核",15,tone,true)));
+                    Pair(WrapText((priority?(planNow?.Shared==true?"任选一件   ":"先看   "):"")+name,16,tone),T(f.Price.HasValue?f.Price+" 锭":"待核",15,tone,true)));
                 var content=V(head);
                 var hint=WrapText(BillText(buy),13,buy.Meets?Skin.Light:Amber,M(0,4,0,1));
                 hint.Uid="筹款 · 买 "+name;content.Children.Add(hint);

@@ -329,6 +329,7 @@ public sealed partial class Shell
             Say(hudMessage);if(floating)RefreshHud();
         }catch(Exception e){
             if(!Current())return;
+            formationEvidence.BreakSlots();
             ClearStorySlide();lastImage=null;Track(Signal.CaptureFailed,e);
             bool sizeFault=e is GameCapture.FrameSizeException;
             if(sizeFault)WindowProblem("取图失败 · "+e.Message);

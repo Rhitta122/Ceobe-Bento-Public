@@ -18,6 +18,9 @@ public static class RelicLadder
         public bool ProjectedGrowth {get;init;}
         public bool GoalReview {get;init;}
         public bool Synergy {get;init;}
+        // Already included in Order. Future, unowned partners never contribute points.
+        public decimal ComboBonus {get;init;}
+        public string FollowUp {get;init;}="";
         public bool Rescue {get;init;}
         internal bool Minor {get;init;}
         internal bool Promotion {get;init;}
@@ -359,9 +362,11 @@ public static class RelicLadder
             var listed=options.Select(o=>o.Candidate.Item.Id).ToHashSet(StringComparer.Ordinal);
             compare=shelf.Catalog.Any(b=>!b.Initial&&!listed.Contains(b.Id)&&!shelf.Has(b));
         }
+        var pairs=compare?RelicPair.For(shelf,options,hopeGap,plan):null;
         var ranked=shelf.Choose(options).Select(p=>Assess(shelf,p,hopeGap,models))
             .Select(x=>FieldLinks.ForOffer(ExpeditionAdvice.Apply(x,shelf,plan),shelf,models))
             .Select(x=>CorrectForm(FieldLinks.Opportunity(x,shelf,hopeGap),shelf))
+            .Select(x=>pairs?.Explain(x)??x)
             .OrderBy(x=>x.Grade==Band.T0?0:x.Rescue?1:x.GoalReview?2:3)
             .ThenBy(x=>compare&&x.Inspect&&x.Grade==Band.Check?5:2*(int)x.Grade).ThenByDescending(x=>x.GoalReview)
             .ThenBy(x=>x.Pick.Priority).ThenByDescending(x=>x.Synergy).ThenByDescending(x=>x.Order)

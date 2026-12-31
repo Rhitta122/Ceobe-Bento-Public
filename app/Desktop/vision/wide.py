@@ -273,7 +273,7 @@ def scan_image(source,hint,ocr_file,debug=None,predict=None,*,compact_retry=Fals
     texts,names=labels(words,width,720)
     if len(texts)<(4 if compact_view else 3):return stop("没有足够的地图标记，请收起遮挡后重读。")
     normal=cv.resize(source,(width,720),interpolation=cv.INTER_AREA if h>=720 else cv.INTER_CUBIC)
-    with np.load(ROOT/'detectors.npz',allow_pickle=False) as data:kernels=dict(data)
+    with base.model_inputs.bank(ROOT/'detectors.npz') as data:kernels=dict(data)
     info=locate(normal,texts,kernels)
     if shared is not None and not compact_retry:
         shared['retry']=not info and not repeat
@@ -627,7 +627,7 @@ def _ring_fragment(source,words,predict=None):
     width=round(w*720/h)
     frame=cv.resize(source,(width,720),interpolation=cv.INTER_AREA if h>=720 else cv.INTER_LINEAR if h<480 else cv.INTER_CUBIC)
     gray=cv.cvtColor(frame,cv.COLOR_BGR2GRAY)
-    with np.load(ROOT/'detectors.npz',allow_pickle=False) as data:kernels=dict(data)
+    with base.model_inputs.bank(ROOT/'detectors.npz') as data:kernels=dict(data)
     z,x,y=max(peak_at(gray[498:636,12:min(width//5,240)],kernels[k],(.92,1.,1.08))[0]
               for k in ('MapZoomIn','MapZoomOut'))
     if z<.84 or x<18 or abs(y+498-572)>43:return None
@@ -1422,7 +1422,7 @@ def inset_fragment(source,words,hint,predict=None,dbg=None,*,calibrated=False,wi
     local=[((x*w-1280*left)/vw,(y*h-720*top)/vh,t)for x,y,t in words]
     title=base.read_floor(local)
     if title>5 or (title and hint and title!=hint):return
-    with np.load(ROOT/'detectors.npz',allow_pickle=False) as data:kernels=dict(data)
+    with base.model_inputs.bank(ROOT/'detectors.npz') as data:kernels=dict(data)
     zscores=[peak_at(gray[505:630,12:166],kernels[k],(.92,1.,1.08))[0] for k in ('MapZoomIn','MapZoomOut')]
     z,zx,zy=max(zscores)
     small=(vh<.94*h or vw<.93*w) and zscores[0]>zscores[1] and z>=.855 and abs(zy+505-583)<14
@@ -1505,7 +1505,7 @@ def _caption_grid(source,words,predict=None):
     if not 166<=step<=178:return
     frame=cv.resize(source,(width,720),interpolation=cv.INTER_AREA if h>=720 else cv.INTER_CUBIC)
     gray=cv.cvtColor(frame,cv.COLOR_BGR2GRAY)
-    with np.load(ROOT/'detectors.npz',allow_pickle=False)as data:kernels=dict(data)
+    with base.model_inputs.bank(ROOT/'detectors.npz')as data:kernels=dict(data)
     # On small UI the inactive magnifier and active lens scale together.
     l=max(0,round(left)+9)
     buttons=gray[481:640,l:l+90]

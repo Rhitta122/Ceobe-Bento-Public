@@ -7,8 +7,10 @@ cv.setNumThreads(1)
 NAMES=['待确认','作战','紧急作战','不期而遇','失与得','诡意行商','先行一步','思维边界','狭路相逢','安全的角落','得偿所愿','兴致盎然','去伪存真','命运所指','险路恶敌','迷雾重重']
 ZONES=['未确认','熔魂之始','锻铁根须','灰铸迷城','或然歧域','虚实疆界','辉光天顶','逍遥兰若','无终安息','诡谲断章']
 HERE=Path(__file__).resolve().parent
+if str(HERE.parent) not in sys.path:sys.path.insert(0,str(HERE.parent))
+import model_inputs
 def load(path):
-    with np.load(path,allow_pickle=False)as z:
+    with model_inputs.bank(path)as z:
         return {k:np.ascontiguousarray((z[k].astype('int16')+8)*15,dtype='uint8')for k in z.files}
 def half(a):
     return cv.resize(a,((a.shape[1]+1)//2,(a.shape[0]+1)//2),interpolation=cv.INTER_AREA)

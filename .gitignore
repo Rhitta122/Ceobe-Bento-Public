@@ -28,6 +28,8 @@
 !/app/Desktop/vision/sarkaz/
 !/app/Desktop/vision/settlement/
 !/app/Desktop/vision/sui/
+!/bento/
+!/bento/v1/
 !/checks/
 !/docs/
 !/docs/cases/
@@ -63,6 +65,7 @@
 !/app/Bento.Unified
 !/app/Build.py
 !/app/BuildInputs.json
+!/app/Desktop/ActionBudget16.cs
 !/app/Desktop/AiCenter.cs
 !/app/Desktop/AiChecks.cs
 !/app/Desktop/AiProtocol.cs
@@ -421,6 +424,7 @@
 !/app/Desktop/MechanicView.cs
 !/app/Desktop/Memo.cs
 !/app/Desktop/MemoryPanel.cs
+!/app/Desktop/ModelResources.cs
 !/app/Desktop/MotionPreview.cs
 !/app/Desktop/NodeKernel.cs
 !/app/Desktop/NodeSight.cs
@@ -454,6 +458,7 @@
 !/app/Desktop/ProbePage.cs
 !/app/Desktop/ProbeReview.cs
 !/app/Desktop/Program.cs
+!/app/Desktop/PromotionReceipt.cs
 !/app/Desktop/PublicFrameSink.cs
 !/app/Desktop/PublicRouteTests.cs
 !/app/Desktop/PublicRoutes.cs
@@ -493,6 +498,7 @@
 !/app/Desktop/ReplayImportMedia.cs
 !/app/Desktop/ReplayImportPanel.cs
 !/app/Desktop/ReservePlan.cs
+!/app/Desktop/ResourceSource.cs
 !/app/Desktop/RosterReader.cs
 !/app/Desktop/RouteChanges.cs
 !/app/Desktop/RouteChecks.cs
@@ -568,6 +574,7 @@
 !/app/Desktop/SquadGlyph.cs
 !/app/Desktop/SquadGrid.cs
 !/app/Desktop/SquadLabels.cs
+!/app/Desktop/SquadPhase.cs
 !/app/Desktop/StallReader.cs
 !/app/Desktop/StatementChecks.cs
 !/app/Desktop/StoryBag.cs
@@ -607,6 +614,7 @@
 !/app/Desktop/Strategy/GardenCost.cs
 !/app/Desktop/Strategy/GearGuide.cs
 !/app/Desktop/Strategy/HopeBudget.cs
+!/app/Desktop/Strategy/MarketContext19.cs
 !/app/Desktop/Strategy/MarketImpact.cs
 !/app/Desktop/Strategy/MarketMargin.cs
 !/app/Desktop/Strategy/MerchantBudget.cs
@@ -621,11 +629,13 @@
 !/app/Desktop/Strategy/RelicMath.cs
 !/app/Desktop/Strategy/RelicNames.cs
 !/app/Desktop/Strategy/RelicOutlook.cs
+!/app/Desktop/Strategy/RelicPair.cs
 !/app/Desktop/Strategy/RelicShelf.cs
 !/app/Desktop/Strategy/RelicTable.cs
 !/app/Desktop/Strategy/RelicTraining.cs
 !/app/Desktop/Strategy/Rewards.cs
 !/app/Desktop/Strategy/Roster.cs
+!/app/Desktop/Strategy/RouteEconomy.cs
 !/app/Desktop/Strategy/RoutePlanner.cs
 !/app/Desktop/Strategy/Search.cs
 !/app/Desktop/Strategy/ShopChoice.cs
@@ -633,6 +643,7 @@
 !/app/Desktop/Strategy/TeamRelics.cs
 !/app/Desktop/Strategy/TemporaryTeam.cs
 !/app/Desktop/Strategy/Travel.cs
+!/app/Desktop/Strategy/WalletBudget16.cs
 !/app/Desktop/Style.cs
 !/app/Desktop/SupportTrail.cs
 !/app/Desktop/SurveyPanel.cs
@@ -2742,6 +2753,7 @@
 !/app/Desktop/vision/line_evidence.py
 !/app/Desktop/vision/maps.json
 !/app/Desktop/vision/meter-shapes.json
+!/app/Desktop/vision/model_inputs.py
 !/app/Desktop/vision/read_map.py
 !/app/Desktop/vision/sarkaz/bank.npz
 !/app/Desktop/vision/sarkaz/digits.py
@@ -2797,6 +2809,7 @@
 !/app/小刻的肉鸽便当-新手入门指南.pdf
 !/app/本次严格离线.cmd
 !/app/构建说明.md
+!/bento/v1/manifest.json
 !/checks/Export.cs
 !/checks/RosterChecks.cs
 !/checks/SelfTest.cs

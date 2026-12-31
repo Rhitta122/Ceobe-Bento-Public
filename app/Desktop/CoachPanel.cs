@@ -99,6 +99,7 @@ public sealed partial class Shell {
             if(shot.Source!=RosterReader.AssistantView)coachView=shot.Source=="招募列表"?2:1;
         }catch(Exception ex)when(ex is not OutOfMemoryException){
             if(key==epoch&&!closed&&owner==run&&t==target){
+                formationEvidence.BreakSlots();
                 if(ex is GameCapture.FrameSizeException)WindowProblem("取图失败 · "+ex.Message);
                 coachNote=ex is GameCapture.FrameSizeException?ex.Message:"没有取得清晰画面。可重新读取或手动填写。";
             }

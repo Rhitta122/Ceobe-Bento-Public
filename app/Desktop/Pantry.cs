@@ -11,22 +11,27 @@ using System.Threading;
 using System.Threading.Tasks;
 namespace Tide;
 
-// This protocol carries bounded, typed text and numeric hints only.
+// Format 1 is text only. Format 2 also admits specifically enumerated data files.
 // A release is trusted by its pinned signer AND repository, including offline.
 internal sealed class Pantry {
     internal sealed record Pref(string Repo="",string Pin="",bool Auto=false);
     internal sealed record Envelope(string Body,string Key,string Signature);
     internal sealed record Part(string Kind,string Theme,string Hash,int Size);
-    internal sealed record Index(int Format,string Repo,string Version,string Min,string Max,string Changes,Part[] Packs);
+    internal sealed record Index(int Format,string Repo,string Version,string Min,string Max,string Changes,Part[] Packs,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]string? Snapshot=null);
     internal sealed record Entry(string Id,string Text,int[]? Weights=null);
     internal sealed record Pack(string Kind,string Theme,Entry[] Rows);
-    sealed record State(string Active="",string Previous="",string Pending="",string High="",bool Paused=false);
-    internal sealed record View(Index Meta,Dictionary<(string,string,string),Entry> Data);
+    sealed record State(string Active="",string Previous="",string Pending="",string High="",bool Paused=false,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]bool Reset=false);
+    internal sealed record View(Index Meta,Dictionary<(string,string,string),Entry> Data){
+        internal readonly Dictionary<string,ModelResources.Asset> Files=new(StringComparer.Ordinal);
+        internal bool Cold=>Meta.Packs.Any(ResourceSource.Special);
+    }
     internal sealed record Plan(byte[] Manifest,Index Meta,Part[] Changed);
     internal static readonly string[] Kinds={"operator","relic","map","enemy","guide","model"};
     internal static readonly string[] Themes={"sami","sarkaz","sui","blackflow"};
     internal static readonly JsonSerializerOptions Json=new(){MaxDepth=10};
-    const int MaxManifest=65536,MaxPart=2097152;
+    const int MaxManifest=65536,MaxPart=8388608;
     readonly string root;
     readonly Version client;
     readonly Func<bool> network;
@@ -35,7 +40,12 @@ internal sealed class Pantry {
     State state=new();
     string restoreId="";
     internal View? Current{get;private set;}
-    internal bool Pending=>state.Pending!="";
+    internal bool Pending=>state.Pending!=""||state.Reset;
+    internal bool Cold=>Current?.Cold==true||pendingCold;
+    bool pendingCold;
+    internal bool Bundled(Plan plan)=>Current==null&&!Pending&&plan.Changed.Length==0&&plan.Meta.Packs.All(ResourceSource.IsFile)
+        &&plan.Meta.Packs.All(x=>BuiltIn(x));
+    internal bool Same(Plan plan)=>state.Active==Sum(plan.Manifest)||state.Pending==Sum(plan.Manifest);
     internal bool Previous=>state.Previous!="";
     internal bool Paused=>state.Paused;
     internal bool Recovered{get;private set;}
@@ -69,21 +79,24 @@ internal sealed class Pantry {
         using var ec=ECDsa.Create();ec.ImportSubjectPublicKeyInfo(key,out int used);
         Guard(used==key.Length&&ec.KeySize==256&&ec.VerifyData(bytes,Convert.FromBase64String(envelope.Signature),HashAlgorithmName.SHA256));
         var idx=Decode<Index>(bytes);
-        Guard(idx.Repo==pref.Repo&&idx.Format==1&&Ver(idx.Min)<=client&&client<=Ver(idx.Max));
+        Guard(idx.Repo==pref.Repo&&idx.Format is 1 or 2&&Ver(idx.Min)<=client&&client<=Ver(idx.Max));
         Ver(idx.Version);Plain(idx.Changes,460);
-        Guard(idx.Packs.Length is >0 and <=24&&idx.Packs.Sum(p=>(long)p.Size)<=16*1024*1024);
+        Guard(idx.Packs.Length>0&&idx.Packs.Length<=(idx.Format==1?24:60)&&idx.Packs.Sum(p=>(long)p.Size)<=(idx.Format==1?16:48)*1024*1024);
+        if(idx.Format==2)Guard(pref.Repo==ResourceSource.Repo&&pref.Pin==ResourceSource.Pin);
+        if(idx.Snapshot!=null)Guard(idx.Format==2&&Regex.IsMatch(idx.Snapshot,@"\A[a-f0-9]{40}\z"));
         var seen=new HashSet<(string,string)>();
-        foreach(var p in idx.Packs)Guard(p.Size is >0 and <=MaxPart&&Hash(p.Hash)&&Themes.Contains(p.Theme)&&Kinds.Contains(p.Kind)&&seen.Add((p.Theme,p.Kind)));
+        foreach(var p in idx.Packs)Guard(p.Size>0&&p.Size<=(idx.Format==2&&ResourceSource.IsFile(p)?MaxPart:2097152)&&Hash(p.Hash)&&Themes.Contains(p.Theme)&&(Kinds.Contains(p.Kind)||idx.Format==2&&ResourceSource.Special(p))&&seen.Add((p.Theme,p.Kind)));
         return idx;
     }
     internal static Pack Check(Part p,byte[] raw){
         Guard(raw.Length==p.Size&&Sum(raw)==p.Hash);
+        if(ResourceSource.IsFile(p)){ModelResources.Check(p,raw);return new(p.Kind,p.Theme,Array.Empty<Entry>());}
         var x=Decode<Pack>(raw);
         Guard(x.Kind==p.Kind&&x.Theme==p.Theme&&x.Rows.Length is >0 and <=6000);
         var seen=new HashSet<string>();
         foreach(var r in x.Rows){
             Plain(r.Id,96);Plain(r.Text,350);Guard(seen.Add(r.Id));
-            Guard(p.Kind=="model"?r.Weights is {Length:3} weights&&weights.All(v=>v is >=-100 and <=100):r.Weights==null);
+            Guard(p.Kind=="model"||ResourceSource.Ranking(p.Kind)?r.Weights is {Length:3} weights&&weights.All(v=>v is >=-100 and <=100):r.Weights==null);
         }
         return x;
     }
@@ -117,7 +130,8 @@ internal sealed class Pantry {
         File.Move(tmp,f,true);
     }
     void Save(State s){Put("state.json",JsonSerializer.SerializeToUtf8Bytes(s));state=s;}
-    internal Pantry(string folder,Version version,Func<bool> allowed,Func<Uri,int,CancellationToken,Task<byte[]>>? get=null){
+    internal Pantry(string folder,Version version,Func<bool> allowed,Func<Uri,int,CancellationToken,Task<byte[]>>? get=null,Pref? official=null){
+        Source=official??new();
         root=Path.GetFullPath(folder);client=version;network=allowed;fetch=get??Download;
         try{
             if(File.Exists(FileFor("source.json"))){
@@ -131,31 +145,46 @@ internal sealed class Pantry {
                 state=saved;
             }
             if(state.Active!="")Current=Open(state.Active);
+            if(state.Pending!=""){
+                try{pendingCold=Open(state.Pending).Cold;}
+                catch(Exception e)when(e is not OutOfMemoryException){
+                    Recovered=true;restoreId=state.Pending;state=state with{Pending="",Paused=true};
+                }
+            }
         }catch(Exception e)when(e is not OutOfMemoryException){
             Recovered=true;
             restoreId=state.Active;
             try{
                 Current=Open(state.Previous);
-                state=state with{Active=state.Previous,Previous="",Pending="",Paused=true};
+                state=state with{Active=state.Previous,Previous="",Pending="",Paused=true,Reset=false};
             }catch(Exception ex)when(ex is not OutOfMemoryException){state=new(High:state.High,Paused:true);Current=null;}
         }
     }
     internal void Configure(Pref next){
         Repo(next.Repo);Guard(Hash(next.Pin));
-        if(state.Active!=""||Pending)Guard(next.Repo==Source.Repo&&next.Pin==Source.Pin);
+        if(state.Active!=""||Pending||Previous)Guard(next.Repo==Source.Repo&&next.Pin==Source.Pin);
         Put("source.json",JsonSerializer.SerializeToUtf8Bytes(next));Source=next;
     }
     View Open(string hash){
         Guard(Hash(hash));var raw=Local(FileFor(hash+".json"),MaxManifest);Guard(Sum(raw)==hash);
         var idx=Verify(raw,Source,client);
-        var map=new Dictionary<(string,string,string),Entry>();
+        var map=new Dictionary<(string,string,string),Entry>();var view=new View(idx,map);
         foreach(var p in idx.Packs){
-            var pack=Check(p,Local(FileFor(p.Hash+".json"),p.Size));
+            string path=BuiltIn(p)?ResourceSource.Original(p.Kind):FileFor(p.Hash+".json");
+            var pack=Check(p,Local(path,p.Size));
+            if(ResourceSource.IsFile(p))view.Files.Add(p.Kind,new(path,p.Hash));
             foreach(var r in pack.Rows)map.Add((p.Theme,p.Kind,r.Id),r);
         }
-        return new(idx,map);
+        ModelResources.ValidateGroup(view);
+        return view;
+    }
+    static bool BuiltIn(Part p){
+        if(!ResourceSource.IsFile(p))return false;
+        try{return Sum(Local(ResourceSource.Original(p.Kind),p.Size))==p.Hash;}
+        catch(Exception ex)when(ex is IOException or InvalidDataException or UnauthorizedAccessException){return false;}
     }
     bool Cached(Part p){
+        if(BuiltIn(p))return true;
         try{return Sum(Local(FileFor(p.Hash+".json"),p.Size))==p.Hash;}
         catch(IOException){return false;}
         catch(InvalidDataException){return false;}
@@ -165,7 +194,7 @@ internal sealed class Pantry {
         bool same=Sum(raw)==state.Active||Sum(raw)==state.Pending;
         // After local corruption allow the identical signed manifest to repair its files.
         // A different manifest at the same version still cannot replace the accepted one.
-        if(!same&&state.High!="")Guard(Ver(idx.Version)>Ver(state.High)
+        if(!same&&state.High!=""&&!(Sum(raw)==state.Previous&&idx.Version==state.High))Guard(Ver(idx.Version)>Ver(state.High)
             ||(idx.Version==state.High&&Sum(raw)==restoreId));
         return new(raw,idx,idx.Packs.Where(p=>!Cached(p)).ToArray());
     }
@@ -182,9 +211,9 @@ internal sealed class Pantry {
         }
         return mem.ToArray();
     }
-    async Task<byte[]> Get(string leaf,int size,CancellationToken token){
+    async Task<byte[]> Get(string leaf,int size,CancellationToken token,string? snapshot=null){
         token.ThrowIfCancellationRequested();Guard(network());Repo(Source.Repo);
-        var uri=new Uri("https://raw.githubusercontent.com/"+Source.Repo+"/main/bento/v1/"+leaf);
+        var uri=new Uri("https://raw.githubusercontent.com/"+Source.Repo+(snapshot==null?"/main/bento/v1/":"/"+snapshot+"/app/Desktop/")+leaf);
         var b=await fetch(uri,size,token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();Guard(network()&&b.Length<=size);return b;
     }
@@ -192,7 +221,8 @@ internal sealed class Pantry {
     internal async Task Stage(Plan plan,CancellationToken token){
         var verified=PlanFor(plan.Manifest);
         foreach(var part in verified.Changed){
-            var bytes=await Get(part.Hash+".json",part.Size,token).ConfigureAwait(false);
+            string? snapshot=ResourceSource.IsFile(part)?verified.Meta.Snapshot:null;
+            var bytes=await Get(snapshot==null?part.Hash+".json":part.Kind,part.Size,token,snapshot).ConfigureAwait(false);
             Check(part,bytes);token.ThrowIfCancellationRequested();Put(part.Hash+".json",bytes);
         }
         token.ThrowIfCancellationRequested();Guard(network());Queue(verified);
@@ -200,13 +230,13 @@ internal sealed class Pantry {
     void Queue(Plan plan){
         string id=Sum(plan.Manifest);
         if(state.Active==id||state.Pending==id)return;
-        Put(id+".json",plan.Manifest);Open(id);
-        Save(state with{Pending=id,High=plan.Meta.Version,Paused=false});restoreId="";
+        Put(id+".json",plan.Manifest);pendingCold=Open(id).Cold;
+        Save(state with{Pending=id,High=plan.Meta.Version,Paused=false,Reset=false});restoreId="";
     }
     internal void Import(string file){
-        using var stream=File.OpenRead(file);Guard(stream.Length is >0 and <=20000000);
+        using var stream=File.OpenRead(file);Guard(stream.Length is >0 and <=52000000);
         using var zip=new ZipArchive(stream,ZipArchiveMode.Read);
-        Guard(zip.Entries.Count is >=2 and <=25);
+        Guard(zip.Entries.Count is >=2 and <=61);
         var all=zip.Entries.ToDictionary(e=>e.FullName,StringComparer.Ordinal);
         byte[] Load(string name,int limit){
             Guard(all.TryGetValue(name,out var e)&&e!=null&&e.Length>0&&e.Length<=limit&&e.Name==name);
@@ -220,11 +250,23 @@ internal sealed class Pantry {
         }
         Queue(plan);
     }
-    internal bool Activate(bool occupied,bool rollback=false){
+    internal void StartNext(){
+        try{Activate(false,false,true);}catch(Exception e)when(e is not OutOfMemoryException){Recovered=true;}
+    }
+    internal bool Activate(bool occupied,bool rollback=false,bool starting=false){
         if(occupied)return false;
+        if(starting&&state.Reset||rollback&&!Previous&&!Pending&&Current!=null){
+            if(!starting&&Cold){Save(state with{Reset=true,Paused=true});return true;}
+            Save(state with{Active="",Previous=state.Active,Pending="",Paused=true,Reset=false});
+            pendingCold=false;Current=null;return true;
+        }
         string id=rollback?state.Previous:state.Pending;
         if(id=="")return false;
         var next=Open(id);
-        Save(state with{Active=id,Previous=state.Active,Pending="",Paused=rollback});Current=next;return true;
+        if(!starting&&(next.Cold||Current?.Cold==true)){
+            if(!rollback)return false;
+            Save(state with{Pending=id,Paused=true});pendingCold=true;return true;
+        }
+        Save(state with{Active=id,Previous=state.Active,Pending="",Paused=rollback||state.Paused});pendingCold=false;Current=next;return true;
     }
 }

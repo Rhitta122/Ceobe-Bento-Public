@@ -150,7 +150,7 @@ def recover(source,hint,words,line,predict,wide,debug=None,*,work=None):
     gray=cv.cvtColor(view,cv.COLOR_BGR2GRAY)
     if work is not None:kernels=work.detectors()
     else:
-        with np.load(base.ROOT/"detectors.npz",allow_pickle=False) as f:kernels=dict(f)
+        with base.model_inputs.bank(base.ROOT/"detectors.npz") as f:kernels=dict(f)
     plus,minus=v1._button(gray,kernels,base.peak)
     large=minus[0]>=.84 and minus[0]-plus[0]>=.06
     small=plus[0]>=.81 and plus[0]-minus[0]>=.06

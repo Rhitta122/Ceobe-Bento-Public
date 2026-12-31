@@ -443,6 +443,23 @@ internal static class SamiRoute {
             .ThenBy(p=>p.Risk).ThenBy(p=>p.Cost).ThenBy(p=>p.Uncertain).ThenByDescending(Forward)
             .ThenBy(p=>p.Steps.Length).ThenBy(p=>p.First).ToArray();
         var rank=Rank(false);
+        var originalRoute=rank[0];
+        string operating=Bento.Strategy.RouteEconomy.Rank(3,rank,
+            campaign||gates.Nodes.Count>0||goal.Want.Length>0||marked||b.rewrite||b.inferred.Count>0||
+            trial!=null||compare||r.Done,p=>{
+                if(p.Uncertain!=0||p.Cost>originalRoute.Cost||p.Entries!=0||
+                    p.Risk>originalRoute.Risk||p.Targets!=originalRoute.Targets)return null;
+                var seq=new Bento.Strategy.RouteEconomy.Sequence();
+                foreach(var s in p.Steps){
+                    string name=b.nodes[s.To].type;
+                    if(name is KeyNodes.Mystery or "未知" or "凶戾的预感" or ""||b.nodes[s.To].manual)return null;
+                    var key=labels[s.To].key;
+                    seq.Visit(key is "紧急作战" or "作战" or "险路恶敌",key is "紧急作战" or "险路恶敌",
+                        key is "安全的角落" or "得偿所愿"||key==KeyNodes.Shop&&!r.MerchantGone&&spending>=5,
+                        key==KeyNodes.Scout);
+                }
+                return seq.Finish(p.First,p.Value,4,low,p.Cost>0&&budget-p.Cost<=1,"抗干扰");
+        });
         if(Bento.Strategy.DecisionReview.On(3,Bento.Strategy.DecisionReview.Task.Route)){
             var original=rank[0];
             Bento.Strategy.DecisionReview.Path(3,rank,
@@ -477,7 +494,7 @@ internal static class SamiRoute {
             alternate=best;
             best=scoutRoute!;
         }
-        bool tie=!preserve&&alternate!=null&&best.Value==alternate.Value&&Gate(best)==Gate(alternate);
+        bool tie=operating==""&&!preserve&&alternate!=null&&best.Value==alternate.Value&&Gate(best)==Gate(alternate);
         bool guessMatters=best.Uncertain>0&&sure.First!=best.First;
         if(preserve)guessMatters=false;
         else if(guessMatters&&!tie)alternate=sure;
@@ -485,6 +502,7 @@ internal static class SamiRoute {
         string checkShop=gates.Nodes.Count==0?CampaignGates.CheckShop(b,r,start,goal,NetworkFloor(r),trial):"";
         string Explain(Path p,bool toGoal=false){
             var notes=new List<string>();
+            if(!toGoal&&p==best&&operating!="")notes.Add(operating);
             if(scoutRoute!=null&&Scout(p))
                 notes.Add("底部战斗尚未揭晓。不用纵移也可保留通往最下方命运的分支。先核能否接战，揭晓后再看是否为紧急，别急着改写。");
             else if(scoutRoute!=null&&p==alternate&&preserve)

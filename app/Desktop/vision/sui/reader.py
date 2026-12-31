@@ -5,7 +5,7 @@ from geometry import GridLines
 NAMES=['待确认','作战','紧急作战','不期而遇','失与得','诡意行商','先行一步','指点迷津','狭路相逢','安全的角落','得偿所愿','兴致盎然','去伪存真','命运所指','险路恶敌','迷雾重重','误入奇境']
 ZONES=['未确认','洪陆楼','山水阁','云瓦亭','汝吾门','见字祠','始末陵','明灭顶','来去处','是非境','今昔境']
 SKY=['未定','祸乱','杂疑','传说','拾遗','易与','筹谋','常乐','故肆','抉择','未明','起点']
-from sarkaz import Reader,score,half,levels,number,load
+from sarkaz import Reader,score,half,levels,number,load,model_inputs
 from selection import Selector
 X=np.rint(427+89.25*np.arange(-3,4)).astype(int).tolist()
 Y=[90,161,233,304,376]
@@ -76,7 +76,7 @@ class Sui(Reader):
  def __init__(self):
   self.bank=load(D/'bank.npz')
   for extra in (D/'extra.npz',D/'extra2.npz',D/'north.npz',D/'cloud.npz'):
-   if extra.exists():
+   if model_inputs.available(extra):
     for key,v in load(extra).items():self.bank[key]=np.vstack([self.bank[key],v])if key in self.bank else v
   self.base={}
   self.selector=Selector()

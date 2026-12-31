@@ -129,6 +129,22 @@ internal static class GardenPlan
         var sorted=result.OrderByDescending(x=>GardenBand.Tier(r,b,x))
             .ThenBy(x=>entering&&GardenBand.Tier(r,b,x)>0?x.Cost:0)
             .ThenByDescending(x=>x.Value).ThenBy(x=>x.Cost).ThenBy(x=>x.First).ToList();
+        string operating=Bento.Strategy.RouteEconomy.Rank(5,sorted,
+            entering||EndingRoute.Active(r)||r.Garden?.Aim=="走结局"||b.floor>8||b.inferred.Count>0,q=>{
+                if(q.Recheck||q.Cost>sorted[0].Cost||GardenBand.Tier(r,b,q)!=GardenBand.Tier(r,b,sorted[0]))return null;
+                var seq=new Bento.Strategy.RouteEconomy.Sequence();
+                foreach(int i in new[]{q.First,q.Next,q.Third}){
+                    if(i<0)continue;
+                    var name=b.nodes[i].type;
+                    if(name is "未知" or "误入奇境" or "命运所指" or "抉择" or "传说"||
+                        b.Garden.Weak.Contains(i)||b.nodes[i].manual)return null;
+                    bool hard=name is "紧急作战" or "险路恶敌" or "狭路相逢";
+                    seq.Visit(hard||name=="作战",hard,name is "安全的角落" or "得偿所愿",name=="先行一步");
+                }
+                return seq.Finish(q.First,q.Value,7,GardenData.Life(r)<=2||r.Garden?.Aim=="先保命",
+                    q.Cost>0&&GardenData.Ticket(r)-q.Cost-(r.Garden?.Reserve??0)<3,"可用票券");
+            });
+        if(operating!="")sorted[0]=sorted[0] with{Why=sorted[0].Why+operating};
         if(Bento.Strategy.DecisionReview.On(5,Bento.Strategy.DecisionReview.Task.Route)){
             int tier=sorted.Count==0?0:GardenBand.Tier(r,b,sorted[0]);
             Bento.Strategy.DecisionReview.Path(5,sorted,

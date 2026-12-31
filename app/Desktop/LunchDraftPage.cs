@@ -181,6 +181,12 @@ public sealed partial class Shell
                 }
                 list.Children.Add(what);
                 if(balance!=null)list.Children.Add(balance);
+                if(slate.BudgetLine.Length>0)
+                    list.Children.Add(WrapText(slate.BudgetLine,12,Skin.Second,M(0,0,0,6)));
+                if(lunchKind==Meal.Voucher.Normal&&view.Unverified>0){
+                    list.Children.Add(WrapText($"还有 {view.Unverified} 人未核实精英阶段，补齐后再看抓位。",12,Amber,M(0,0,0,4)));
+                    list.Children.Add(FormationKey(game,"核实精英阶段"));
+                }
                 if((!Meal.Black&&!Catalog.Sui)||slate.Hint.Contains("战术")||slate.Hint.Contains("直升图标"))
                     list.Children.Add(WrapText(slate.Hint,12,Skin.Dim,M(0,0,0,6)));
             }

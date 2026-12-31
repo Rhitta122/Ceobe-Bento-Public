@@ -119,6 +119,7 @@ internal static class BlackFrames
                 WorkingDirectory=root,RedirectStandardInput=true,RedirectStandardOutput=true,
                 StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=new UTF8Encoding(false)};
             foreach(var s in new[]{"-B","-X","utf8",Path.Combine(root,"vision","frame_bridge.py")})info.ArgumentList.Add(s);
+            ModelResources.Attach(info);
             child=Process.Start(info)??throw new IOException("无法启动地图组件。");
             send=new BinaryWriter(child.StandardInput.BaseStream,Encoding.UTF8,true);
             receive=new BinaryReader(child.StandardOutput.BaseStream,Encoding.UTF8,true);

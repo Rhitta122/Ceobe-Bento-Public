@@ -9,6 +9,7 @@ namespace Tide;
 internal sealed record LunchCard(string Topic,long RunId,string Source,string[] Names,long Tick,int? Count)
 {
     internal string Note {get;init;}="";
+    internal SquadPair.Proof? Pair {get;init;}
     internal string[] Extra {get;init;}=Array.Empty<string>();
     internal IReadOnlyDictionary<string,int> Training{get;init;}=new Dictionary<string,int>();
     internal string Candidate(string n)=>Training.TryGetValue(n,out int level)?n+"@"+level:n;
@@ -44,6 +45,7 @@ internal sealed record LunchCard(string Topic,long RunId,string Source,string[] 
                 "。另见 "+string.Join("、",read.SupplementaryHints)+"（未加入）。":"")+
                 (ticket&&!hire&&Catalog.Topic=="blackflow"?VoucherDraft.Alerts(read.ReviewCards,read.UnnamedFree,read.CheckFreeRows,read.FreeSpots)+VoucherDraft.Advances(read.VisiblePromotions,read.UnreadPromotions):""),
             Training=known.Where(n=>ticket&&!hire&&Catalog.Topic=="blackflow"&&BG.Identity(n)!="阿米娅"&&read.Training.ContainsKey(n)).ToDictionary(n=>n,n=>read.Training[n]),
+            Pair=read.Source=="编队"&&read.Review?.Pair is {} p&&p.Marks.All(m=>known.Contains(m.Name))?p:null,
             Note=read.Review?.Note??"",Extra=read.Review?.Extra??Array.Empty<string>()};
     }
 }
@@ -89,13 +91,17 @@ public sealed partial class Shell
     {
         if(hit.Review!=null||run.Done)return hit;
         if(imported)ForgetFormation();
-        if(hit.Panel==null&&hit.Source!="编队")return hit;
+        if(hit.Panel==null&&hit.Source!="编队"){formationEvidence.BreakSlots();return hit;}
         var sample=hit.Panel??new SquadEvidence.Sample(0,0,default,Array.Empty<string>());
         long handle=imported||hit.Panel==null?0:target?.Handle.ToInt64()??0;
         sample=sample with{Observed=sample.Observed??Array.Empty<SquadEvidence.Label>()};
         var baseNames=hit.Source=="编队"?SquadLabels.Independent(hit.Names):Array.Empty<string>();
         var review=formationEvidence.Observe(Catalog.Topic,run.Id,handle,sample,baseNames,
             hit.Expected,hit.Strips,BG.Members(run));
+        var pair=formationEvidence.Pair.Observe(sample,review,handle,sample.Marks.Length>0?CrewStamp(run):"");
+        if(pair!=null)review=review with{Pair=pair};
+        else if(handle!=0&&sample.Marks.Length>0&&!review.Blocked&&review.Count!=null&&review.Check.Length==0)
+            review=review with{Recheck=true,Note="请停留在编队页，再读一帧核对姓名和精英。"};
         var names=SquadLabels.Independent(review.Names);
         bool valid=names.Length>=2&&!review.Blocked;
         formationNote=review.Note;
@@ -164,7 +170,7 @@ public sealed partial class Shell
             return false;
         }
         var prior=LiveCard;
-        if(prior!=null&&prior.Source==card.Source&&prior.Count==card.Count&&prior.Note==card.Note&&prior.Extra.SequenceEqual(card.Extra)&&prior.Names.SequenceEqual(card.Names)&&prior.Details==card.Details&&prior.Page.SequenceEqual(card.Page)){
+        if(prior!=null&&prior.Pair==null&&card.Pair==null&&prior.Source==card.Source&&prior.Count==card.Count&&prior.Note==card.Note&&prior.Extra.SequenceEqual(card.Extra)&&prior.Names.SequenceEqual(card.Names)&&prior.Details==card.Details&&prior.Page.SequenceEqual(card.Page)){
             // Renew only the timestamp so a displayed button remains tied to its source.
             lunchIntake=prior with{Tick=card.Tick};return false;
         }
@@ -272,6 +278,7 @@ public sealed partial class Shell
             note.Text="本帧识别耗时过长，已丢弃。请重新读取或手动填写。";
         }catch(Exception ex)when(ex is not OutOfMemoryException){
             if(key==epoch&&!closed&&owner==run&&t==target){
+                formationEvidence.BreakSlots();
                 if(ticket)RetireTicket();
                 if(ex is GameCapture.FrameSizeException)WindowProblem("取图失败 · "+ex.Message);
                 note.Text=ex is GameCapture.FrameSizeException?ex.Message:"未取得清晰画面。可重新读取或手动填写。";

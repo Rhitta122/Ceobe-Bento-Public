@@ -2,14 +2,14 @@
 import numpy as np
 import cv2 as cv
 from functools import lru_cache
-from io import BytesIO
+import model_inputs
 
 
 @lru_cache(maxsize=1)
 def decoded(payload):
     # Only public, fixed detector bytes. Reading the actual payload per
     # frame invalidates the cache even after a same-size resource update.
-    with np.load(BytesIO(payload),allow_pickle=False) as src:
+    with model_inputs.decode(payload) as src:
         kernels=dict(src)
     for value in kernels.values():value.flags.writeable=False
     return kernels
@@ -42,12 +42,12 @@ class FrameWork:
 
     def detectors(self):
         if self.kernels is None:
-            self.kernels=decoded((self.base.ROOT/"detectors.npz").read_bytes())
+            self.kernels=decoded(self.base.model_inputs.payload(self.base.ROOT/"detectors.npz"))
         return self.kernels
 
     def local(self, patches):
         if self.net is None:
-            self.net = cv.dnn.readNetFromONNX(np.fromfile(self.base.ROOT/"corridor.onnx",np.uint8))
+            self.net = cv.dnn.readNetFromONNX(np.frombuffer(self.base.model_inputs.payload(self.base.ROOT/"corridor.onnx"),np.uint8))
         return self.base.local_scores(patches,net=self.net)
 
     def near_player(self, frame, grid, predict, current):

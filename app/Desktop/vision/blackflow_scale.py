@@ -152,7 +152,7 @@ def recover(source, hint, words, line, predict, wide, debug=None):
     width = round(w*720/h)
     view = cv.resize(source,(width,720),interpolation=cv.INTER_AREA if h>=720 else cv.INTER_CUBIC)
     gray = cv.cvtColor(view,cv.COLOR_BGR2GRAY)
-    with np.load(base.ROOT/"detectors.npz",allow_pickle=False) as data:
+    with base.model_inputs.bank(base.ROOT/"detectors.npz") as data:
         kernels = dict(data)
     plus,minus = _button(gray,kernels,base.peak)
     large = minus[0]>=.84 and minus[0]-plus[0]>=.06

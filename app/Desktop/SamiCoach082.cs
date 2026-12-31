@@ -8,28 +8,34 @@ internal static class TrainedCoach {
     record Bundle(int schema,string source,string[] labels,string[] training,Model model,double[] focus,
         double weight,double discount,Hire[] draft);
     const string Expected="FBE9C238A909C1E9ADA793B306E02F952A0E1479EAE308750158DB0533879BFD";
-    static readonly Bundle? Data=Load();
+    const string CoachId="data/sami/sami-coach-082.json",UpdateId="data/sami/upgrade11.json";
+    static readonly Lazy<Bundle?> selected=new(()=>Load(ModelResources.Active));
+    static Bundle? Data=>selected.Value;
     internal static bool Ready=>Data!=null;
     const string UpdateHash="2D2558E07D98E3BCA331C762D279AA10956E2186F4800A780364BABC91543B1C";
-    internal static readonly RankPolicy? Upgrade=ReadUpdate();
-    static RankPolicy? ReadUpdate(){
+    static readonly Lazy<RankPolicy?> updated=new(()=>ReadUpdate(Data,ModelResources.Active));
+    internal static RankPolicy? Upgrade=>updated.Value;
+    internal static bool Compatible(Pantry.View view)=>ReadUpdate(Load(view),view)!=null;
+    static RankPolicy? ReadUpdate(Bundle? Data,Pantry.View? view){
         if(Data==null)return null;
         try{
-            string path=Path.Combine(AppContext.BaseDirectory,"data","sami","upgrade11.json");
+            var asset=view?.Files.GetValueOrDefault(UpdateId);
+            string path=asset?.path??ResourceSource.Original(UpdateId);
             if(!File.Exists(path)||new FileInfo(path).Length is <=0 or >1200000)return null;
-            return RankPolicy.Read(File.ReadAllBytes(path),UpdateHash,Expected,Data.labels,Data.focus);
+            return RankPolicy.Read(File.ReadAllBytes(path),asset?.sha256.ToUpperInvariant()??UpdateHash,view?.Files.GetValueOrDefault(CoachId)?.sha256.ToUpperInvariant()??Expected,Data.labels,Data.focus);
         }catch(Exception e)when(e is IOException or UnauthorizedAccessException or ArgumentException){return null;}
     }
     internal static double Gate(MemoryHint hint,int item)=>item is >=0 and <4&&Data!=null?
         hint.ScoutCuts is {Length:4} local?local[item]:Data.focus[item]:double.PositiveInfinity;
-    static Bundle? Load(){
+    static Bundle? Load(Pantry.View? view){
         try{
             if(!AnnualStudy.Ready)return null;
-            string file=Path.Combine(AppContext.BaseDirectory,"data","sami","sami-coach-082.json");
+            var asset=view?.Files.GetValueOrDefault(CoachId);
+            string file=asset?.path??ResourceSource.Original(CoachId);
             if(!File.Exists(file)||new FileInfo(file).Length>1000000)return null;
             byte[] bytes=File.ReadAllBytes(file);
-            if(Convert.ToHexString(SHA256.HashData(bytes))!=Expected||
-               File.ReadAllText(Path.ChangeExtension(file,"sha256")).Trim()!=Expected)return null;
+            if(Convert.ToHexString(SHA256.HashData(bytes))!=(asset?.sha256.ToUpperInvariant()??Expected)||
+               asset==null&&File.ReadAllText(Path.ChangeExtension(file,"sha256")).Trim()!=Expected)return null;
             var d=JsonSerializer.Deserialize<Bundle>(bytes);
             var dev=AnnualStudy.Parts.Select(x=>x.bv).Except(AnnualStudy.Data!.holdout).ToHashSet();
             if(d==null||d.schema!=1||d.source!=AnnualStudy.Digest||d.training.Length!=62||!dev.SetEquals(d.training)||

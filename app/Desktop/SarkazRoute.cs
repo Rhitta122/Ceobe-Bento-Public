@@ -437,6 +437,29 @@ public static class SarkazRoute
                 if(s.Meter.Status=="阻滞"&&prepare.Count==0)warnings.Insert(0,SarkazTravel.ReleaseHint(s.Meter));
                 if(next[origin].All(j=>s.Visited.Contains(j)))warnings.Insert(0,"没看到可走的出边，请把下一列拖入画面或补画连接");
             }
+            string operating=Bento.Strategy.RouteEconomy.Rank(4,options,
+                economical||noSpend||truncated||destination>=0||goals.Length>0||focusKey!=0||
+                run.Done||b.rewrite||b.inferred.Count>0||s.ConfirmedBattles.Count>0||
+                env.Settings.Plan is "多战" or "追结局"||!s.Meter.Complete,path=>{
+                    if(path.Outlay>options[0].Outlay||path.End.Ideas<options[0].End.Ideas||
+                        path.PendingFrom(b)>=0||path.Required(env.Settings.Reserve)>s.Meter.Ideas||
+                        a[path.Steps[^1].Index].col<a[options[0].Steps[^1].Index].col||
+                        (path.Steps[^1].Node==14)!=(options[0].Steps[^1].Node==14))return null;
+                    var seq=new Bento.Strategy.RouteEconomy.Sequence();
+                    foreach(var m in path.Steps){
+                        if(m.Roll!=null||m.Action!=SarkazAction.Visit||m.Payment.Confusion||
+                            m.Payment.After.Status!="清晰"||m.Payment.Arrival.Status!="清晰")return null;
+                        seq.Visit(SarkazTravel.Battle(m.Node),m.Node is 2 or 8 or 14,
+                            m.Node is 9 or 10||m.Node==5&&!env.MerchantGone&&wallet.Spendable>=6,m.Node==6);
+                    }
+                    return seq.Finish(path.First.Index,path.Value,1,env.Settings.Durability(env.Settings.Life)<=3,
+                        path.Outlay>0&&path.End.Ideas<=env.Settings.Reserve,"构想");
+                });
+            if(operating!=""){
+                var steps=(SarkazMove[])options[0].Steps.Clone();
+                steps[0]=steps[0] with{Reason=steps[0].Reason+"。"+operating};
+                options[0]=options[0] with{Steps=steps};
+            }
             if(Bento.Strategy.DecisionReview.On(4,Bento.Strategy.DecisionReview.Task.Route)){
                 if(economical||noSpend||truncated||destination>=0||goals.Length>0)
                     Bento.Strategy.DecisionReview.Skip(4,Bento.Strategy.DecisionReview.Task.Route,"explicit-goal-or-limited");

@@ -18,7 +18,7 @@ def visible_signs(source,board,*,compact=False):
     pitch=float(board.get('pitch',101))*h/720
     wanted=[n for n in board['nodes'] if n['type']=='未知' and not n['current']]
     if len(wanted)>16:return
-    with np.load(base.ROOT/'detectors.npz',allow_pickle=False) as data:
+    with base.model_inputs.bank(base.ROOT/'detectors.npz') as data:
         symbols={k:data[k] for k in data.files if not k.startswith('MapZoom') and k!='current_marker'}
     isolated_terminals(source,board,pitch,symbols)
     names=base.load_json(base.ROOT/'labels.json')
@@ -162,7 +162,7 @@ def fixed_symbols(source,board,line):
     count=sum(n['type']=='未知' for n in nodes)
     if not nodes or count>16:return
     pitch=h*101/720
-    with np.load(base.ROOT/'detectors.npz',allow_pickle=False) as data:
+    with base.model_inputs.bank(base.ROOT/'detectors.npz') as data:
         kernels={k:data[k] for k in data.files if not k.startswith('MapZoom') and k!='current_marker'}
     y,x=np.mgrid[-50:51,-50:51]
     radius=np.hypot(y,x)

@@ -324,6 +324,10 @@ internal static partial class RosterReader {
             }
             catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){/* No level on a failed visual check. */}
         }
+        if(value.Source=="编队"&&value.Panel is {} squad){
+            try{value=value with{Panel=squad with{Marks=SquadPhase.Inspect(image,squad)}};}
+            catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){/* Name review remains available. */}
+        }
         return value with{Mark=stamp};
     }
     internal static Box[] WithoutWideBadge(Box[] words,int width,int height)

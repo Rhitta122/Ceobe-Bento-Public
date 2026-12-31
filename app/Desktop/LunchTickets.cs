@@ -38,6 +38,7 @@ internal static partial class LunchCoach
         internal string Eligibility{get;init;}="";
         internal bool Returning{get;init;}
         internal bool PlainRecruit{get;init;}
+        internal int? PendingNet{get;init;}
         internal Plan? Proposed{get;init;}
         internal string Name=>Ticket.Name;
         internal string Gains(int max=3)=>GainRoles(Result.Improves,Proposed,Name,max);
@@ -96,6 +97,9 @@ internal static partial class LunchCoach
     {
         internal ChoiceEvidence.Comparison? Observed {get;init;}
         internal string PriceSummary {get;init;}="";
+        internal string BudgetLine {get;init;}="";
+        internal string? ReviewFirst {get;init;}
+        internal string? PolicyWinner {get;init;}
     }
 
     static bool CorePair(string band,string job)=>(band,job) switch {
@@ -181,12 +185,36 @@ internal static partial class LunchCoach
     // has already canonicalized and deduplicated cards against this exact roster.
     internal static int TicketLimit=>BG.Actors.Count;
     internal static Slate Compare(Run r,Field field,string input,Voucher type=Voucher.Normal,int seats=3)
-        =>Compare13(r,field,input,null,type,seats);
+        =>Compare13(r,field,input,PickDecisionToUse(),type,seats);
+    static PickDecision13? PickDecisionToUse()=>PickDecision13.Current??ModelResources.Ticket(Catalog.Topic);
     internal static Slate Compare13(Run r,Field field,string input,PickDecision13? trial,
         Voucher type=Voucher.Normal,int seats=3)
     {
         var original=CompareTicket(r,field,input,type,seats);
-        return trial?.Decide(r,field,type,original)??original;
+        var selected=trial?.Decide(r,field,type,original)??original;
+        var shown=TicketLedger16(r,type,selected);
+        if(type!=Voucher.Normal||field.Unverified==0||shown.Skipped.Length!=0||
+           shown.Options.Any(q=>q.Spend)||r.Done||ChainLocked(r)||r.UnclearLayer||
+           Read(r).Stale||Hope(r)==null||field.Unknown.Length>0||field.Plan.Limited||field.TeamOnly)return shown;
+        var pending=PickDecision13.CheckFirst(r,field,shown,trial);
+        return pending==null?shown:shown with{ReviewFirst=pending,
+            BudgetLine="队员精英阶段待核。先核对"+pending+"能否补位，暂不花希望。"};
+    }
+    // Display an immediate, reproducible alternative. An unseen reward,
+    // unconfirmed operator or potential level-up cannot fund this purchase.
+    static Slate TicketLedger16(Run r,Voucher type,Slate slate)
+    {
+        if(type!=Voucher.Normal||r.Done||ChainLocked(r)||r.UnclearLayer||slate.Skipped.Length!=0||
+           slate.Options.Length==0||Hope(r) is not int hope)return slate;
+        var setup=Read(r);
+        if(setup.Stale)return slate;
+        var first=slate.Options[0];
+        if(!first.Quoted||first.Price is not >0||first.Result.Status is not (Actionability.Take or Actionability.Save)
+           ||first.Result.Limited||first.Note!=""||first.Result.Left!=hope-first.Price)return slate;
+        var cash=new WalletBudget16.Balance(hope,setup.ReserveHope,first.Price.Value);
+        if(!cash.Valid)return slate;
+        string info=$"扣除预留后，暂不招可用 {cash.Free} 希望，选{first.Name}后可用 {cash.Left}。";
+        return slate with{BudgetLine=info};
     }
     static Slate CompareTicket(Run r,Field field,string input,Voucher type,int seats)
     {
@@ -229,6 +257,10 @@ internal static partial class LunchCoach
         if(emergency&&r.Floor is <2 or >5)return None("请核对应急助力节点。第一层和第六层不会出现。");
         if(emergency&&field.Target is {} e&&!e.floors.Contains(r.Floor))
             return None("当前目标不在本层。先锁定本次要打的关卡，跨层能否留人请以实际编队为准。");
+        bool walletReady=type==Voucher.Normal&&budget is int usable&&!Read(r).Stale&&
+            !r.Done&&!ChainLocked(r)&&!r.UnclearLayer&&skipped.Length==0&&
+            !field.TeamOnly&&field.Unknown.Length==0&&!field.Plan.Limited&&
+            field.Fit.MatchesTicket(usable,reserve,field.Active.Select(n=>Equipped(r,field.Target,n,BG.Rank(r,n))));
         foreach(var t in actual)
         {
             string n=t.Name;
@@ -297,9 +329,17 @@ internal static partial class LunchCoach
             // An owned operator may enter this stage's eligible roster for the first time via 秉烛.
             var candidate=own?Equipped(r,field.Target,n,grade):Member(n,grade);
             var bid=new Bid(candidate,cost,blocked=="",ready,own&&field.Active.Contains(n),pure?Association(field,a):0);
-            var score=model.Evaluate(bid,out var proposed);
+            Plan? proposed;
+            // Do not promote a paid quote from an unresolved formation.
+            // Preserve its reference action and expose the conditional net only for review.
+            bool ordinary=walletReady&&exact;
+            var score=ordinary&&field.Unverified==0
+                ?model.EvaluateVoucher(bid,out proposed):model.Evaluate(bid,out proposed);
+            int? pendingNet=ordinary&&field.Unverified>0&&cost is int quoted&&quoted>=0&&
+                quoted<=budget-reserve&&score.Slot!=null&&!score.Limited?
+                score.Gain+Math.Clamp(bid.Fit,0,60)-model.Opportunity(quoted):null;
             if(blocked==""&&score.Status==Actionability.Save&&cost>0&&score.Left<reserve)blocked="会动用预留的 "+reserve+(emergency?" 锭":" 希望");
-            quotes.Add(new(t,verb,blocked==""?offTeam:blocked,grade,cost,exact,own,ready,score){Returning=rehire,Proposed=proposed,
+            quotes.Add(new(t,verb,blocked==""?offTeam:blocked,grade,cost,exact,own,ready,score){Returning=rehire,Proposed=proposed,PendingNet=pendingNet,
                 PlainRecruit=(type is Voucher.Normal or Voucher.Retrieved)&&!own&&!rehire&&!direct&&!free&&t.Price!=null});
         }
         // Separate the observed options and spending limits from the recommendation order.

@@ -1,5 +1,69 @@
 # 版本记录 · Release notes
 
+## v0.37.2
+
+[GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.2)
+
+资源更新已接通。默认只检查，有新内容时点首页「查看更新」，再决定是否下载。进阶后能核对精二，招募和购买也会比较留资源的选择。新手指南第 45、56、71、72 页有示例。
+
+**新增功能**
+
+- 首页有新资源时会提示。点「查看更新」可核对内容，默认只检查。设置里已填好官方仓库和签名公钥指纹，游戏理解、视觉识别、抓位和藏品推荐等模型可以单独更新。
+
+**体验改进**
+
+- 本局已招的干员进阶后，若连续画面能对上，参谋可提示核实精二。确认只补阶段，保留原人数和希望。信息不全时先提示核对人选。
+- 比较招募时会考虑缺口和预留后的希望。免费人选能补齐同样的稳定岗位时，可看付费人选还多了什么、能省多少希望。
+- 比较藏品时会标出当前能受益的队员和还缺的搭配。整店试算会同时看买后的余额和下一家店的预留。
+
+**问题修复**
+
+- 修正了有些能立即帮到现有队员的商品没进入比较的问题。同价并列时明确任选一件，只算一件的钱。
+
+**升级与存档**
+
+- 从 v0.37.1 升级，请先备份便携目录，在「设置 → 08 版本更新」检查程序更新，按提示安装增量或完整包。这次先升级程序，以后才可单独更新模型。不要手动解压增量包。
+- 完整包请解压到新文件夹，从中文启动器打开。先保留旧文件夹和存档，核实本局记录后再整理。
+
+**已知限制**
+
+- 首批资源清单与随包的 18 份模型一致。本次改进来自程序逻辑，未启用试验权重。模型变更需重启。画面遮挡、切换过快仍可能漏读，进阶、购买和费用请对照游戏确认。
+
+### English
+
+The official resource channel is connected. Review the home notice before downloading. You can also confirm promotions and compare hiring or buying against keeping your resources. See pages 45, 56 and 71–72 of the guide.
+
+**New features**
+
+- Home now indicates available resource updates. Select 查看更新 to review them. The official source and signing fingerprint are built in. By default the app only checks. Game knowledge, visual recognition, recruitment and collectible models can now be updated separately.
+
+**Improvements**
+
+- The advisor can ask you to verify an existing recruit’s promotion when consecutive screens match. Confirming updates only the elite stage. Headcount and Hope stay unchanged. If details are missing, check the candidate first.
+- Recruitment comparisons consider missing roles and spendable Hope. When a free option covers the same reliable roles, compare the conditional benefits of spending against the Hope saved.
+- Collectible comparisons distinguish current beneficiaries from potential combinations. Shelf comparisons show remaining funds and respect reserves for the next shop.
+
+**Fixes**
+
+- Useful items for the current squad could be omitted from comparisons. Tied alternatives at the same price now explicitly cost one item, whichever you choose.
+
+**Upgrading and saves**
+
+- Back up your v0.37.1 portable folder. Use Settings → 08 版本更新 to install the program delta or full package. Update the program first to enable separate model updates. Do not extract a delta manually.
+- Extract the full package to a new folder and use the Chinese launcher. Keep the previous folder and saves until you have checked your run records.
+
+**Known limitations**
+
+- The initial manifest matches the 18 bundled models. This release updates client logic and keeps experimental weights disabled. Model changes require a restart. Check promotions, purchases and costs in game, especially after overlays or fast transitions.
+
+### 桌面附件 · Release assets
+
+| ZIP | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Ceobe-Bento-v0.37.2-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.2-source.zip) | 139,949,678 | `2b55b27331c6c45b173c9a5f1e2ca4eb2a1ceb67d7c28cc7071f7630716e4d1a` |
+| [Ceobe-Bento-v0.37.2-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.2-win-x64.zip) | 265,083,813 | `f9de640ad1010a14ac0544aed600e9003a6266b5d71c4abb898598481525d1b6` |
+| [Ceobe-Bento-v0.37.1-to-v0.37.2-win-x64.delta.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.2/Ceobe-Bento-v0.37.1-to-v0.37.2-win-x64.delta.zip) | 25,179,714 | `cb2a797629e9c8e708eb5af7a04f18148275eb7f505cbdd60f6fbf017f37023b` |
+
 ## v0.37.1
 
 [GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.1)

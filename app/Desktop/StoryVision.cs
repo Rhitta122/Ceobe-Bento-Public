@@ -32,6 +32,7 @@ internal static class StoryVision
             StandardOutputEncoding=new UTF8Encoding(false),StandardInputEncoding=new UTF8Encoding(false)
         };
         foreach(var s in new[]{"-B","-X","utf8",Path.Combine(Catalog.Base,"vision",topic,topic=="sui"?"scaled.py":"live.py"),"--frames"})info.ArgumentList.Add(s);
+        ModelResources.Attach(info);
         return Process.Start(info)??throw new IOException("无法启动地图组件");
     }
     static void Kill(Process p){

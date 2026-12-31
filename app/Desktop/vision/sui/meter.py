@@ -1,6 +1,9 @@
 from pathlib import Path
 import numpy as np,cv2 as cv
 D=Path(__file__).resolve().parent
+import sys
+if str(D.parent) not in sys.path:sys.path.insert(0,str(D.parent))
+import model_inputs
 def glimpse(a):
  r=a[16:30,582:651,2].mean(0)
  off=np.flatnonzero(r<182)
@@ -20,10 +23,10 @@ def norm(v):
  return f/np.maximum(np.linalg.norm(f,axis=1)[:,None],.001)
 class Meter:
  def __init__(self):
-  with np.load(D/'resource.npz',allow_pickle=False)as d:
+  with model_inputs.bank(D/'resource.npz')as d:
    self.labels=d['labels'];self.banks=[norm(d[k])for k in ['life','hope']]
-  if (D/'resource2.npz').exists():
-   with np.load(D/'resource2.npz',allow_pickle=False)as d:
+  if model_inputs.available(D/'resource2.npz'):
+   with model_inputs.bank(D/'resource2.npz')as d:
     self.labels=np.vstack([self.labels,d['labels']])
     self.banks=[np.vstack([self.banks[j],norm(d[k])])for j,k in enumerate(['life','hope'])]
  def read(self,a):

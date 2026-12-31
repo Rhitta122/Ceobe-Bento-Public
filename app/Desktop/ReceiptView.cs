@@ -11,7 +11,7 @@ public sealed partial class Shell
         receipts.Current(Catalog.Topic,run.Id,target?.Handle.ToInt64()??0,Environment.TickCount64):null;
 
     Hit CheckReceipt(Hit hit,bool imported){
-        var output=receipts.Observe(Catalog.Topic,run.Id,imported||run.Done?0:target?.Handle.ToInt64()??0,hit);
+        var output=receipts.Observe(Catalog.Topic,run.Id,imported||run.Done?0:target?.Handle.ToInt64()??0,hit,run);
         if(output.Source=="到达待核"||TicketEvidence.Arrival(hit)){
             lunchIntake=null;ClearSquadCard();
             foreach(var key in coachInbox.Keys.Where(k=>coachInbox[k] is "入队" or "获得或进阶").ToArray())coachInbox.Remove(key);
@@ -26,7 +26,8 @@ public sealed partial class Shell
         if(!note.Complete||owner.Done||!BG.Actors.TryGetValue(note.Name,out var actor))return false;
         string? prior=BG.Members(owner).FirstOrDefault(n=>BG.Identity(n)==BG.Identity(note.Name));
         if(note.Verb=="招募")return prior==null;
-        return note.Verb=="进阶"&&prior==note.Name&&BG.Top(actor)==2&&BG.Rank(owner,note.Name)==1&&
+        return note.Verb=="进阶"&&prior==note.Name&&BG.Top(actor)==2&&
+            (note.Recovery is {} proof?proof.Current(owner,note.Name):BG.Rank(owner,note.Name)==1)&&
             Meal.Status(owner,note.Name) is Meal.Duty.Normal or Meal.Duty.Checked&&
             Meal.Ready(owner,Meal.Target(owner)).Contains(note.Name);
     }
@@ -37,6 +38,7 @@ public sealed partial class Shell
         bool ready=CanRecord(owner,note);
         bool back=note.Complete&&Meal.CanRehire(owner,note.Name);
         string next=!note.Complete?"尚未记入本局。":back?"上次已离队。若本次确实重新获得，请到编队核实选择招募方式。":!ready?"与当前档案不符，请到本局设置核对姓名、阶段和资格。":
+            note.Recovery!=null?"原精英待核。确认本次已进阶后只记精二，不增加人数，不扣希望。":
             promote?"只更新为精二，人数不变。希望请另核。":"仅记为已招。精英、希望和编队分别核对。";
         var feedback=WrapText(note.Reason+next,13,Skin.Dim,M(0,3,0,8));
         bool Fresh()=>run==owner&&!closed&&!owner.Done&&ReferenceEquals(CurrentReceipt,note);

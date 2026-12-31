@@ -39,6 +39,18 @@ public sealed record Review(Bid Bid, Actionability Status, int Gain, int Utility
 // Use one skill per member. Even several conditional answers do not prove continuous coverage.
 public sealed partial class Roster
 {
+    // Only the legacy generic solver (including one-battle rental) uses its
+    // original currency. Normal vouchers call EvaluateVoucher below.
+    const int LegacyRate=5;
+    internal int Opportunity(int cost){
+        if(cost<0||hope==null||reserve<0||cost>hope-reserve)return int.MaxValue;
+        if(cost==0||Needs.Length==0)return 0;
+        // Reserve one conditional role (two units of the median need) for
+        // the whole spendable wallet. Every quote uses the same pre-action state.
+        int role=2*Needs[Needs.Length/2].Weight;
+        int available=hope.Value-reserve;
+        return (role*cost+available-1)/available;
+    }
     public readonly Need[] Needs;
     private readonly Member[] members;
     private readonly int cap;
@@ -200,7 +212,9 @@ public sealed partial class Roster
     }
 
     public Review Evaluate(Bid bid)=>Evaluate(bid,out _);
-    internal Review Evaluate(Bid bid,out Plan? proposed)
+    internal Review Evaluate(Bid bid,out Plan? proposed)=>EvaluateCore(bid,out proposed,false);
+    internal Review EvaluateVoucher(Bid bid,out Plan? proposed)=>EvaluateCore(bid,out proposed,true);
+    Review EvaluateCore(Bid bid,out Plan? proposed,bool voucher)
     {
         proposed=null;
         ArgumentNullException.ThrowIfNull(bid);
@@ -221,7 +235,10 @@ public sealed partial class Roster
         var up=Needs.Where(n=>after.Strength[n.Role]>Before.Strength[n.Role]).Select(n=>n.Role).ToArray();
         var down=Needs.Where(n=>after.Strength[n.Role]<Before.Strength[n.Role]).Select(n=>n.Role).ToArray();
         int benefit=slot==null?0:gain+Math.Clamp(bid.Fit,0,60);
-        int net=benefit-(bid.Cost??0)*5;
+        int price=bid.Cost??0;
+        int charge=voucher&&price>0&&hope.HasValue&&price<=hope.Value-reserve
+            ?Opportunity(price):price*LegacyRate;
+        int net=benefit-charge;
         bool protectedHope=bid.Cost>0 && reserve>0 && left<reserve;
         var status=bid.Cost==null || bid.Cost>0 && hope==null?Actionability.Verify:
             left<0?Actionability.CannotPay:protectedHope || net<=0 || slot==null ? Actionability.Save:Actionability.Take;

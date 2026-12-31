@@ -24,12 +24,13 @@ internal static class TacticLibrary {
         }
     }
     internal sealed record Pack(int schema,string theme,int difficulty,string[] sources,Entry[] records);
-    internal static readonly Entry[] All=Read();
+    static readonly Lazy<Entry[]> active=new(()=>Read());
+    internal static Entry[] All=>active.Value;
     internal static readonly string[] Stages={"全部关卡","哨兵","萨米之熵","虚无之偶"};
     internal static readonly string[] Actions={"全部动作","部署","撤回","取消预览"};
     internal static readonly string[] Modes={"全部记录","本局可用","内置速读","已收藏","有笔记","待核速读","已采用"};
     static string Digest(byte[] b)=>Convert.ToHexString(SHA256.HashData(b));
-    static Entry[] Read(){
+    internal static Entry[] Read(byte[]? candidate=null){
         var none=Array.Empty<Entry>();
         try{
             if(!AnnualStudy.Ready)return none;
@@ -39,8 +40,9 @@ internal static class TacticLibrary {
                 if(new FileInfo(file).Length is <2 or >1024000)throw new InvalidDataException();
                 return File.ReadAllBytes(file);
             }
-            var data=FileBytes("tactics-v1.json");
-            if(Encoding.ASCII.GetString(FileBytes("tactics-v1.sha256")).Trim()!=Digest(data))return none;
+            var asset=ModelResources.Active?.Files.GetValueOrDefault("data/sami/tactics-v1.json");
+            var data=candidate??(asset==null?FileBytes("tactics-v1.json"):File.ReadAllBytes(asset.path));
+            if(candidate==null&&(asset?.sha256.ToUpperInvariant()??Encoding.ASCII.GetString(FileBytes("tactics-v1.sha256")).Trim())!=Digest(data))return none;
             var pack=JsonSerializer.Deserialize<Pack>(data);
             var src=new[]{"verified","hints","facts"}.Select(k=>FileBytes("replay-"+k+".json")).ToArray();
             if(pack==null||pack.sources==null||!pack.sources.SequenceEqual(src.Select(Digest)))return none;

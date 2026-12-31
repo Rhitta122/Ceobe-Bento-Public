@@ -11,7 +11,19 @@ internal static class DecisionReview
 {
     internal enum Task { Reward, Store, Route }
     internal sealed record Option(string Key,string Action,int Cost,double Prior,int? Left=null,
-        int Hope=0,int Core=0,int Coverage=0,int Risk=0,int? Energy=null,string Detail="");
+        int Hope=0,int Core=0,int Coverage=0,int Risk=0,int? Energy=null,string Detail="")
+    {
+        internal bool TeamEffect {get;init;}
+        // Verified immediate, non-cash resources. Not a speculative operator buff.
+        internal bool PartyResource {get;init;}
+        internal bool DeferredHope {get;init;}
+        internal double Charged {get;init;}
+    }
+    internal static bool Comparable(RelicLadder.Line line)=>
+        line.Pick.Priority is TeamRelics.Tier.Core or TeamRelics.Tier.Focus or TeamRelics.Tier.Useful
+        &&line.Grade is RelicLadder.Band.T1 or RelicLadder.Band.T2
+        &&line.Pick.Coverage>0&&!line.Minor&&!line.Inspect&&!line.GoalReview&&!line.Rescue
+        &&!line.Promotion&&!line.ProjectedGrowth&&line.Pick.Entry.Confirmed;
     internal sealed record Frame(int Theme,Task Kind,string Aim,int? Cash,int Keep,
         IReadOnlyList<Option> Options,string Team="",string Held="",int? Hope=null,int? Life=null,
         int? Floor=null,int? Elites=null,bool Last=false,bool Limited=false);
@@ -27,14 +39,20 @@ internal static class DecisionReview
         try{return evaluate();}
         finally{active=null;}
     }
-    internal static bool On(int theme,Task kind)=>active is {} a&&a.Theme==theme&&a.Kind==kind;
+    // Registered once at startup. An explicit replay trial always takes precedence.
+    static (Func<int,Task,bool> CanUse,Func<Frame,double[]?> Score)? published;
+    internal static void Register(Func<int,Task,bool> canUse,Func<Frame,double[]?> score)=>published=(canUse,score);
+    internal static bool On(int theme,Task kind)=>active is {} a?a.Theme==theme&&a.Kind==kind:published?.CanUse(theme,kind)==true;
     internal static void Skip(int theme,Task kind,string reason){
-        if(On(theme,kind))active!.Log.Add(new(theme,kind,reason,0,"",""));
+        if(active!=null&&On(theme,kind))active.Log.Add(new(theme,kind,reason,0,"",""));
     }
     // Index zero is always the result that would have been returned without this trial.
     internal static int Choose(int theme,Task kind,List<Option> choices,string aim,int? cash=null,int keep=0,
-        RelicShelf? shelf=null,int? hope=null,int? life=null,int? floor=null,int? elites=null,bool last=false,bool limited=false){
-        if(active is not {} t||!On(theme,kind))return 0;
+        RelicShelf? shelf=null,int? hope=null,int? life=null,int? floor=null,int? elites=null,bool last=false,bool limited=false,
+        Action<int[]>? coFirst=null){
+        if(!On(theme,kind))return 0;
+        var previous=active;
+        var t=previous??new Trial(theme,kind,published!.Value.Score,new());
         int Finish(string why,int i=0){
             t.Log.Add(new(theme,kind,why,choices.Count,choices.FirstOrDefault()?.Key??"",choices.ElementAtOrDefault(i)?.Key??""));
             return i;
@@ -49,11 +67,24 @@ internal static class DecisionReview
         active=null; // A nested baseline query from a scorer must not score itself.
         try{values=t.Score(frame);}
         catch(Exception){return Finish("scorer-failed");}
-        finally{active=t;}
+        finally{active=previous;}
         if(values==null)return Finish("abstained");
         if(values.Length!=choices.Count||values.Any(x=>!double.IsFinite(x)))return Finish("invalid-scores");
         double high=values.Max();
-        if(values.Count(v=>high-v<=1e-9)!=1)return Finish("tie");
+        var winners=Enumerable.Range(0,values.Length).Where(i=>high-values[i]<=1e-9)
+            .OrderBy(i=>choices[i].Key,StringComparer.Ordinal).ToArray();
+        if(winners.Length!=1){
+            // Equal single buys can share one price projection. Never let the
+            // list order break a tie with saving, a bundle or another cost.
+            var top=choices[winners[0]];
+            if(kind!=Task.Store||coFirst==null||winners.Contains(0)||cash==null||top.Cost<=0||
+                top.Left!=cash-top.Cost||top.Left<keep||!choices.Any(o=>o.Action=="leave")||
+                !winners.All(i=>choices[i] is {Action:"buy",Risk:0,Hope:0,TeamEffect:true,PartyResource:false} item&&
+                    item.Cost==top.Cost&&item.Left==top.Left))return Finish("tie");
+            int representative=winners[0];
+            coFirst(winners);
+            return Finish("co-first",representative);
+        }
         int best=Array.IndexOf(values,high);
         return Finish(best==0?"agreed":"changed",best);
     }
@@ -87,7 +118,7 @@ internal static class DecisionReview
             var a=rows[i];var item=a.Pick.Entry.Candidate.Item;
             var gain=RelicEconomy.Read(item);
             return new Option(item.Id,"take",0,(double)a.Order,shelf.Scene.Coins,gain?.Hope??0,
-                a.Pick.CoreCount,a.Pick.Coverage,Detail:$"{a.Grade}|{item.Name}|携带+{gain?.Slots}|部署+{gain?.Deployment}");
+                a.Pick.CoreCount,a.Pick.Coverage,Detail:$"{a.Grade}|{item.Name}|携带+{gain?.Slots}|部署+{gain?.Deployment}"){TeamEffect=Comparable(a)};
         }).ToList();
         int lead=Choose(theme,Task.Reward,opts,string.Join("|",plan.Needs.Select(x=>x.Name)),
             shelf.Scene.Coins,shelf.Reserve,shelf,life:shelf.Scene.Hearts,floor:plan.Floor,elites:plan.Elites);

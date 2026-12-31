@@ -124,7 +124,12 @@ public static class TeamRelics
             var item=o.Candidate.Item;
             var hits=new List<Link>();var warnings=new List<string>();
             int? left=o.Price>=0?before.Coins-o.Price:null;
-            Pick End(Tier tier,string why)=>new(o,tier,why,hits.ToArray(),warnings.Distinct().ToArray(),left);
+            bool healing=false;
+            Pick End(Tier tier,string why){
+                if(healing&&tier is Tier.Focus or Tier.Core or Tier.Useful)
+                    why+="。普通治疗可加快，技能期间另核，不按攻速等比折算治疗量";
+                return new(o,tier,why,hits.ToArray(),warnings.Distinct().ToArray(),left);
+            }
             if(item.Theme!=env.Theme||!o.Confirmed||repeats.Contains(item.Id))return End(Tier.Blocked,"候选或主题待确认");
             if(held.Any(x=>x.Item.Id==item.Id))return End(Tier.Blocked,"已经持有，不重复算");
             if(o.Price==null||o.Price<0||o.Price>0&&left==null)return End(Tier.Blocked,"请核对实际标价与余额");
@@ -210,6 +215,10 @@ public static class TeamRelics
                 bool sp=add.Amount(Stat.Recovery)>0||add.Amount(Stat.StartSp)>0||add.Amount(Stat.SkillCost)<0;
                 var roles=(offense?Damage:Role.None)|(defence?Defence:Role.None)|
                     (add.Amount(Stat.Cost)<0?Role.Income:Role.None)|(sp?actor.Duties:Role.None);
+                if(active&&MarketContext19.Healing(actor,o,add,speed)){
+                    roles|=Role.Heal;
+                    healing=true;
+                }
                 var benefits=roles&actor.Duties;
                 if(active&&(actor.Duties&Damage)!=0&&a.Hit<a.EnemyLife&&b.Hit>=b.EnemyLife&&b.EnemyLife>0)finish=true;
                 bool measured=calc.Percent>0||b.Remains>a.Remains;

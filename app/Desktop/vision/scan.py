@@ -17,6 +17,8 @@ from pathlib import Path
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", "42000000")
 ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
+import model_inputs
 FLOORS = ("", "玻利瓦尔肤层", "甜美的伤口", "血色空脉", "受害者腐殖", "卡德霍之颅", "源流交汇处", "盲目者所见")
 LABEL_OFFSET = 21.5
 NET_THRESHOLD = 2.2421875
@@ -138,7 +140,7 @@ def corridor_input(patches):
 
 
 def local_scores(patches, *, net=None):
-    if net is None: net = cv2.dnn.readNetFromONNX(np.fromfile(ROOT / "corridor.onnx", np.uint8))
+    if net is None: net = cv2.dnn.readNetFromONNX(np.frombuffer(model_inputs.payload(ROOT / "corridor.onnx"), np.uint8))
     # Small batches limit native work buffers on machines with little RAM.
     logits = []
     for start in range(0, len(patches), 24):
@@ -350,7 +352,7 @@ def scan_frame(source, hint, ocr_file=None, predict=None, *, recheck_ui=False, w
     if work is not None:
         kernels = work.detectors()
     else:
-        with np.load(ROOT / "detectors.npz", allow_pickle=False) as data:
+        with model_inputs.bank(ROOT / "detectors.npz") as data:
             kernels = dict(data)
     names = load_json(ROOT / "labels.json")
     legal = set(names.values()) | {"命运所指", "居民据点", "林间空地", "未知的诡秘"}

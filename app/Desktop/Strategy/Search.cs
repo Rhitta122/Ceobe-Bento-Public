@@ -169,6 +169,31 @@ public static partial class RoutePlanner
             layer=Beam(g,next,lim.Width,lim);
         }
         if(best==null)return new(new(Stop.None,Array.Empty<Move>(),0,0,0,0),null,limited,trials,"disconnected");
+        // Compare completed exits even on a tiny board where the beam never fired.
+        // Keep the exact end kind, objectives, crossing reserve and confirmed ledger.
+        var incumbent=best.Value;
+        var finalists=new List<Choice>{incumbent};
+        foreach(var v in options.Values)if(!ReferenceEquals(v.N,incumbent.N))finalists.Add(v);
+        RouteEconomy.Rank(6,finalists,e.Reroll||e.Rescue||e.Mode is Intent.Rush or Intent.Pursuit
+            ||incumbent.End is not (Stop.Depart or Stop.Carry or Stop.Fight),v=>{
+            var k=v.N.K;var prior=incumbent.N.K;
+            if(v.End!=incumbent.End||k.Targets!=prior.Targets||k.Fog!=0||k.Life<prior.Life||
+                k.Shield<prior.Shield||k.Coins<prior.Coins||k.Hope<prior.Hope||k.AP<prior.AP||
+                e.NeedCrossing&&(k.Charges&g.Bridges)==0&&(prior.Charges&g.Bridges)!=0)return null;
+            var path=Unroll(v).Steps;
+            var seq=new RouteEconomy.Sequence();
+            foreach(var m in path){
+                if(e.Reserve>0&&!(m.Coins>=e.Reserve))return null;
+                var p=m.Kind;
+                bool supply=m.First&&(p is Place.Rest or Place.Wish ||
+                    p==Place.Merchant&&m.Coins-e.Reserve>=6&&e.MissingShopSlots==0);
+                seq.Visit(p.IsBattle(),p is Place.Elite or Place.Guardian or Place.Stronghold or Place.Duel,
+                    supply,m.First&&p==Place.Dispatch);
+            }
+            return seq.Finish(path[0].To,v.Score,1,e.Risk>=2||e.Mode==Intent.Preserve||
+                e.Life+(e.Shield??0)<=3,k.AP==0&&e.Hope<Math.Max(e.SaveHope,3),"转化前行动力");
+        });
+        best=finalists[0];
         if(DecisionReview.On(6,DecisionReview.Task.Route)){
             var original=best.Value;
             if(!Unroll(original).ReachesExit||e.Reroll||e.Mode==Intent.Rush||e.Rescue)

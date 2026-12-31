@@ -70,7 +70,7 @@ public sealed partial class Shell:Window
         top.Background=ExpeditionSkin.Gradient(Skin.Deep,Skin.Canvas,7);top.Padding=M(12,4,8,4);top.BorderThickness=M(0,0,0,1);top.BorderBrush=C(ExpeditionSkin.Alpha(Alloy,"7A"));
         var bottom=Boxed(Pair(status,statusHolder),Skin.Surface,0);bottom.Padding=M(14,5,14,5);
         page.Margin=M(12,9,12,8);
-        var body=Area(V(top,tabBanner),page,V(bottom,rail));
+        var body=Area(V(top,FoodBanner(),tabBanner),page,V(bottom,rail));
         backdrop=body;
         body.Background=FieldBackground();
         trace=new TraceLight(Skin);

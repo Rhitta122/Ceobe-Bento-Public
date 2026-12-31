@@ -43,6 +43,7 @@ public static partial class Entry{
                 sessionOffline=args.Contains("--offline");
             }
             if(!checkAssets&&!AssetStartup.Prepare(app,AppContext.BaseDirectory,choice,args,w=>w.Show()))return AssetStartup.Incomplete;
+            if(!test&&!demo&&!checkAssets)ModelResources.Boot(Path.Combine(profiles,"便当资源"));
             app.ShutdownMode=ShutdownMode.OnMainWindowClose;
             if(!test&&!demo){
                 var trail=SupportTrail.Live=new SupportTrail(UpdateSlots.Home);

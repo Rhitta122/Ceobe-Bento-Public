@@ -19,12 +19,22 @@ internal static class ShopChoice
         string Refresh,string Deposit,string Leave)
     {
         internal bool VoucherReview {get;init;}
+        internal string[] CoFirst {get;init;}=Array.Empty<string>();
+        internal bool Shared=>CoFirst.Length>1;
+        internal bool Includes(Line line)=>First==line||Shared&&CoFirst.Contains(Item(line).Name);
     }
     internal sealed record Basket(Line A,Line? B,int Cost,int Hope);
     static Benefit Item(Line l)=>l.Pick.Entry.Candidate.Item;
     static int Price(Line l)=>l.Pick.Entry.Price!.Value;
     static string Who(Line l)=>string.Join("、",l.Pick.People.Where(x=>x.Contributes&&x.Place is "主力" or "出战")
         .Select(x=>x.Name).Distinct().Take(3));
+    static bool Party(Line l){
+        if(l.Grade!=Band.T2||!l.Pick.Entry.Confirmed||l.Rescue||l.GoalReview||l.Minor||
+           l.Promotion||l.ProjectedGrowth||l.Inspect||!DirectOnly(l))return false;
+        var d=RelicEconomy.Read(Item(l));
+        return d is {Gold:0,Hp:0,Slots:0,Deployment:0,Vision:0,Weight:0,Purify:0}
+            &&d.Shields>=0&&d.Cap>=0&&d.Hope>=0&&(d.Shields>0||d.Cap>0||d.Hope>0);
+    }
     static bool Urgent(Line l)=>l.Rescue||l.Grade==Band.T0;
     static bool DirectOnly(Line l)=>l.Pick.Entry.Candidate is {Stacks:null}
         &&MM.Known(Item(l))&&Item(l).Grant==0&&Item(l).Name!="坎诺特印记"
@@ -336,7 +346,15 @@ internal static class ShopChoice
         }
         // Re-evaluate the whole basket, not the order in the merchandise list.
         // Keep the original quote, branch guards, optional reserve and payment arithmetic.
-        if(DecisionReview.On(s.Theme,DecisionReview.Task.Store)){
+        bool experiment=DecisionReview.On(s.Theme,DecisionReview.Task.Store);
+        // Only defer a discretionary single purchase when even the best verified
+        // current effect fails to offset lost liquidity. No automatic upselling.
+        bool considerSaving=first!=null&&second==null&&!last&&gap==0&&
+            DecisionReview.Comparable(first)&&!s.VoucherPrice.HasValue;
+        bool Resource(Line l)=>Party(l)&&RelicEconomy.Read(Item(l)) is {} grant&&
+            (grant.Hope==0||s.Hope is >=0 and <=999&&s.Hope+grant.Hope<=999&&Granted(l)==grant.Hope);
+        bool resources=gap==0&&second==null&&s.Want==null&&ready.Any(Resource);
+        if(experiment||considerSaving||resources){
             const DecisionReview.Task kind=DecisionReview.Task.Store;
             bool Protected(Line l)=>Urgent(l)||l.GoalReview||l.Promotion||l.Inspect||
                 l.Pick.Entry.RequiredForGoal||l.ProjectedGrowth||l.Minor&&!last;
@@ -356,7 +374,13 @@ internal static class ShopChoice
                     offers.Add(new(id,a==null?"leave":b==null?"buy":"pair",bill,
                         (double)((a?.Order??0)+(b?.Order??0)),money-bill,plus,
                         a?.Pick.CoreCount??0,a?.Pick.Coverage??0,
-                        Detail:a==null?"":a.Grade+"|"+Item(a).Name+(b==null?"":"|"+Item(b).Name)));
+                        Detail:a==null?"":a.Grade+"|"+Item(a).Name+(b==null?"":"|"+Item(b).Name)){
+                        TeamEffect=a!=null&&b==null&&DecisionReview.Comparable(a),
+                        PartyResource=a!=null&&b==null&&Resource(a),
+                        DeferredHope=a!=null&&b==null&&plus>0&&s.Hope-hard>=4&&Resource(a)&&
+                            !MarketContext19.VerifiedBuffer(shelf,Item(a)),
+                        Charged=a==null?0:-(double)RelicLadder.Tie(0,0,bill,Math.Max(0,money-shelf.Reserve))
+                    });
                 }
                 Include(first,second,price,gain);
                 Include(null,null,0,0);
@@ -364,26 +388,75 @@ internal static class ShopChoice
                     &&l.Pick.Entry.Candidate.Owners?.Length is not >0&&Safe(Price(l));
                 // No speculative second purchase. Pairs come only from the verified
                 // hope-bridging plans above. Never pay with a projected refund.
-                foreach(var l in ready.Where(l=>Clear(l)&&(MM.Priority(l)||gap>0&&Awards(l)&&Granted(l)>=gap)))
+                foreach(var l in ready.Where(l=>Clear(l)&&(MM.Priority(l)||resources&&Resource(l)||gap>0&&Awards(l)&&Granted(l)>=gap)))
                     Include(l,null,Price(l),Granted(l));
                 foreach(var p in plans.Where(x=>Clear(x.A)&&(x.B==null||Clear(x.B))))
                     Include(p.A,p.B,p.Cost,p.Hope);
-                int index=DecisionReview.Choose(s.Theme,kind,offers,shelf.Target,money,hold,shelf,s.Hope,
-                    shelf.Scene.Hearts,last:last);
+                int index=0;
+                if((considerSaving||resources)&&offers.Count>=2){
+                    var scores=WalletBudget16.Shelf(new(s.Theme,kind,shelf.Target,money,hold,offers));
+                    if(scores!=null){
+                        int pass=offers.FindIndex(o=>o.Action=="leave");
+                        int leader=Array.IndexOf(scores,scores.Max());
+                        bool unique=scores.Count(x=>scores[leader]-x<=1e-9)==1;
+                        if(considerSaving&&pass>=0&&unique&&leader==pass){
+                            // Respect the explicit plan. With no plan, a discretionary upgrade
+                            // can yield to liquidity if it would spend the last ingot. A reserve
+                            // left intact is cash in hand, even with zero flexible funds after.
+                            if(money==price||s.NextPrice.HasValue||s.SecondPrice.HasValue||s.Want.HasValue)
+                                index=pass;
+                            else if(first!=null)
+                                change="买后扣除预留还可用 "+(flexible-price)+" 锭。若要为下一家留钱，本次可先不买。";
+                        }
+                        // Prefer the existing specialist planner. If it returned no
+                        // purchase, a verified immediate benefit may fill that gap.
+                        if(resources&&first==null&&unique&&offers[leader].PartyResource&&!offers[leader].DeferredHope)
+                            index=leader;
+                    }
+                }
+                string[] coFirst=Array.Empty<string>();
+                if(experiment){
+                    // Abstentions, ties and exceptions fall back to the SAME rule
+                    // result as the no-model run. All indices travel with their bills.
+                    if(index!=0){
+                        (offers[index],offers[0])=(offers[0],offers[index]);
+                        (variants[index],variants[0])=(variants[0],variants[index]);
+                    }
+                    int candidate=DecisionReview.Choose(s.Theme,kind,offers,shelf.Target,money,hold,shelf,s.Hope,
+                        shelf.Scene.Hearts,last:last,coFirst:gap==0&&second==null&&s.Want==null?
+                        ids=>coFirst=ids.Select(i=>Item(variants[i].a!).Name).ToArray():null);
+                    if(index!=0){
+                        (variants[index],variants[0])=(variants[0],variants[index]);
+                        if(candidate!=0)index=candidate==index?0:candidate;
+                    }else index=candidate;
+                }
                 if(index>0){
                     var chosen=variants[index];
                     if(chosen.a==null)
                         return new(null,null,0,money,hold,0,deposit,rollPocket,tickets,
-                            "本页先留钱",leave,"若刷新费用或下一战需求改变，重新比较。",refresh,bank,leave);
+                            "本页先留钱",leave,
+                            first==null?"若刷新费用或下一战需求改变，重新比较。":
+                            "若买"+Item(first).Name+"，付 "+Price(first)+" 锭，扣除预留后可用 "+(flexible-Price(first))+" 锭。",refresh,bank,leave);
                     var item=chosen.a;
                     string what="先看 "+Item(item).Name+(chosen.b==null?"":"，再核 "+Item(chosen.b).Name);
                     string why=item.Reason+(chosen.hope>0?" 可补 "+chosen.hope+" 希望，到账后核实。":"");
+                    if(coFirst.Length>1){
+                        what="同价并列，任选一件";
+                        why=string.Join(" 或 ",coFirst)+"，每件 "+chosen.bill+" 锭。只按一件计算余款。";
+                    }
                     if(gap>chosen.hope)why+=" 当前还差 "+(gap-chosen.hope)+" 希望。";
                     return new(item,chosen.b,chosen.bill,money-chosen.bill,hold,chosen.hope,deposit,rollPocket,tickets,what,why,
-                        "第一笔付款后余 "+(money-Price(item))+" 锭，余额或报价有变化请重读。",refresh,bank,leave);
+                        "第一笔付款后余 "+(money-Price(item))+" 锭，余额或报价有变化请重读。",refresh,bank,leave){CoFirst=coFirst};
                 }
             }
         }
+        // A conditional comparison explains the existing choice. It creates no
+        // purchase, new score, second transaction or substitute for the reserve.
+        if(!pending&&!review&&!s.SoldOut&&s.Echo==0&&!MM.HasMark(shelf)&&urgent==null&&s.Want==null&&
+           s.VoucherPrice==null&&second==null&&duplicate.Count==0&&
+           (first==null?priority.Length==0&&rows.All(l=>!LifeRisk(shelf,Item(l))):DecisionReview.Comparable(first))&&
+           MarketContext19.Conditions(shelf,rows,first,money,hold,s.Hope,hard) is {Length:>0} note)
+            detail=first==null?note:detail+"。"+note;
         return new(first,second,price,left,keep,gain,deposit,rollPocket,tickets,reason,detail,change,refresh,bank,leave){VoucherReview=review};
     }
 }
