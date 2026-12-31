@@ -47,6 +47,14 @@ public sealed partial class Roster
     private readonly Layer baseline;
     private readonly Lazy<Layer> constrained;
     public int Capacity=>cap==int.MaxValue?0:cap;
+    // A retained Field is not proof that its wallet, members or pinned skills are still current.
+    internal bool MatchesTicket(int balance,int keep,IEnumerable<Member> active)
+    {
+        if(hope!=balance||reserve!=keep)return false;
+        var current=active.ToArray();
+        return current.Length==members.Length&&members.Zip(current).All(p=>
+            p.First.Id==p.Second.Id&&p.First.Options.SequenceEqual(p.Second.Options));
+    }
     public Plan Before { get; }
     public Roster(IEnumerable<Need> needs,IEnumerable<Member> crew,int? hope,int reserve=0,int capacity=0)
     {

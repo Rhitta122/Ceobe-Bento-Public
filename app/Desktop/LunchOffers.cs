@@ -34,12 +34,16 @@ internal static partial class LunchCoach
         {
             if(t.Name==name)
             {
-                if(replacement!="")list.Add(replacement);
+                if(replacement!=""){
+                    if(t.Level!=null&&(replacement==name||replacement.StartsWith(name+"=",StringComparison.Ordinal)))
+                        replacement=t.Entry+replacement[name.Length..];
+                    list.Add(replacement);
+                }
                 continue;
             }
             string prefix=t.Temporary?"*":t.Direct?"+":"";
             string price=!t.Temporary&&!promotion&&t.Price!=null?"="+t.Price:"";
-            list.Add(prefix+t.Name+price);
+            list.Add(prefix+t.Entry+price);
         }
         if(promotion&&list.Count>0)list.Insert(0,BG.AdvanceTag);
         string result=string.Join(" ",list);

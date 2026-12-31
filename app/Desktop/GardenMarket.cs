@@ -15,6 +15,7 @@ internal static class GardenMarket
     internal static int? Shields(Run r)=>r.Garden?.ShieldChecked==true?GardenData.Stat(r,"护盾"):r.AutoNumber("护盾");
     internal static Quote[] Choices(Run r){
         var g=r.Garden;
+        int lifeFloor=Catalog.Sui&&r.Floor==10?Math.Max(1,RouteRead.For(r,5).LifeNeeded):1;
         Quote Offer(int kind,string name,int? balance,int cost,int hold){
             bool marked=((g?.Redeemed??0)&kind)!=0;
             bool over=marked&&kind!=Gold;
@@ -22,26 +23,39 @@ internal static class GardenMarket
             int? left=balance-cost;
             bool? ok=over?false:left is null?null:left>=hold;
             string hint=over?"本局已记":ok==null?"余额待核":left<0?"差 "+(-left):ok==true?"余 "+left:
-                kind==Life?"不能付到 0":"会占用预留";
+                kind==Life?left==0?"不能付到 0":"无封长盒需留 "+hold+" 生命":"会占用预留";
             return new(kind,name,cost,reward,over,left,ok,hint);
         }
         return new[]{
             Offer(Ticket,"票券",GardenData.Ticket(r),6,Math.Max(0,g?.Reserve??0)),
             Offer(Gold,"锭",Ingots(r),30,LunchCoach.GoldReserve(r)),
-            Offer(Life,"生命",GardenData.Life(r),10,1),
+            Offer(Life,"生命",GardenData.Life(r),10,lifeFloor),
             Offer(Shield,"护盾",Shields(r),10,0)
         };
     }
+    // Break a tie only for two confirmed first exchanges. Tickets must
+    // still cover a full six beyond the player's reserve after paying.
+    internal static bool KeepGold(Run r,Quote[] offers){
+        if(r.Garden?.Aim=="补票券")return false;
+        var gold=offers.Single(q=>q.Kind==Gold);
+        var tickets=offers.Single(q=>q.Kind==Ticket);
+        return gold.Enough==true&&tickets.Enough==true&&gold.Net==tickets.Net&&
+            tickets.Remaining-Math.Max(0,r.Garden?.Reserve??0)>=tickets.Price&&
+            gold.Remaining-LunchCoach.GoldReserve(r)<gold.Price;
+    }
     internal static string DeepHint(Run r,int? fire,out int score){
         var offers=Choices(r);
+        bool keep=KeepGold(r,offers);
         var match=offers.Where(q=>q.Enough==true).OrderByDescending(x=>x.Net).ThenBy(x=>x.Kind switch{
-            Gold=>0,Ticket=>1,Shield=>2,_=>3
+            Gold=>keep?1:0,Ticket=>keep?0:1,Shield=>2,_=>3
         }).FirstOrDefault();
         score=0;
-        if(match==null)return offers.Any(x=>x.Enough==null)?"先核对票券、锭、生命或护盾，以及已用的兑换。":"已核资源没有可安全支付的兑换。";
+        if(match==null)return offers.FirstOrDefault(x=>x.Note.StartsWith("无封长盒")) is {} blocked?
+            blocked.Note+"，先核其他资源。":offers.Any(x=>x.Enough==null)?"先核对票券、锭、生命或护盾，以及已用的兑换。":"已核资源没有可安全支付的兑换。";
         if(fire is not >0)return "先确认有可用烛火，再看兑换。";
         score=(fire<=2?102:64)-(match.Kind==Life?48:match.Kind==Shield?14:0)-(match.Net==1?8:0);
         string note=match.Name+" −"+match.Price+"，烛火 +"+match.Reward+"。算上本次探索约净增 "+match.Net+"。";
+        if(keep)return note+"同样补火，扣预留后仍有至少 6 票，先留 30 锭。核对选项还在。";
         return note+(match.Kind==Life?"生命支出大，优先保命。":"按登记试算，核对选项还在。");
     }
     internal static string Meal(Run r){

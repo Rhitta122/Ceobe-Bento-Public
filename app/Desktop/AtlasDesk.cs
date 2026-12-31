@@ -13,6 +13,7 @@ public sealed partial class Shell
         internal string Comparison{get;init;}="";
         internal string Key{get;init;}="";
         internal string Reading{get;init;}="";
+        internal string Explanation{get;init;}="";
     }
 
     UIElement AtlasMapBar(string title,string meter,string accent){
@@ -78,7 +79,7 @@ public sealed partial class Shell
         System.Windows.Automation.AutomationProperties.SetName(row,"节点核对 "+idx);
         return row;
     }
-    UIElement AtlasDesk(bool game,Board board,List<AtlasLine> choices,StackPanel notes,string empty,LunchCoach.Field field){
+    UIElement AtlasDesk(bool game,Board board,List<AtlasLine> choices,StackPanel notes,string empty,LunchCoach.Field field,bool lowValue=false){
         var sheet=new Border();
         var head=new Border();
         var foot=new Border{Padding=M(13,9,12,10),Background=C(Skin.Canvas)};
@@ -139,6 +140,7 @@ public sealed partial class Shell
                 });
                 list.Children.Add(btn);
             }
+            if(line.Explanation!="")list.Children.Add(WrapText(line.Explanation,13,Skin.Dim,M(0,5)));
             if(animate){
                 right.ScrollToTop();
                 Transit.Enter(summary,!testing,7,133);
@@ -147,12 +149,14 @@ public sealed partial class Shell
         }
         if(choices.Count==0){
             widen.Visibility=Visibility.Collapsed;
-            head.Child=AtlasMapBar(title,"等待核对",Amber);
+            head.Child=AtlasMapBar(title,lowValue?"可达 · 暂不推荐":"等待核对",Amber);
             var blank=V(Skin.Emblem(58,Skin.Ghost),Gap(12),AtlasText(empty,15,Skin.Dim));
             blank.VerticalAlignment=VerticalAlignment.Center;blank.Margin=M(20,0,20,0);
             sheet.Child=blank;
             section.Children.Clear();
-            section.Children.Add(AtlasHero("路线待核","先确认当前地图",empty));section.Children.Add(Gap(16));
+            section.Children.Add(lowValue?AtlasHero("保留票券","先比较纵移代价","回地图点选目标，可查看已确认的通路和花费。"):
+                AtlasHero("路线待核","先确认当前地图",empty));
+            section.Children.Add(Gap(16));
         }else Render(0,false);
         return AtlasColumns(body,book.View,widen,63,on=>{
             if(legend!=null)legend.Visibility=on?Visibility.Collapsed:Visibility.Visible;

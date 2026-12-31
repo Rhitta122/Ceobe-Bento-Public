@@ -55,19 +55,29 @@ internal static class GardenPlan
         }
         return Array.Empty<int>();
     }
-    internal static List<Option> Best(Run r,Board b,Func<string,int>? adjust=null){
+    // Keep a low-value paid step out of automatic choices, but show why the
+    // player can still trace it. Never turn a missing price into a cheap step.
+    internal sealed record Advice(List<Option> Choices,string Notice,bool Caution=false);
+    internal static List<Option> Best(Run r,Board b,Func<string,int>? adjust=null)=>Compare(r,b,adjust,false).Choices;
+    internal static Advice Compare(Run r,Board b,Func<string,int>? adjust=null,bool describe=true){
         var result=new List<Option>();
-        if(r.Done||!b.Valid()||r.Floor!=b.floor||b.rewrite||b.Garden!.Notice||
-           r.Map!=null&&r.Map.Signature()!=b.Signature())return result;
+        if(r.Done)return new(result,"结算后仅回看。");
+        if(!b.Valid()||b.Garden==null||r.Floor!=b.floor||r.Map!=null&&r.Map.Signature()!=b.Signature())
+            return new(result,"地图已变化，先重新读取当前区域。");
+        if(b.rewrite||b.Garden.Notice)return new(result,"有改写或遮挡提示，等待地图稳定。");
+        var cautions=new List<string>();
+        var blocked=new List<string>();
         bool entering=r.Garden?.Aim==GardenBand.Seek&&b.floor<=8;
         if(b.floor>8){
-            if(GardenData.Candle(r,b) is not >0)return result;
+            if(GardenData.Candle(r,b) is not >0)
+                return new(result,GardenData.Candle(r,b)==0?"烛火已用完，暂不推荐开新格。":"烛火未读清，先在本局资源里核对。");
             foreach(int i in LitOptions(b)){
                 var option=Explain(r,b,i,0,adjust);
                 if(option.Value>0)result.Add(option);
+                else if(describe)blocked.Add(GardenData.At(b,i)+" · "+option.Why);
             }
         }else{
-            int here=b.nodes.FindIndex(n=>n.current);if(here<0)return result;
+            int here=b.nodes.FindIndex(n=>n.current);if(here<0)return new(result,"未定位当前格，先等画面停稳。");
             var rated=new Dictionary<(int,int),Option>();
             Option Rate(int i,int cost){
                 if(!rated.TryGetValue((i,cost),out var found))rated[(i,cost)]=found=Explain(r,b,i,cost,adjust);
@@ -91,9 +101,15 @@ internal static class GardenPlan
             foreach(var e in b.edges.Where(e=>e.Contains(here))){
                 int i=e[0]+e[1]-here;
                 bool side=Side(b,i,here);
-                if(side){
-                    if(!GardenMap.Has(b.Garden.Paid,i,here)||!Affordable(r,b))continue;
-                }else if(e[0]!=here)continue;
+                if(!side&&e[0]!=here)continue;
+                if(b.nodes[i].type=="未知"){
+                    if(describe)blocked.Add(GardenData.Pos(b.nodes[i])+" 节点未看清，请补读。");
+                    continue;
+                }
+                if(side&&(!GardenMap.Has(b.Garden.Paid,i,here)||!Affordable(r,b))){
+                    if(describe)blocked.Add(GardenData.At(b,i)+" · "+Cost(r,b,here,i)+"。");
+                    continue;
+                }
                 int cost=side?3:0;
                 var choice=Rate(i,cost);if(choice.Value<=0)continue;
                 var best=Extend(choice with{Cost=cost},choice)
@@ -102,13 +118,29 @@ internal static class GardenPlan
                 int value=best.Value-(side?25:0);
                 if(value>0||GardenBand.Tier(r,b,best)>0)
                     result.Add(best with{Value=Math.Max(1,value)});
+                else if(describe){
+                    string tail=best.Next<0?"到格后的路另核。":"";
+                    cautions.Add(GardenData.At(b,i)+" 可达，纵移花 3 票，当前收益偏低，暂不推荐。"+choice.Why+tail);
+                }
             }
         }
         // Only an explicit request to enter Sui changes gate priority. No
         // points are added to a gate for expected loot or extra candles.
-        return result.OrderByDescending(x=>GardenBand.Tier(r,b,x))
+        var sorted=result.OrderByDescending(x=>GardenBand.Tier(r,b,x))
             .ThenBy(x=>entering&&GardenBand.Tier(r,b,x)>0?x.Cost:0)
             .ThenByDescending(x=>x.Value).ThenBy(x=>x.Cost).ThenBy(x=>x.First).ToList();
+        if(Bento.Strategy.DecisionReview.On(5,Bento.Strategy.DecisionReview.Task.Route)){
+            int tier=sorted.Count==0?0:GardenBand.Tier(r,b,sorted[0]);
+            Bento.Strategy.DecisionReview.Path(5,sorted,
+                q=>!q.Recheck&&GardenBand.Tier(r,b,q)==tier&&(!entering||tier==0||q.Cost==sorted[0].Cost),
+                q=>new($"{q.First}/{q.Next}/{q.Third}","walk",q.Cost,q.Value,Detail:b.nodes[q.First].type),
+                r.Garden?.Aim??"",b.floor);
+        }
+        if(!describe)return new(sorted,"");
+        if(cautions.Count>0)return new(sorted,string.Join("\n",cautions),true);
+        if(sorted.Count>0)return new(sorted,"");
+        if(blocked.Count>0)return new(sorted,string.Join("\n",blocked));
+        return new(sorted,b.floor>8?"入口尚未连到可选亮格。核对亮线和未明格。":"当前画面未见可走的出边。向右补读，核对相邻列连线。");
     }
     internal static Option Explain(Run r,Board b,int i,int paid=0,Func<string,int>? adjust=null){
         string name=b.nodes[i].type;
@@ -140,7 +172,8 @@ internal static class GardenPlan
             "先行一步"=>(tickets&&Active(r,false).Length>4?78:35,"普通派遣下层归队，也可不派选「仅听导引」取 2 希望。入卷另算。"),
             "狭路相逢"=>(!ready?72:55,"看清出战位置限制。若有特殊选项，胜利后正式参战者可成为伺烛客。"),
             "安全的角落"=>(careful?100:tickets?62:54,"先看恢复与进阶。票券额外收入取决于局外加成。"),
-            "紧急作战"=>(careful?9:66,careful?"生命偏紧，先核对能否堵住首波。":"先比对敌方与队伍，作战掉票券有随机性。"),
+            "紧急作战"=>(careful?9:66,life<=2?"生命偏紧，先核对能否堵住首波。":
+                careful?"已选先保命，先核对能否堵住首波。":"先比对敌方与队伍，作战掉票券有随机性。"),
             "作战"=>(careful?28:54,"考量本层经验和队伍缺口，别预支未掉落的票券。"),
             "失与得"=>(64,"检查愿意换出的藏品，关键件不足时可以保留。"),
             "命运所指"=>(plan?120:70,"先核结局目标和当前前置，避免选错分支。"),

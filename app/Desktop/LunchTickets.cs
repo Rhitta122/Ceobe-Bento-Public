@@ -53,6 +53,45 @@ internal static partial class LunchCoach
                 "同职责补强，先核对是否需要第二人"
         };
     }
+    // A conditional comparison for a confirmed, feasible first hire. No override
+    // of the recommended action, costs, strength, protected reserve or roster.
+    static Quote[] FreeAlternative(Run r,Field field,Quote[] rows)
+    {
+        var settings=Read(r);
+        if(!Black||r.Done||ChainLocked(r)||rows.Length<2||field.TeamOnly||settings.Stale||
+           field.Target!=null||r.Stage!=null||!string.IsNullOrEmpty(settings.Target)||
+           field.Unknown.Length!=0||settings.Capacity is <1 or >13||field.Active.Length==0||
+           r.Team.Count>settings.Capacity||r.Team.Any(n=>!field.Active.Contains(n))||
+           rows.Any(q=>q.Result.Status==Actionability.Invalid)||rows.Select(q=>q.Name).Distinct().Count()!=rows.Length||
+           Hope(r) is not int hope||Has(r,"空床"))return rows;
+        int reserve=Math.Clamp(settings.ReserveHope,0,999);
+        var a=rows[0];
+        bool Ready(Quote q)=>q.Spend&&q.PlainRecruit&&!q.Own&&!q.Returning&&q.Fits&&q.Quoted&&
+            q.Price is int p&&p>=0&&p<=hope-reserve&&q.Result.Left==hope-p&&
+            q.Ticket.Level is int v&&v>0&&BossGuide.Actors.TryGetValue(q.Name,out var who)&&v<=VoucherLevels.Max(who.stars)&&
+            q.Counter==null&&q.Eligibility==""&&q.Mechanism==""&&q.TieNote==""&&q.Result.Slot!=null&&
+            q.Result.Improves.Length>0&&!q.Result.Limited&&q.Result.Loses.Length==0&&
+            q.Impact?.Change is not (<0 or >0)&&q.Impact?.Effect is not {LostSurvival:true}&&
+            q.Proposed is {Limited:false} && !field.Fit.Before.Limited&&!q.Result.Bid.Promotion&&q.Result.Bid.Eligible&&q.Result.Bid.CanField;
+        if(!Ready(a)||a.Price is not >0)return rows;
+        var free=rows.Where(q=>q.Price==0&&q.Spend&&q.PlainRecruit).ToArray();
+        if(free.Length!=1)return rows;
+        var b=free[0];
+        if(!Ready(b)||b.Ticket.Level<=a.Ticket.Level||b.Grade!=a.Grade||b.Verb!=a.Verb||
+           b.Result.Bid.Tie!=a.Result.Bid.Tie||!b.Result.Changes.SequenceEqual(a.Result.Changes))return rows;
+        var x=a.Proposed!.Strength;var y=b.Proposed!.Strength;
+        if(x.Count!=y.Count||x.Any(k=>!y.TryGetValue(k.Key,out int z)||
+           z!=k.Value&&!(k.Key==Role.Area&&k.Value==1&&z==0)))return rows;
+        bool loss=x.GetValueOrDefault(Role.Area)==1&&y.GetValueOrDefault(Role.Area)==0;
+        if(loss&&(!a.Result.Improves.Contains(Role.Area)||!a.Proposed.Partial.Contains(Role.Area)))return rows;
+        if(!a.Result.Improves.Where(k=>!loss||k!=Role.Area).SequenceEqual(b.Result.Improves)||
+           b.Result.Improves.Any(k=>y.GetValueOrDefault(k)<2||b.Proposed.Partial.Contains(k)))return rows;
+        var shelf=RelicBridge.View(r,field);
+        if(shelf.Missing.Length!=0||shelf.Roster.Count(z=>z.Lineup&&!z.Away)!=r.Team.Count)return rows;
+        var summary="想留希望，可对照 "+b.Name+" Lv."+b.Ticket.Level+"（券价 0），同样能补"+b.Gains()+
+            "，多留 "+a.Price+" 希望"+(loss?"，但少了有条件的清杂":"")+"。请核对相应技能、换人和藏品条件。";
+        var copy=rows.ToArray();copy[0]=a with{Eligibility=summary};return copy;
+    }
     internal record Slate(Quote[] Options,string[] Skipped,string Hint,TemporaryTeam? Hire=null)
     {
         internal ChoiceEvidence.Comparison? Observed {get;init;}
@@ -142,6 +181,14 @@ internal static partial class LunchCoach
     // has already canonicalized and deduplicated cards against this exact roster.
     internal static int TicketLimit=>BG.Actors.Count;
     internal static Slate Compare(Run r,Field field,string input,Voucher type=Voucher.Normal,int seats=3)
+        =>Compare13(r,field,input,null,type,seats);
+    internal static Slate Compare13(Run r,Field field,string input,PickDecision13? trial,
+        Voucher type=Voucher.Normal,int seats=3)
+    {
+        var original=CompareTicket(r,field,input,type,seats);
+        return trial?.Decide(r,field,type,original)??original;
+    }
+    static Slate CompareTicket(Run r,Field field,string input,Voucher type,int seats)
     {
         bool candle=type==Voucher.Candle,emergency=type==Voucher.Emergency;
         string job=r.CoachTicket;
@@ -165,6 +212,8 @@ internal static partial class LunchCoach
         if(string.IsNullOrWhiteSpace(input))return None(hint);
         if(candle&&!Catalog.Sui || !Black&&type is Voucher.Initial or Voucher.Retrieved or Voucher.Emergency)return None("请核对本主题的券种。");
         if(!Enum.IsDefined(typeof(Voucher),type))return None("券种待核。");
+        if(input.Contains('@')&&(!Black||type!=Voucher.Normal))
+            return None("等级只用于黑流普通招募券，请去掉 @等级 再比较。");
         var actual=BG.ReadOffers(input,out var skipped);
         if(emergency && (actual.Length>8||seats is <1 or >3))return None("同屏最多比较 8 人，可雇名额为 1 至 3 人。");
         if(actual.Length>TicketLimit)return None("人数超过本机名册，请核对券面。");
@@ -281,6 +330,8 @@ internal static partial class LunchCoach
                 if(cue!="")
                     order[i]=q with{Eligibility=cue+(q.Eligibility==""?"":"　"+q.Eligibility)};
             }
+        if(Black&&type==Voucher.Normal&&skipped.Length==0)
+            order=FreeAlternative(r,field,order);
         return new(order,skipped,hint,plan){Observed=observed,
             PriceSummary=observed==null?"":ChoiceBridge.Payment(observed,budget,reserve)};
     }

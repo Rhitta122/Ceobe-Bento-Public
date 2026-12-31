@@ -120,6 +120,12 @@ public sealed record SarkazPreparation(string[] Items,Mind Ready,SarkazMove Move
 }
 public sealed record SarkazOptions(SarkazPath[] Paths,string[] Warnings,SarkazObjective[] Goals)
 {
+    internal const string LimitNotice="分支较多，未比较全部路线。请先核对首步，必要时点选目标再算。";
+    internal bool Truncated{get;init;}
+    internal string WithLimit(string detail)=>!Truncated||detail==LimitNotice?detail:
+        LimitNotice+(detail.Length==0?"":"\n"+detail);
+    internal IEnumerable<string> OtherWarnings(string shown)=>Warnings
+        .Where(w=>w!=LimitNotice&&w!=shown).Distinct().Take(2);
     public SarkazPreparation[] Prepare{get;init;}=Array.Empty<SarkazPreparation>();
     public SarkazPath? Best=>Paths.FirstOrDefault();
     public int Reserve{get;init;}
@@ -202,7 +208,9 @@ public static class SarkazRoute
         return (points,string.Join("，",reason));
     }
 
-    public static SarkazOptions Find(Run run,Board? b,int horizon=8,int destination=-1,bool economical=false,bool noSpend=false,Func<string,int>? adjust=null){
+    public static SarkazOptions Find(Run run,Board? b,int horizon=8,int destination=-1,bool economical=false,bool noSpend=false,Func<string,int>? adjust=null)
+        =>FindBounded(run,b,6000,horizon,destination,economical,noSpend,adjust);
+    internal static SarkazOptions FindBounded(Run run,Board? b,int limit,int horizon=8,int destination=-1,bool economical=false,bool noSpend=false,Func<string,int>? adjust=null){
         var env=new SarkazEffects(run,b?.floor??run.Floor);
         var goals=SarkazObjective.For(env).ToArray();
         if(EndingRoute.Active(run)){
@@ -234,11 +242,12 @@ public static class SarkazRoute
         if(env.Difficulty<0)warnings.Add("选定难度后才推荐纵移，N16 起每次从 2 缕变为 3 缕");
         if(s.Meter.Status=="阻滞")warnings.Add("当前阻滞，先检查支付路线费之后的负荷");
         if(a[origin].type=="险路恶敌")return Halt("已在区域首领，核对队伍后查看打法");
-        return new Search(run,b,s,env,goals,warnings,destination,economical&&destination>=0,noSpend){Adjust=adjust}.Solve(origin,horizon) with {Reserve=env.Settings.Reserve};
+        return new Search(run,b,s,env,goals,warnings,destination,economical&&destination>=0,noSpend){Adjust=adjust,Limit=Math.Clamp(limit,1,6000)}.Solve(origin,horizon) with {Reserve=env.Settings.Reserve};
     }
 
     sealed class Search
     {
+        internal int Limit{get;init;}=6000;
         internal Func<string,int>? Adjust{get;init;}
         readonly Run run;
         readonly Board b;
@@ -297,7 +306,7 @@ public static class SarkazRoute
             var stop=new SarkazPath(0,Array.Empty<SarkazMove>());
             if(z.Left<=0||next[z.Here].Count==0)return stop;
             if(memo.TryGetValue(z,out var cached))return cached;
-            if(++visits>6000){truncated=true;return stop;}
+            if(++visits>Limit){truncated=true;return stop;}
             var best=Order(Choices(z,false)).FirstOrDefault()??stop;
             memo[z]=best;return best;
         }
@@ -428,8 +437,18 @@ public static class SarkazRoute
                 if(s.Meter.Status=="阻滞"&&prepare.Count==0)warnings.Insert(0,SarkazTravel.ReleaseHint(s.Meter));
                 if(next[origin].All(j=>s.Visited.Contains(j)))warnings.Insert(0,"没看到可走的出边，请把下一列拖入画面或补画连接");
             }
-            if(truncated)warnings.Add("分支较多，以下仅为已比较的候选");
+            if(Bento.Strategy.DecisionReview.On(4,Bento.Strategy.DecisionReview.Task.Route)){
+                if(economical||noSpend||truncated||destination>=0||goals.Length>0)
+                    Bento.Strategy.DecisionReview.Skip(4,Bento.Strategy.DecisionReview.Task.Route,"explicit-goal-or-limited");
+                else Bento.Strategy.DecisionReview.Path(4,options,
+                    path=>path.Steps.Length>0&&path.Steps.All(m=>m.Roll==null&&!m.Payment.Confusion),
+                    path=>new(string.Join("/",path.Steps.Select(m=>$"{m.Index}:{m.Action}")),"walk",
+                        path.Outlay,path.Value,path.End.Ideas,Detail:a[path.First.Index].type),
+                    env.Settings.Priority,b.floor);
+            }
+            if(truncated)warnings.Add(SarkazOptions.LimitNotice);
             return new(options,warnings.Distinct().ToArray(),goals){
+                Truncated=truncated,
                 Prepare=prepare.OrderByDescending(x=>x.Move.Points-2*x.Items.Length).ThenBy(x=>x.Items.Length).ThenBy(x=>x.Move.Index).ToArray()
             };
         }

@@ -5,11 +5,17 @@ using Read=Tide.RosterReader;
 namespace Tide;
 
 // A single screen's candidate list, never a union of tickets, squad pages or runs.
-// Life is deliberately short. Only operator names cross the view boundary.
+// Life is deliberately short. Only names and matching ticket-local level hints cross the view boundary.
 internal sealed record LunchCard(string Topic,long RunId,string Source,string[] Names,long Tick,int? Count)
 {
     internal string Note {get;init;}="";
     internal string[] Extra {get;init;}=Array.Empty<string>();
+    internal IReadOnlyDictionary<string,int> Training{get;init;}=new Dictionary<string,int>();
+    internal string Candidate(string n)=>Training.TryGetValue(n,out int level)?n+"@"+level:n;
+    internal string ReviewOnly{get;init;}="";
+    internal string[] Promotions{get;init;}=Array.Empty<string>();
+    internal VoucherLevels.Seen[] Page{get;init;}=Array.Empty<VoucherLevels.Seen>();
+    internal string Details=>string.Join("、",Names.Select(n=>Training.TryGetValue(n,out var level)?n+" Lv."+level:n))+ReviewOnly.Replace("。。","。",StringComparison.Ordinal);
     internal bool Rental=>Source==Read.HireView;
     internal bool Ticket=>Rental||Source=="招募列表";
     internal bool Valid(Run r,long tick)=>!r.Done && r.Id==RunId && Catalog.Topic==Topic &&
@@ -32,6 +38,12 @@ internal sealed record LunchCard(string Topic,long RunId,string Source,string[] 
         known=known.GroupBy(BG.Identity).Where(g=>g.Count()==1).Select(g=>g.Single()).ToArray();
         if(known.Length==0||!ticket&&read.Source=="编队"&&known.Length<2)return null;
         return new(Catalog.Topic,r.Id,read.Source,known,tick,hire?read.HireSeats:read.Expected??read.Review?.Count){
+            Promotions=ticket&&!hire&&Catalog.Topic=="blackflow"?read.VisiblePromotions.ToArray():Array.Empty<string>(),
+            Page=ticket&&!hire&&Catalog.Topic=="blackflow"?read.ReviewCards.ToArray():Array.Empty<VoucherLevels.Seen>(),
+            ReviewOnly=(ticket&&!hire&&Catalog.Topic=="blackflow"&&read.SupplementaryHints.Length>0?
+                "。另见 "+string.Join("、",read.SupplementaryHints)+"（未加入）。":"")+
+                (ticket&&!hire&&Catalog.Topic=="blackflow"?VoucherDraft.Alerts(read.ReviewCards,read.UnnamedFree,read.CheckFreeRows,read.FreeSpots)+VoucherDraft.Advances(read.VisiblePromotions,read.UnreadPromotions):""),
+            Training=known.Where(n=>ticket&&!hire&&Catalog.Topic=="blackflow"&&BG.Identity(n)!="阿米娅"&&read.Training.ContainsKey(n)).ToDictionary(n=>n,n=>read.Training[n]),
             Note=read.Review?.Note??"",Extra=read.Review?.Extra??Array.Empty<string>()};
     }
 }
@@ -152,7 +164,7 @@ public sealed partial class Shell
             return false;
         }
         var prior=LiveCard;
-        if(prior!=null&&prior.Source==card.Source&&prior.Count==card.Count&&prior.Note==card.Note&&prior.Extra.SequenceEqual(card.Extra)&&prior.Names.SequenceEqual(card.Names)){
+        if(prior!=null&&prior.Source==card.Source&&prior.Count==card.Count&&prior.Note==card.Note&&prior.Extra.SequenceEqual(card.Extra)&&prior.Names.SequenceEqual(card.Names)&&prior.Details==card.Details&&prior.Page.SequenceEqual(card.Page)){
             // Renew only the timestamp so a displayed button remains tied to its source.
             lunchIntake=prior with{Tick=card.Tick};return false;
         }

@@ -334,6 +334,56 @@ internal static class ShopChoice
                 break;
             }
         }
+        // Re-evaluate the whole basket, not the order in the merchandise list.
+        // Keep the original quote, branch guards, optional reserve and payment arithmetic.
+        if(DecisionReview.On(s.Theme,DecisionReview.Task.Store)){
+            const DecisionReview.Task kind=DecisionReview.Task.Store;
+            bool Protected(Line l)=>Urgent(l)||l.GoalReview||l.Promotion||l.Inspect||
+                l.Pick.Entry.RequiredForGoal||l.ProjectedGrowth||l.Minor&&!last;
+            if(review||s.VoucherPrice.HasValue||s.SoldOut||pending||s.Echo!=0||MM.HasMark(shelf)||
+               urgent!=null||duplicate.Count!=0||rows.Any(l=>!l.Pick.Entry.Confirmed||l.Pick.Entry.Price is not (>=1 and <=999)||
+                shelf.Item(Item(l).Id)!=Item(l)||l.Pick.Entry.RequiredForGoal)||
+               first!=null&&(Protected(first)||!Safe(price))||second!=null&&Protected(second)){
+                DecisionReview.Skip(s.Theme,kind,"protected-or-unsettled");
+            }else{
+                var variants=new List<(Line? a,Line? b,int bill,int hope)>();
+                var offers=new List<DecisionReview.Option>();
+                var seen=new HashSet<string>(StringComparer.Ordinal);
+                void Include(Line? a,Line? b,int bill,int plus){
+                    string id=a==null?"leave":Item(a).Id+(b==null?"":"+"+Item(b).Id);
+                    if(!seen.Add(id))return;
+                    variants.Add((a,b,bill,plus));
+                    offers.Add(new(id,a==null?"leave":b==null?"buy":"pair",bill,
+                        (double)((a?.Order??0)+(b?.Order??0)),money-bill,plus,
+                        a?.Pick.CoreCount??0,a?.Pick.Coverage??0,
+                        Detail:a==null?"":a.Grade+"|"+Item(a).Name+(b==null?"":"|"+Item(b).Name)));
+                }
+                Include(first,second,price,gain);
+                Include(null,null,0,0);
+                bool Clear(Line l)=>!Protected(l)&&DirectOnly(l)&&shelf.Item(Item(l).Id)==Item(l)
+                    &&l.Pick.Entry.Candidate.Owners?.Length is not >0&&Safe(Price(l));
+                // No speculative second purchase. Pairs come only from the verified
+                // hope-bridging plans above. Never pay with a projected refund.
+                foreach(var l in ready.Where(l=>Clear(l)&&(MM.Priority(l)||gap>0&&Awards(l)&&Granted(l)>=gap)))
+                    Include(l,null,Price(l),Granted(l));
+                foreach(var p in plans.Where(x=>Clear(x.A)&&(x.B==null||Clear(x.B))))
+                    Include(p.A,p.B,p.Cost,p.Hope);
+                int index=DecisionReview.Choose(s.Theme,kind,offers,shelf.Target,money,hold,shelf,s.Hope,
+                    shelf.Scene.Hearts,last:last);
+                if(index>0){
+                    var chosen=variants[index];
+                    if(chosen.a==null)
+                        return new(null,null,0,money,hold,0,deposit,rollPocket,tickets,
+                            "本页先留钱",leave,"若刷新费用或下一战需求改变，重新比较。",refresh,bank,leave);
+                    var item=chosen.a;
+                    string what="先看 "+Item(item).Name+(chosen.b==null?"":"，再核 "+Item(chosen.b).Name);
+                    string why=item.Reason+(chosen.hope>0?" 可补 "+chosen.hope+" 希望，到账后核实。":"");
+                    if(gap>chosen.hope)why+=" 当前还差 "+(gap-chosen.hope)+" 希望。";
+                    return new(item,chosen.b,chosen.bill,money-chosen.bill,hold,chosen.hope,deposit,rollPocket,tickets,what,why,
+                        "第一笔付款后余 "+(money-Price(item))+" 锭，余额或报价有变化请重读。",refresh,bank,leave);
+                }
+            }
+        }
         return new(first,second,price,left,keep,gain,deposit,rollPocket,tickets,reason,detail,change,refresh,bank,leave){VoucherReview=review};
     }
 }

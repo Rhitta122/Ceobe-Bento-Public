@@ -220,6 +220,15 @@ public sealed partial class Shell
                 Button Control(string key)=>All<Button>(root).FirstOrDefault(b=>AutomationProperties.GetName(b)==key)??throw new InvalidOperationException("找不到按钮 "+key);
                 void Tap(string key){root.Measure(new Size(1366,768));root.Arrange(new Rect(0,0,1366,768));root.UpdateLayout();var b=Control(key);Check(b.IsEnabled&&b.ActualWidth>0&&b.ActualHeight>0,"可用入口 "+key);b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
                 Check(skin.Id==topic&&win.OnHome,"启动入口");
+                if(args.Contains("decisions13")){
+                    RouteDecisionChecks13.Check(Check);
+                    ShopFixChecks13.Run(Check);
+                    win.CheckShopFix13(Check);
+                    win.CheckMarketSwitch13(Check);
+                    PickDecision13Checks.Run(Check);
+                    DecisionChecks13.Run(Check);
+                    win.Close();continue;
+                }
                 if(args.Contains("story-slide")){if(Catalog.Sarkaz)win.CheckStorySlide(Check,Paint,Page);win.Close();continue;}
                 if(args.Contains("statement")){win.CheckStatement(folder,Check,Paint,Page,Tap);win.Close();continue;}
                 if(args.Contains("notices")){win.CheckNotices(Check,Page,Tap);win.Close();continue;}

@@ -247,7 +247,7 @@ public sealed partial class Shell {
             var selected=other?route.Alternate??route.Main:route.Main;
             int visibleGoal=route.Goal.Want.Length==1?Array.IndexOf(KeyNodes.Names,route.Goal.Want[0]):-1;
             var shortcut=editing?null:route.ToVisible;
-            bool explicitPin=shortcut!=null&&routeOption is >=2 and <=5;
+            bool explicitPin=shortcut!=null&&route.LeadWithTarget(routeOption);
             bool direct=explicitPin&&!full,treeCostShown=false;
             if(direct)selected=shortcut!.Route;
             if(shortcut!=null){
@@ -258,7 +258,7 @@ public sealed partial class Shell {
                 },true,true,26,6);
                 show.ToolTip=Position(dest.To)+"\n"+shortcut.Route.Plan+"\n"+shortcut.Route.Bill(budget);
                 box.Children.Add(Pair(show,T("至少 "+shortcut.Need+" 点",12,Mint,true,M(0,4))));
-                box.Children.Add(WrapText(direct?"金线只算到目标，后续连线另核。":"目标另有走法，后续连线需核对。",12,Sub,M(0,3,0,4)));
+                box.Children.Add(WrapText(route.Scope(direct),12,Sub,M(0,3,0,4)));
             }
             else if(learnMaps&&!editing&&!other&&!run.Done&&run.Difficulty==15&&routeOption is >=2 and <=5&&
                !(routeOption==3&&run.MerchantGone)&&
@@ -359,8 +359,7 @@ public sealed partial class Shell {
             }
             string goalNote=treeCostShown?route.Goal.Note.Replace(SamiRoute.TreeEntryNote,""):route.Goal.Note;
             if(goalNote!="")box.Children.Add(WrapText(goalNote,12,Ink,M(0,4)));
-            string explain=direct?route.ToVisibleNote:other&&route.Alternate!=null?route.AlternateNote:route.Note;
-            if(shortcut!=null)explain=explain.Replace(SamiRoute.NoTarget,"");
+            string explain=route.Explanation(direct,other);
             if(explain!=""){
                 box.Children.Add(MapRule(7));
                 box.Children.Add(WrapText(explain,13,Skin.Dim,M(0,0,4,2)));

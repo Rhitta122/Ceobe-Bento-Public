@@ -169,6 +169,27 @@ public static partial class RoutePlanner
             layer=Beam(g,next,lim.Width,lim);
         }
         if(best==null)return new(new(Stop.None,Array.Empty<Move>(),0,0,0,0),null,limited,trials,"disconnected");
+        if(DecisionReview.On(6,DecisionReview.Task.Route)){
+            var original=best.Value;
+            if(!Unroll(original).ReachesExit||e.Reroll||e.Mode==Intent.Rush||e.Rescue)
+                DecisionReview.Skip(6,DecisionReview.Task.Route,"exit-or-intent-protected");
+            else{
+                // The beam still determines reachability. Only compare checked exits grouped
+                // by actual first move. Preserve selected objectives and confirmed reserves.
+                var available=new List<Choice>{original};
+                available.AddRange(options.Values.Where(v=>!ReferenceEquals(v.N,original.N)));
+                DecisionReview.Path(6,available,v=>Rank(v.End,e)==Rank(original.End,e)&&
+                    v.N.K.Fog==0&&(v.N.K.Targets&original.N.K.Targets)==original.N.K.Targets&&
+                    (e.Reserve<=0||v.N.K.Coins>=e.Reserve)&&
+                    (e.Mode!=Intent.Preserve||v.N.Fights<=original.N.Fights),v=>{
+                        var path=Unroll(v);
+                        return new(string.Join("/",path.Steps.Select(m=>$"{m.To}:{m.Land}:{m.Slot}")),
+                            "walk",path.Steps.Sum(m=>m.Price),v.Score,v.N.K.Coins,
+                            Risk:v.N.Fights,Energy:v.N.K.AP,Detail:string.Join("/",path.Steps.Select(m=>m.Kind)));
+                    },e.Mode.ToString(),e.Floor,limited);
+                best=available[0];
+            }
+        }
         var primary=Unroll(best.Value);
         Journey? backup=null;
         if(quickest!=null && Rank(quickest.Value.End,e)==Rank(best.Value.End,e) && quickest.Value.N!=best.Value.N)

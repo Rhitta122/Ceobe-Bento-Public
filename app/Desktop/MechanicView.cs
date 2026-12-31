@@ -5,6 +5,7 @@ public sealed partial class Shell {
     // Everything below belongs to one view of one shelf. Neither visiting the
     // page nor changing its controls mutates the Run, equipment or wallet.
     UIElement ReviewMechanic(MarketFrame active,MechanicSheet sheet,Func<bool> valid,Action close){
+        var run=active.Owner;
         var prompt=sheet.Mode==MechanicMode.ConfirmRefresh?sheet.Roll:null;
         var top=Pair(T("黄商店   /   "+(active.Paused?"上次货架":active.File?"截图试算":prompt!=null?"刷新前核账":"零件比价"),19,Ink,true),
             Named(Pill("返回藏品",close,false,true,30),"返回黄商店前页"));
@@ -109,7 +110,9 @@ public sealed partial class Shell {
                 var q=ready?ForestMarketHints.ForRun(run,part.name,kind,item.Ask,
                     new ForestMarketHints.Context(cash,keep,free,bag,(ForestMarketHints.Goal)goal,reachable==item.Cell,
                         engine,natural,LunchCoach.Black&&!run.Done){
-                        RefreshFee=sheet.Refresh,Hope=LunchCoach.Hope(run),KeepHope=LunchCoach.Read(run).ReserveHope
+                        // The original reading only seeds the editor. Clearing the field
+                        // explicitly withdraws the quote, even after reconfirmation.
+                        RefreshFee=refresh,Hope=LunchCoach.Hope(run),KeepHope=LunchCoach.Read(run).ReserveHope
                     }):null;
                 var (rank,label,color)=q?.Choice switch {
                     ForestMarketHints.Verdict.Prefer=>(0,"优先考虑",Mint),

@@ -370,7 +370,15 @@ public static class RelicLadder
             .ThenBy(x=>x.Pick.Entry.Price).ThenBy(x=>x.Pick.Entry.Candidate.Item.Id,StringComparer.Ordinal)
             .ToArray();
         if(hopeGap is int gap&&compare)ForThisTicket(shelf,ranked,gap);
-        return compare&&dropsOnly?FreeTies(shelf,ranked):ranked;
+        if(!compare||!dropsOnly)return ranked;
+        ranked=FreeTies(shelf,ranked);
+        if(DecisionReview.On(shelf.Scene.Theme,DecisionReview.Task.Reward)){
+            bool distinctInput=hopeGap==null&&options.Length is >=2 and <=12&&
+                options.All(x=>x.Confirmed&&x.Price==0&&!x.RequiredForGoal)&&
+                options.Select(x=>x.Candidate.Item.Id).Distinct().Count()==options.Length;
+            DecisionReview.Drop(shelf,plan,ranked,distinctInput&&options.Length==ranked.Length);
+        }
+        return ranked;
     }
 
     public static Line[] Catalog(RelicShelf shelf,int? hopeGap=null,Growth[]? growth=null,RelicOutlook? plan=null)

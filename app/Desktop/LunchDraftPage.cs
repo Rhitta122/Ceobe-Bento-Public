@@ -92,6 +92,7 @@ public sealed partial class Shell
         names.MaxLength=rental?540:Math.Max(540,Meal.TicketLimit*(BG.Actors.Keys.Max(k=>k.Length)+5)+8);
         string comment=game?"点「加人」选择，点每人的价格可改价、改标记或移除。":rental?"只填当前名单，名字后用 = 标实际锭价。下方可逐人改价。":
             "名字用空格分开。* 临招，+ 直升，= 后填实价。进阶券以「进阶券 」开头。";
+        if(Meal.Black&&lunchKind==Meal.Voucher.Normal)comment+=" 姓名后可加 @等级，再填实价。例 骋风@60=0。等级供核对与免费备选比较，不改排序。";
         System.Windows.Controls.TextBlock caption=WrapText(comment,12,Skin.Dim,M(0,5,0,6));
         HopeBudget.Aim aim=new(),saved=new();
         bool verifyBalance=false,contact=false;
@@ -201,7 +202,7 @@ public sealed partial class Shell
             void RenderQuote(Meal.Quote q){
                 bool pending=verifyPrices&&q.Spend&&!q.Quoted;
                 var tone=q.Spend&&!pending?Skin.Accent:Skin.Second;
-                var label=T((ReferenceEquals(q,beneficiary)?"目标 · ":"")+q.Verb+"   "+q.Name,16,tone,true);
+                var label=T((ReferenceEquals(q,beneficiary)?"目标 · ":"")+q.Verb+"   "+q.Name+(q.Ticket.Level is int level?" · Lv."+level:""),16,tone,true);
                 label.Uid="留希望 · 排列 "+q.Name;
                 if(beneficiary!=null)label.ToolTip=ReferenceEquals(q,beneficiary)?"本次点名置顶。券面和原始评分没变。":"按原队伍顺序，保留整笔目标预算。";
                 var stamp=lunchQuote;
@@ -372,6 +373,7 @@ public sealed partial class Shell
         names.KeyDown+=(_,ev)=>{if(ev.Key==System.Windows.Input.Key.Enter){ev.Handled=true;Refresh();}};
         config.Children.Add(MarginOf(LunchButton("读券面",()=>_=ReadLunch(game,true,caption),false,"参谋 · 读券面"),M(4,0)));
         var intro=V(config,Gap(6),Pair(names,compare),caption);
+        UIElement? pendingSheet=null;
         if(LiveCard is {Ticket:true} card){
             var use=LunchButton(card.Rental?"试算雇佣":"采用此券",()=>{
                 if(!SameCard(card)){caption.Text="券面已过期，请重读。";return;}
@@ -384,20 +386,27 @@ public sealed partial class Shell
                     lunchQuote=string.Join(" ",card.Names);LunchRefresh(game);return;
                 }
                 if(rental){caption.Text="当前是普通招募券，请先切回对应券种。";return;}
-                names.Text=string.Join(" ",card.Names);lunchQuote=names.Text;
-                caption.Text="已替换比较名单。按点选前的希望核对。先看招募或进阶，再填实价、临招与直升。";Refresh();
+                bool normal=Meal.Black&&lunchKind==Meal.Voucher.Normal;
+                var accepted=normal?VoucherDraft.Ordinary(card):card.Names;
+                bool omitted=accepted.Length!=card.Names.Length;
+                if(omitted&&accepted.Length==0){caption.Text="本页需单独核对，原名单未动。临招和进阶用「逐个核」，同名形态用「加人」。";return;}
+                names.Text=string.Join(" ",lunchKind==Meal.Voucher.Normal?accepted.Select(card.Candidate):accepted);lunchQuote=names.Text;
+                if(omitted){caption.Text="已跳过特殊人选。临招和进阶用「逐个核」，同名形态用「加人」。请核实价。";Refresh();return;}
+                caption.Text=card.Training.Count>0&&lunchKind==Meal.Voucher.Normal?"请核对姓名与 @等级，再填实价。例 骋风@60=0。级别不清可删去 @数字。":"已替换比较名单。按点选前的希望核对。先看招募或进阶，再填实价、临招与直升。";Refresh();
             },true,card.Rental?"参谋 · 试算雇佣":"参谋 · 采用此券");
             string prefix=card.Rental?"一战雇佣 · "+(card.Count is int left?"余 "+left+" 次":"次数待核")+"，请另填锭价。":"候选   ";
-            var evidence=T(prefix+string.Join("、",card.Names),13,Skin.Accent,false,M(8,5));
-            evidence.ToolTip=string.Join("、",card.Names);
+            var evidence=T(prefix+card.Details,13,Skin.Accent,false,M(8,5));
+            evidence.ToolTip=card.Details+(card.Training.Count==0?"":" · 仅当前券面，等级待核，不代表精英阶段或专精。");
             var offers=WrapText(evidence.Text,13,Skin.Accent,M(8,5));offers.ToolTip=evidence.ToolTip;
-            intro.Children.Add(WatchTicketRow(Left(use,PickArt.People(card.Names,offers)),game));
+            var row=CandidateRow(game,card,Left(use,PickArt.People(card.Names,offers)),names,caption,Refresh);
+            if(Meal.Black&&!card.Rental&&lunchKind==Meal.Voucher.Normal&&(card.Page.Length>0||card.Promotions.Length>0))pendingSheet=row;
+            else intro.Children.Add(row);
         }
         if(settings.TeamOnly){
             intro.Children.Add(LunchButton("改用本局已招名单",()=>LunchSet(game,s=>s.TeamOnly=false),true));
         }
         Refresh();
-        waveHost.Children.Add(LunchBlock(Area(intro,Scroll(list)),LunchGaps(game,view),57));
+        waveHost.Children.Add(LunchBlock(Area(intro,Scroll(pendingSheet==null?list:V(pendingSheet,list))),LunchGaps(game,view),57));
         return waveHost;
     }
 }

@@ -9,6 +9,40 @@ internal static partial class LunchCoach
     // Spending 16 from 55 is not equivalent to finding a free wildcard.
     internal sealed record GateOffer(int? Before,int? After,string Advice){
         internal bool Saves=>After<Before;
+        internal P.Stock? Stock {get;init;}
+        internal int Price {get;init;}
+        internal P.Bounds Limits {get;init;}
+    }
+    internal sealed record GateComparison(bool Prefer,string Lead,string Detail);
+    // Compare the same opening wallet three ways. No unclaimed rebate, hope,
+    // ticket or future drop can finance a payment or cover a repair here.
+    internal static GateComparison CompareGate(GateOffer offer,int regular,bool urgent,bool voucher,
+        bool alreadyIncluded,string loss){
+        const string name="安玛的爱";
+        if(alreadyIncluded)return new(false,"","常规方案已含安玛的爱，不再加价。");
+        if(offer.Stock is not {Coins:int cash} stock||offer.After is not int after||
+            regular<0||regular>cash||offer.Price<=0)return new(false,"","");
+        if(voucher)return new(false,"","先核同店券与招募开销。单买试算不含券价及招募消耗，不连算。");
+        bool prefer=offer.Saves&&!urgent&&loss==""&&offer.Limits.Check()=="";
+        string lead=prefer?"四结局    /    战力够，先比安玛的爱":"";
+        if(regular==0)return new(prefer,lead,loss.Trim());
+        int left=cash-regular-offer.Price;
+        var alone=P.Ranked(stock with{Coins=cash-regular},offer.Limits)[0];
+        string note=$"只付常规 {regular} 锭，重构预计 {alone.Losses} 项负面。";
+        if(left<stock.HoldCoins){
+            note+=$"加上{name} {offer.Price} 锭，保留 {stock.HoldCoins} 锭后还差 {stock.HoldCoins-left} 锭，两案择一。";
+        }else{
+            var all=P.Ranked(stock with{Coins=left,Love=true},offer.Limits)[0];
+            note+=$"两案合付 {regular+offer.Price} 锭，余 {left} 锭，预计 {all.Losses} 项负面。";
+            if(all.Losses>after)
+                note+="合付会失去单买的减负效果，别把两案叠加。";
+            else if(all.Losses>=alone.Losses)
+                note+="再买安玛的爱不能少一项，先留钱。";
+            else note+="每笔后重读余额和库存，再核下一笔。";
+        }
+        if(urgent)note+="眼前需救急，先核常规首件。";
+        else if(prefer)note+="若须立刻补战力，改看常规方案。";
+        return new(prefer,lead,note+loss);
     }
     static string LoveFor(P.Allocation p)=>p.A==P.Pay.Love?"清污染":p.B==P.Pay.Love?"修设施":"供能";
     static int Lost(P.Allocation p)=>(p.A==P.Pay.Loss?1:0)|(p.B==P.Pay.Loss?2:0)|(p.C==P.Pay.Loss?4:0);
@@ -57,7 +91,7 @@ internal static partial class LunchCoach
                 choice="买后不够另付 50 锭。不买则"+limits.Label(a)+"。买后若用爱替代"+LoveFor(swap)+"，改为"+limits.Label(swap)+"。"+verdict;
             }
         }else choice="没减少负面件数。若只为修门，先留钱或补当前缺口。";
-        return new(a.Losses,b.Losses,brief+choice);
+        return new(a.Losses,b.Losses,brief+choice){Stock=s,Price=price.Value,Limits=limits};
     }
     internal static GateOffer? LoveOnShelf(Run r,Stall shelf,int reserved=0){
         if(!Catalog.Sami||r.Done||shelf.Short||shelf.ButtonUnknown||!EndingRoute.Selected(r).Contains(4)||r.Floor is <1 or >8||

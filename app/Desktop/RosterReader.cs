@@ -155,6 +155,15 @@ internal static partial class RosterReader {
     internal const string LoadingView="作战载入";
     internal const string AssistantView="助手界面";
     internal record Result(string Source,string[] Names,bool Eligible) {
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal VoucherLevels.Seen[] ReviewCards{get;init;}=Array.Empty<VoucherLevels.Seen>();
+        internal int UnnamedFree{get;init;}
+        internal string FreeSpots{get;init;}="";
+        internal int[] CheckFreeRows{get;init;}=Array.Empty<int>();
+        internal string[] VisiblePromotions{get;init;}=Array.Empty<string>();
+        internal int UnreadPromotions{get;init;}
+        internal string[] SupplementaryHints{get;init;}=Array.Empty<string>();
+        internal IReadOnlyDictionary<string,int> Training{get;init;}=new Dictionary<string,int>();
         internal int? HireSeats{get;init;}
         internal string? HireName{get;init;}
         internal bool Contact=>Source is HireView or HireNotice;
@@ -294,12 +303,41 @@ internal static partial class RosterReader {
     }
     internal static async Task<Result> ReadFrame(BitmapSource image,Box[] words,bool manual){
         var stamp=SquadGrid.Mark(image);
+        // A centred wide recording has the same five-row badge as the
+        // compact ticket, with a different horizontal origin. Remove just
+        // that box before any name votes. A real matching card stays visible.
+        if(Catalog.Topic=="blackflow"){
+            var revised=WithoutWideBadge(words,image.PixelWidth,image.PixelHeight);
+            if(!ReferenceEquals(revised,words)&&Identify(words,image.PixelWidth,image.PixelHeight,manual) is {Source:"招募列表",Eligible:false}&&
+               Identify(revised,image.PixelWidth,image.PixelHeight,manual) is {Source:"招募列表",Eligible:false})
+                words=revised;
+        }
         var value=await ReadPanel(image,words,manual).ConfigureAwait(false);
         if(manual&&value.Source=="招募列表"){
             try{value=await ReadFittedTicket(image,words,value).ConfigureAwait(false);}
             catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){/* Keep direct candidates. */}
         }
+        if(Catalog.Topic=="blackflow"&&value.Source=="招募列表"&&!value.Eligible){
+            try{
+                value=await VoucherLevels.Read(image,words,value).ConfigureAwait(false);
+                value=await VoucherLevels.Review(image,words,value).ConfigureAwait(false);
+            }
+            catch(Exception e)when(e is not (OutOfMemoryException or OperationCanceledException)){/* No level on a failed visual check. */}
+        }
         return value with{Mark=stamp};
+    }
+    internal static Box[] WithoutWideBadge(Box[] words,int width,int height)
+    {
+        if(height<330||width/(double)height is <1.65 or >2.10)return words;
+        int panelWidth=(int)Math.Round(height*1.6);
+        double left=(width-panelWidth)*.5;
+        if(panelWidth<600||!words.Any(b=>b.x>=left&&b.x<left+.11*panelWidth&&Clean(b.text)=="技能")||
+            !words.Any(b=>b.x>left+panelWidth*.26&&b.y>.10*height&&b.y<.82*height&&Clean(b.text) is "招募" or "进阶"))return words;
+        var mapped=words.Select(t=>t with{x=t.x-left}).ToArray();
+        var keep=WithoutSkillBadges(mapped,panelWidth,height);
+        if(ReferenceEquals(keep,mapped))return words;
+        var present=keep.ToHashSet();
+        return words.Where((t,i)=>present.Contains(mapped[i])).ToArray();
     }
     // A lock badge belongs to the details pane, not the neighboring ticket.
     // Remove only that individual OCR box, never the same name on a card.

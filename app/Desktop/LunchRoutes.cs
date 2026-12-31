@@ -111,6 +111,7 @@ public sealed partial class Shell
         var adjust=Meal.Adjust(run,v,map);
         var lines=new List<AtlasLine>();
         string empty="检查当前位置、连线和本局余额。";
+        bool lowValue=false;
         var note=V(LunchHeading("SQUAD    /    沿途队伍",Meal.GapSummary(v),Meal.Preference(run,v)));
         if(v.Prep!=null)note.Children.Add(CounterPanel(v,game,true));
         if(!ReferenceEquals(v,planned))
@@ -120,7 +121,8 @@ public sealed partial class Shell
         if(Catalog.Sui&&map.Garden!=null)
         {
             bool inner=map.floor>8;
-            var choices=GardenPlan.Best(run,map,adjust);
+            var advice=GardenPlan.Compare(run,map,adjust);
+            var choices=advice.Choices;
             foreach(var x in choices.Take(4)){
                 var pt=map.nodes[x.First];
                 string title=GardenData.At(map,x.First);
@@ -140,7 +142,8 @@ public sealed partial class Shell
                         (x.Next<0?"到格后，按新亮起的路线继续。":"再看 "+x.Ahead(map))
                 });
             }
-            if(choices.Count==0)empty=inner?"检查入口、烛火与已点亮通路。未明格不会当作已通。":"检查当前位置、连线、票券与预留数量。";
+            if(choices.Count==0){empty=advice.Notice;lowValue=advice.Caution;}
+            else if(advice.Caution)note.Children.Add(WrapText(advice.Notice,13,Amber,M(0,5)));
             note.Children.Add(LunchLine("区域",inner?"岁兽残识只走亮路，核对烛火和伺烛客。":
                 "外层只看有 ×3 标记的纵移。实际走过后再核下一列。"));
             note.Children.Add(LunchLine("伺烛客",GardenPlan.Active(run,true).Length+" 人可用"));
@@ -154,6 +157,7 @@ public sealed partial class Shell
                 var later=plan.Steps.Skip(1).Select(z=>z.Caption(map)).ToArray();
                 string detail=later.Length>0?"再看   "+string.Join("  →  ",later):plan.First.Reason;
                 if(detail==plan.First.Caption(map))detail="";
+                detail=options.WithLimit(detail);
                 string meter=plan.Steps.Length+" 步    /    "+(plan.Outlay==0?"无需构想":"至少 "+plan.Required(options.Reserve)+" 缕构想");
                 lines.Add(new(plan.First.Index,plan.PendingFrom(map)>=0?"费用待核":"构想支出",plan.Account(options.Reserve)+"  "+plan.Verification(map,options.Reserve),
                     detail,meter,plan.First.Caption(map),"纵移看价签    ·    刷新与事件分开扣费    ·    点格核对图标",
@@ -166,11 +170,12 @@ public sealed partial class Shell
                         (plan.Events>0?"事件 −"+plan.Events+"   ":"")+(plan.Outlay==0?"无需构想":"最低 "+plan.Required(options.Reserve)+" 缕")
                 });
             }
-            if(lines.Count==0)empty=options.Summary(map);
+            if(lines.Count==0)empty=options.WithLimit(options.Summary(map));
             if(Meal.WishHeld(run))note.Children.Add(WishPreview());
             note.Children.Add(LunchLine("负荷","纵移与刷新分开结算，已预留 "+options.Reserve+" 缕构想。"));
             if(options.Paths.Take(3).Any(p=>p.Steps.Any(m=>m.Node==6&&m.Roll==null)))note.Children.Add(DispatchPreview(planned,true));
-            foreach(var s in options.Warnings.Take(2))note.Children.Add(WrapText(s,13,Skin.Second,M(0,3)));
+            foreach(var s in options.OtherWarnings(lines.Count==0?options.Summary(map):""))
+                note.Children.Add(WrapText(s,13,Skin.Second,M(0,3)));
         }
         else if(Catalog.Sami&&map.template=="sami")
         {
@@ -178,11 +183,15 @@ public sealed partial class Shell
                 SamiRoute.CanCompare(map)?SamiRoute.Entrances:-1;
             var (n,verified)=SignalFor(map);
             int? budget=SignalMeter.Budget(run,map,n,verified);
-            var routes=SamiRoute.Solve(map,run,MemoryFor(map),start,routeRun==run.Id?routeOption:0,budget,learnMaps,null,adjust);
-            foreach(var path in new[]{routes.Main,routes.Alternate}.OfType<SamiRoute.Path>()){
+            int option=routeRun==run.Id?routeOption:0;
+            var routes=SamiRoute.Solve(map,run,MemoryFor(map),start,option,budget,learnMaps,null,adjust);
+            var readings=routes.Readings(option);
+            foreach(var reading in readings){
+                var path=reading.Route;
                 string status=path.Uncertain>0?"含 "+path.Uncertain+" 处待核，不作为已揭晓节点。":"按当前可见连线试算";
+                if(reading.Scope!="")status=reading.Scope+(path.Uncertain>0?status:"");
                 string meter=budget==null?"只走免费通路":"抗干扰 "+budget+" → "+path.Balance(budget.Value)+(path.Uncertain>0?"    /    待核 "+path.Uncertain:"");
-                lines.Add(new(path.First,routes.Goal.Label,path.Bill(budget),status,meter,path.Plan,
+                lines.Add(new(path.First,reading.Label+" · "+routes.Goal.Label,path.Bill(budget),status,meter,reading.Label+"  ·  "+path.Plan,
                     "金线为试算路线    ·    纵移与进树篱单独计费    ·    点格看线索",
                     path.Steps.Select(step=>step.To).ToArray(),(k,pick)=>{
                         var view=IceVisual(map);
@@ -190,6 +199,7 @@ public sealed partial class Shell
                         view.SelectSpot=n=>pick(map.nodes.IndexOf(n));return view;
                     }){
                     Agenda=Meal.IceRoad(run,map,path.Steps,budget),
+                    Explanation=reading.Explanation,
                     First=(path.Steps[0].Vertical?"纵移  ·  ":"前往  ·  ")+path.Steps[0].Name+(path.Steps[0].EnterTree?"（进迷境）":""),
                     Key="行程",Reading=path.Steps.Length+" 个落点    /    纵移 "+path.Vertical+" 次    /    进树篱 "+path.Entries+" 次",
                     Comparison=path.Steps.Length+" 步   ·   "+(path.Uncertain>0?path.Uncertain+" 处待核":"连线已知")+"   ·   "+path.CompareBill(budget)
@@ -197,15 +207,14 @@ public sealed partial class Shell
             }
             if(lines.Count==0)empty=routes.Note;
             note.Children.Add(LunchLine("抗干扰",Meal.Count(budget)+" 点。纵移和进树篱分别计费。"));
-            if(new[]{routes.Main,routes.Alternate}.OfType<SamiRoute.Path>().Any(p=>p.Steps.Any(step=>map.nodes[step.To].type==KeyNodes.Scout)))
+            if(readings.Any(p=>p.Route.Steps.Any(step=>map.nodes[step.To].type==KeyNodes.Scout)))
                 note.Children.Add(DispatchPreview(planned,true));
             if(routes.Goal.Note!="")note.Children.Add(WrapText(routes.Goal.Note,13,Skin.Second,M(0,5)));
-            if(lines.Count>0&&routes.Note!="")note.Children.Add(WrapText(routes.Note,13,Skin.Dim,M(0,5)));
         }
         else return LunchEmpty(game,v);
         note.Children.Add(Rule());note.Children.Add(LunchButton("回地图看连线",()=>LunchReturn(game),true));
         note.Children.Add(LunchButton("比较本局招募",()=>LunchTurn(game,1)));
         note.Children.Add(WrapText("使用当前记录。地图页单独试算的改线、刷新和未确认收入不带入。",12,Skin.Dim,M(0,6)));
-        return AtlasDesk(game,map,lines,note,empty,v);
+        return AtlasDesk(game,map,lines,note,empty,v,lowValue);
     }
 }

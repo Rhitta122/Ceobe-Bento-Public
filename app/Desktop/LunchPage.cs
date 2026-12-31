@@ -9,7 +9,7 @@ public sealed partial class Shell
     int lunchTab,lunchSpot=-1;
     long lunchRun=-1;
     string lunchTheme="";
-    string lunchMap="",lunchQuote="",lunchPerson="";
+    string lunchMap="",lunchPerson="";
     bool lunchSecond;
     Meal.Voucher lunchKind;
     int lunchSeats=3;

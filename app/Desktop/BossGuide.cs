@@ -223,7 +223,10 @@ internal static class BossGuide {
         return new(goal,needs,best.Key,picks,missing.ToArray(),unknown,teamOnly);
     }
 
-    internal record Ticket(string Name,bool Direct=false,bool Temporary=false,int? Price=null,bool AdvanceOnly=false);
+    internal record Ticket(string Name,bool Direct=false,bool Temporary=false,int? Price=null,bool AdvanceOnly=false){
+        internal int? Level {get;init;}
+        internal string Entry=>Level.HasValue?Name+"@"+Level.Value:Name;
+    }
     internal record Pick(Actor Person,Play Skill,int Cost,bool Promote,bool Direct,bool Temporary,
                          string[] Gains,string[] Lost,int Score,int? Budget,bool PriceSet){
         public TacticTrainer.Trace? Learning{get;init;}
@@ -255,10 +258,20 @@ internal static class BossGuide {
         foreach(var token in words.Skip(advance?1:0)){
             bool plus=token.StartsWith('+'),free=token.StartsWith('*');
             var split=(plus||free?token[1..]:token).Replace('＝','=').Split('=');
-            string name=Canon(split[0]);
+            var fields=split[0].Split('@');
+            string name=Canon(fields[0]);
+            int? observed=null;
+            if(fields.Length>1){
+                if(fields.Length!=2||advance||plus||free||Catalog.Topic!="blackflow"||
+                   !Actors.TryGetValue(name,out var actor)||fields[1].Length is <1 or >2||fields[1][0]=='0'||
+                   fields[1].Any(c=>c<'0'||c>'9')||!int.TryParse(fields[1],out int lv)||lv<1||lv>VoucherLevels.Max(actor.stars)){
+                    errors.Add(token);continue;
+                }
+                observed=lv;
+            }
             if(!Actors.ContainsKey(name)||split.Length>2||split.Length==2&&
                (!int.TryParse(split[1],out var p)||p<0||p>99||free&&p>0)){errors.Add(token);continue;}
-            var offer=new Ticket(name,plus,free,advance||free?0:split.Length==2?int.Parse(split[1]):null,advance);
+            var offer=new Ticket(name,plus,free,advance||free?0:split.Length==2?int.Parse(split[1]):null,advance){Level=observed};
             if(blocked.Contains(name))continue;
             if(list.TryGetValue(name,out var other)&&other!=offer){
                 errors.Add(name+"标记冲突");blocked.Add(name);list.Remove(name);continue;

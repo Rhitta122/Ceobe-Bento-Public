@@ -5,9 +5,23 @@ namespace Tide;
 
 public sealed partial class Shell
 {
+    static LunchCoach.GateComparison ShopGate(QuoteBoard q,LunchCoach.GateOffer gate,ShopChoice.Decision plan){
+        bool included=plan.First?.Pick.Entry.Candidate.Item.Name=="安玛的爱"||
+            plan.Second?.Pick.Entry.Candidate.Item.Name=="安玛的爱";
+        bool urgent=plan.First is {Rescue:true} or {Grade:RelicLadder.Band.T0};
+        int? money=q.Data.Scene.Coins;
+        string loss=gate.Price>0?ShopChoice.Loss(q.Data,money,money-gate.Price):"";
+        var result=LunchCoach.CompareGate(gate,plan.Price,urgent,plan.VoucherReview,included,loss);
+        int? combined=money-plan.Price-gate.Price;
+        if(!included&&!plan.VoucherReview&&plan.Price>0&&gate.Stock is {} s&&combined>=s.HoldCoins&&
+            ShopChoice.Loss(q.Data,money,combined) is {Length:>0} warning)
+            result=result with{Detail=result.Detail+"合付时"+warning.Trim()};
+        return result;
+    }
     // Scoped to a single reading. No setting, user cash or inventory is mutated.
     void CompareShelf(Border host,MarketFrame active,Func<bool> valid,Action close)
     {
+        var run=active.Owner;
         var snapshot=active.Quote;
         bool Live()=>valid()&&ReferenceEquals(active.Quote,snapshot)&&
             !snapshot.Short&&!snapshot.Detail&&!LunchCoach.ChainLocked(run);
@@ -15,7 +29,7 @@ public sealed partial class Shell
             if(!Live())return;
             UIElement? comparison=null;
             bool Visible()=>Live()&&comparison!=null&&ReferenceEquals(host.Child,comparison);
-            var q=QuoteShop(snapshot);
+            var q=QuoteShopFor(run,snapshot);
             var plan=MarketDecision(active,q);
             var first=plan.First?.Pick.Entry;
             var next=plan.Second?.Pick.Entry;
@@ -34,16 +48,24 @@ public sealed partial class Shell
                 (plan.VoucherReview?"先付这一笔":next==null?"只买这一件":"两件均按当前价")+
                 "   /   花 "+plan.Price+" 锭   /   余 "+plan.Remaining+" 锭   /   至少留 "+plan.Keep+" 锭";
             var gate=GateOnShelf(active,q);
-            bool preferGate=gate is {Saves:true}&&first==null;
-            if(gate!=null&&!preferGate)page.Children.Add(Line("重构","重构单买试算    /    "+gate.Advice+" 与常规方案分开算。",Skin.Accent));
+            var comparisonGate=gate==null?null:ShopGate(q,gate,plan);
+            bool preferGate=comparisonGate?.Prefer==true;
+            if(gate!=null&&!preferGate)page.Children.Add(Line("重构","重构单买试算    /    "+gate.Advice,Skin.Accent));
             var explanation=preferGate?
-                V(Line("选择","四结局    /    安玛的爱可少一项负面",Skin.Accent,19),
+                V(Line("选择",comparisonGate!.Lead,Skin.Accent,19),
                   Line("重构",gate!.Advice,Skin.Light,15),
-                  Line("理由","这笔只比较重构，没有预支后续收入。改走别的结局，或要先补当前战力，就重新比较。",Skin.Second)):
-                V(Line("选择",(gate==null?"":"只按当前战力    /    ")+plan.Reason,Skin.Accent,19),
+                  Line("理由","改走别的结局或需立即补强，改看常规方案。",Skin.Second)):
+                V(Line("选择",(gate==null?"":"常规方案    /    ")+plan.Reason,Skin.Accent,19),
                   Line("总价",budget,Skin.Light,15),Line("理由",plan.Detail,Skin.Light),Line("改选",plan.Switch,Skin.Dim,13));
             if(preferGate&&RelicBridge.Here.FirstOrDefault(i=>i.Name=="安玛的爱") is {} goalItem)
                 PickArt.Lead(explanation,PickArt.Relic(goalItem,54),2);
+            if(preferGate&&first!=null){
+                explanation.Children.Add(Line("常规","常规方案    /    "+plan.Reason,Skin.Light,15));
+                explanation.Children.Add(Line("总价",budget,Skin.Light));
+                explanation.Children.Add(Line("改选",plan.Detail+" "+plan.Switch,Skin.Dim,13));
+            }
+            if(comparisonGate is {Detail.Length:>0})
+                explanation.Children.Add(Line("合付",comparisonGate.Detail+" 只按现钱，不预支收入。",Skin.Second));
             if(first!=null&&!preferGate)
                 PickArt.Shelf(explanation,first.Candidate.Item,first.Price,next?.Candidate.Item,next?.Price);
             if(first!=null&&next!=null)

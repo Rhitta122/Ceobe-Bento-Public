@@ -811,9 +811,17 @@ public sealed partial class Shell {
         if(!ReferenceEquals(editedShelf,LiveMarket)||editedShelf.Seen!=repeatMark)
             throw new InvalidOperationException("重复读数不能延长报价时效");
         var second=marketRead with{Shop=panel with{Money=10,Rows=new[]{panel.Rows[2]}}};
-        Apply(second,false,false);shot("refresh",1600,900);
         Apply(second,false,false);
-        ok(LiveMarket is {CheckingCash:true,Quote.Money:null},"同一读数重复送达不确认动画余额");
+        if(!ReferenceEquals(reading,second)||LiveMarket is not {CheckingCash:true,Quote.Money:null} pendingShelf)
+            throw new InvalidOperationException("换货首帧必须等待复核");
+        shot("refresh",1600,900);
+        // Bound the age of the duplicate, not the time taken to render a PNG.
+        // A separate five-second test below checks that an old quote disappears.
+        var recent=DateTime.Now.AddMilliseconds(-500);
+        pendingShelf.Seen=recent;
+        Apply(second,false,false);
+        ok(LiveMarket is {CheckingCash:true,Quote.Money:null}&&ReferenceEquals(LiveMarket,pendingShelf)&&
+            pendingShelf.Seen==recent,"同一读数重复送达不确认动画余额");
         Apply(second with{Shop=second.Shop! with{Money=9}},false,false);
         ok(LiveMarket is {CheckingCash:true,Quote.Money:null},"换货后扣款中间数仍不报价");
         var now=Environment.TickCount64;

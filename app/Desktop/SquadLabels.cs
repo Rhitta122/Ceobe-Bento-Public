@@ -106,6 +106,46 @@ internal static class SquadLabels {
         if(sorted.Length<2)return new("",0,0,"");
         return new(sorted[0].Key,Math.Round(sorted[0].Value,3),Math.Round(sorted[0].Value-sorted[1].Value,3),sorted[1].Key);
     }
+    // A good full-line correlation may be dominated by one glyph. Require
+    // each half to defeat names with a different corresponding character.
+    // Keep all alternatives, including those with a different first character.
+    internal static async Task<bool> BothEnds(byte[] gray, int stride,int x,int y,int len,string name)
+    {
+        if(name.Length!=2||name.Any(c=>c<0x4e00||c>0x9fff)||
+           len is <26 or >32||stride<=0||x<1||x+len+7>stride||y<0||y+20>gray.Length/stride)return false;
+        for(int i=len;i<len+6;i++){
+            int n=0;
+            for(int j=2;j<18;j++)if(gray[(y+j)*stride+x+i]>=112)n++;
+            if(n>1)return false;
+        }
+        int count=0;
+        var fonts=await FontSet.Value.ConfigureAwait(false);
+        foreach(int cut in new[]{100,128,156}){
+            var q=Raster(gray,stride,x,y,len,20,"",cut);
+            if(q==null||q.Vec.Length!=360||q.Aspect is <1.65 or >2.4)continue;
+            bool passed=true;
+            for(int side=0;side<2;side++){
+                double expected=-1,next=-1;
+                foreach(var z in fonts){
+                    if(z.Name.Length!=2||z.Vec.Length!=360)continue;
+                    double a=0,b=0,v=0;
+                    for(int j=0;j<10;j++){
+                        int l=36*j+side*18;
+                        for(int t=l;t<l+18;t++){
+                            double e=q.Vec[t],f=z.Vec[t];a+=e*e;b+=f*f;v+=e*f;
+                        }
+                    }
+                    if(a<.16||b<.16)continue;
+                    v/=Math.Sqrt(a*b);
+                    if(z.Name==name)expected=Math.Max(v,expected);
+                    else if(z.Name[side]!=name[side])next=Math.Max(v,next);
+                }
+                if(expected<.75||next<=0||expected-next<.045){passed=false;break;}
+            }
+            if(passed&&++count>=2)return true;
+        }
+        return false;
+    }
     // The common prefix overwhelms an ordinary full-label vote for a reserve
     // operator. Keep full-name evidence and independently check the role.
     // No role is inferred from a voucher class or from the selected sidebar.
@@ -124,6 +164,24 @@ internal static class SquadLabels {
             printed=true;
         }
         if(!printed)return false;
+        return await Suffix(g,w,left,y,len,height,vote,Family).ConfigureAwait(false);
+    }
+    // A short local read can miss one character of the prefix. Never mend
+    // a suffix by guessing its job. Both the complete and suffix templates
+    // must agree and at least one OCR crop must end with the exact job.
+    internal static async Task<bool> ReviewTail(byte[] g,int w,int left,int y,int len,Vote vote,string[] reads){
+        static bool Family(string s)=>s.Length==7&&s.StartsWith("预备干员-",StringComparison.Ordinal);
+        if(!Family(vote.Name)||!Family(vote.Runner)||vote.Name==vote.Runner||vote.Score<.865||
+           !BossGuide.Actors.ContainsKey(vote.Name)||!BossGuide.Actors.ContainsKey(vote.Runner))return false;
+        string role=vote.Name[^2..];
+        if(!reads.Any(s=>s.Length>=6&&s.Contains("备干员")&&s.EndsWith(role,StringComparison.Ordinal)))return false;
+        foreach(string s in reads){
+            if(BossGuide.Actors.ContainsKey(s)&&s!=vote.Name)return false;
+            if(s.Length>=5&&BossGuide.Actors.Keys.Where(Family).Any(a=>a!=vote.Name&&s.EndsWith(a[^2..],StringComparison.Ordinal)))return false;
+        }
+        return await Suffix(g,w,left,y,len,20,vote,Family).ConfigureAwait(false);
+    }
+    static async Task<bool> Suffix(byte[] g,int w,int left,int y,int len,int height,Vote vote,Func<string,bool> Family){
         var set=await FontSet.Value.ConfigureAwait(false);
         var choices=BossGuide.Actors.Keys.Where(Family).ToHashSet();
         if(choices.Count<5)return false;

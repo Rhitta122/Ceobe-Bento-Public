@@ -20,7 +20,8 @@ internal static class GardenFuel
     }
     internal static Plan[] Options(Run r,int? fire,int target){
         if(fire is not >0||target is <1 or >6||r.Done||r.Floor!=10)return Array.Empty<Plan>();
-        var offers=GardenMarket.Choices(r).ToDictionary(x=>x.Kind);
+        var choices=GardenMarket.Choices(r);
+        var offers=choices.ToDictionary(x=>x.Kind);
         var gold=offers[GardenMarket.Gold];var tickets=offers[GardenMarket.Ticket];
         var shields=offers[GardenMarket.Shield];var life=offers[GardenMarket.Life];
         int maxGold=Math.Min(target,(GardenMarket.Budget(r).Spendable??0)/gold.Price);
@@ -37,8 +38,9 @@ internal static class GardenFuel
             if(n>=2&&surplus>=1||n==1&&surplus>=gold.Net||surplus>=2)continue;
             ready.Add(new(t*tickets.Price,n*gold.Price,s*shields.Price,l*life.Price,visits,net));
         }
+        bool keep=GardenMarket.KeepGold(r,choices);
         return ready.OrderBy(z=>z.Life).ThenBy(z=>z.Shields).ThenBy(z=>z.Visits)
-            .ThenBy(z=>z.Tickets).ThenBy(z=>z.Gold).ToArray();
+            .ThenBy(z=>keep?-z.Tickets:z.Tickets).ThenBy(z=>z.Gold).ToArray();
     }
 }
 public sealed partial class Shell

@@ -341,9 +341,10 @@ public sealed partial class Shell {
         else if(preview)caption="行商  ·  货架待核  ›";
         else if(hudMarket==null&&!frame.Panel.OnlyForCheck){
             var board=QuoteShop(frame.Quote);
-            var pick=MarketChoice(frame,board);
+            var pick=MarketFirst(frame,board,out var decision);
             if(frame.Loot&&!board.Locked)caption=pick==null?"战后 0 锭  ·  核对  ›":"战后先看  "+pick.Pick.Entry.Candidate.Item.Name+"  ›";
-            else if(GateOnShelf(frame,board) is {Saves:true})caption="重构减负  ·  比价  ›";
+            else if(GateOnShelf(frame,board) is {Saves:true} gate&&
+                (decision==null||ShopGate(board,gate,decision).Prefer))caption="重构减负  ·  比价  ›";
             else if(pick!=null){
                 var name=pick.Pick.Entry.Candidate.Item.Name;
                 if(name.Length<=10)caption="优先看  "+name+"  ›";
@@ -501,7 +502,8 @@ public sealed partial class Shell {
         internal int? Hope {get;init;}
         internal bool Locked {get;init;}
     }
-    QuoteBoard QuoteShop(Stall shop){
+    QuoteBoard QuoteShop(Stall shop)=>QuoteShopFor(run,shop);
+    static QuoteBoard QuoteShopFor(Run run,Stall shop){
         var view=LunchCoach.Diagnose(run,LunchCoach.Target(run));
         var data=RelicBridge.View(run,view);
         // A screenshot balance is valid just for this quote. Never write back to the run.
@@ -549,15 +551,65 @@ public sealed partial class Shell {
         }
         return true;
     }
+    // Display the opportunity cost of two distinct, unconditional effects. Do not
+    // infer deployment limits from roster size or treat a larger limit as a purchase.
+    static ShopChoice.Decision SeatNote(MarketFrame frame, QuoteBoard board, ShopChoice.Decision plan)
+    {
+        var shop=frame.Quote;
+        var data=board.Data;
+        if(!LunchCoach.Black || data.Scene.Theme!=6 || frame.Topic!=Catalog.Topic || data.Missing.Length!=0 ||
+           frame.Paused || frame.Loot || frame.CheckingCash || frame.Estimate!=null || frame.Owner.Done ||
+           frame.Owner.Stage!=null || !string.IsNullOrEmpty(LunchCoach.Read(frame.Owner).Target) || LunchCoach.Read(frame.Owner).Stale || board.Locked ||
+           shop.Short || shop.ButtonUnknown || shop.Trading || shop.Framed || shop.Detail ||
+           shop.TabObscured || shop.CheckLabels || shop.PendingLabels.Length!=0 || shop.BottomMasked!=0 ||
+           shop.SellNotice!=null || shop.Confirmation!=null || shop.Mechanic!=null || shop.AwaitingPrices ||
+           shop.Money is not int cash || cash!=data.Scene.Coins || board.Hope is not int hope || hope<board.HoldHope ||
+           plan.First is not {} first || plan.Second!=null || plan.VoucherReview || plan.Gain!=0 ||
+           plan.Remaining!=cash-plan.Price || plan.Remaining<plan.Keep || plan.Keep!=data.Reserve ||
+           shop.Rows.Length!=board.Lines.Length || board.Lines.Length is <2 or >12 ||
+           shop.Rows.Any(z=>z.Sold||z.Price is not (>0 and <=999)) ||
+           shop.Rows.Select(z=>z.Item.id).Distinct().Count()!=shop.Rows.Length ||
+           board.Lines.Any(x=>!x.Pick.Entry.Confirmed||x.Pick.Entry.RequiredForGoal||
+               !shop.Rows.Any(z=>z.Item.id==x.Pick.Entry.Candidate.Item.Id&&z.Price==x.Pick.Entry.Price)))return plan;
+        bool Ordinary(RelicLadder.Line line)=>
+            line.Grade==RelicLadder.Band.T2 && line.Pick.Priority==TeamRelics.Tier.Useful && MarketMargin.Priority(line) &&
+            !line.GoalReview && !line.ProjectedGrowth && !line.Minor && !line.Promotion && !line.Synergy &&
+            !line.Inspect && !line.Rescue && line.Pick.Entry.Candidate is { Stacks:null } c &&
+            c.Owners?.Length is not >0 && !data.Has(c.Item) && c.Item.Theme==6 && MarketMargin.Known(c.Item) &&
+            line.Pick.Entry.Price is int p && cash-p>=plan.Keep &&
+            !ShopChoice.LifeRisk(data,c.Item) && ShopChoice.Loss(data,cash,cash-p)=="";
+        // Require the exact reward and the positive global modifiers, without a
+        // validator, profession, duration or any other conditional mechanism.
+        static bool Stat(Benefit x,string name,decimal v)=>
+            x.Parts.Count(p=>p.key=="char_attribute_mul"&&p.blackboard.Length==1&&p.N(name)==v)==1;
+        static bool Carry(Benefit x)=>x.Parts.Length==4 &&
+            x.Parts.Any(p=>p.key=="immediate_reward"&&p.blackboard.Length==2&&
+                p.S("id")=="rogue_6_squad_capacity"&&p.N("count")==3) &&
+            Stat(x,"def",.07m)&&Stat(x,"atk",.07m)&&Stat(x,"max_hp",.07m);
+        static string Deploy(Benefit x)=>x.Parts.Length==2 &&
+            x.Parts.Any(p=>p.key=="level_char_limit_add"&&p.blackboard.Length==1&&p.N("value")==2)
+            ? Stat(x,"def",.1m)?"防御":Stat(x,"max_hp",.1m)?"生命上限":"":"";
+        if(!Ordinary(first)||first.Pick.Entry.Price!=plan.Price||!Carry(first.Pick.Entry.Candidate.Item))return plan;
+        var peers=board.Lines.Where(x=>x!=first && Ordinary(x) && x.Pick.Entry.Price<plan.Price)
+            .Select(x=>(item:x.Pick.Entry.Candidate.Item,p:x.Pick.Entry.Price!.Value))
+            .Where(x=>Deploy(x.item)!="").OrderBy(x=>x.p).ThenBy(x=>x.item.Id,StringComparer.Ordinal).ToArray();
+        if(peers.Length is <1 or >2)return plan;
+        string compare=string.Join("、",peers.Select(x=>x.item.Name+"（"+Deploy(x.item)+"+10%，"+x.p+" 锭）"));
+        return plan with{Switch="首选加 3 个携带位，不增加同时部署人数。若缺场上位置，可对照"+compare+
+            "，各加 2 个部署位。按单件比较，先核对编队上限和关卡限制。"};
+    }
     static ShopChoice.Decision MarketDecision(MarketFrame frame,QuoteBoard q){
         if(frame.Loot&&CanClaim(frame.Quote,q.Data.Scene.Theme)&&!q.Locked)
             return ShopChoice.AfterClear(q.Data,q.Lines,q.Hope,q.HoldHope,frame.Owner.Difficulty);
         var raw=frame.Estimate??new MerchantBudget.Shop(q.Data.Scene.Theme,frame.Quote.Money,q.Data.Reserve,Hope:q.Hope);
         var s=raw with{Cash=frame.Quote.Money,Reserve=q.Data.Reserve,Short=frame.Quote.Short||raw.Short,Locked=frame.Quote.ButtonUnknown||q.Locked||raw.Locked};
-        return ShopChoice.Decide(s,q.HoldHope,frame.LastShop,frame.CanInvest,q.Data,q.Lines);
+        return SeatNote(frame,q,ShopChoice.Decide(s,q.HoldHope,frame.LastShop,frame.CanInvest,q.Data,q.Lines));
     }
-    static RelicLadder.Line? MarketChoice(MarketFrame frame,QuoteBoard q)=>
-        frame.Quote.ButtonUnknown?null:frame.Quote.Detail?(q.Locked||frame.Quote.Short?null:q.Top):MarketDecision(frame,q).First;
+    static RelicLadder.Line? MarketChoice(MarketFrame frame,QuoteBoard q)=>MarketFirst(frame,q,out _);
+    static RelicLadder.Line? MarketFirst(MarketFrame frame,QuoteBoard q,out ShopChoice.Decision? decision){
+        decision=frame.Quote.ButtonUnknown||frame.Quote.Detail?null:MarketDecision(frame,q);
+        return decision?.First??(frame.Quote.Detail&&!frame.Quote.ButtonUnknown&&!q.Locked&&!frame.Quote.Short?q.Top:null);
+    }
     // A partial read can omit other cards, even when every recognised item is sold.
     static string? ShelfReadNotice(Stall shelf,int compared)=>compared!=0?null:
         shelf.Rows.Length>0&&shelf.Rows.All(r=>r.Sold)?"已读藏品均售罄，请核对其余格":"未读到可比较的藏品，请核对货架";
@@ -708,16 +760,16 @@ public sealed partial class Shell {
             var title=H(T(Skin.Name+"   /   "+(liveQuote.Detail?"购买确认":"行商货架"),19,Ink,true),
                 T(active.Paused?"已暂停  ·  上次货架  "+active.Seen.ToString("HH:mm:ss"):active.File?"截图试算":"窗口读取",13,active.Paused?Amber:Sub,false,M(15)));
             bool locked=LunchCoach.ChainLocked(run);
-            var pickNow=MarketChoice(active,q);
+            var pickNow=MarketFirst(active,q,out var decision);
             bool verify=liveQuote.ButtonUnknown;
             bool checking=active.CheckingCash&&!active.ManualMoney;
             bool pause=verify||liveQuote.Short||locked;
             bool loot=active.Loot&&!pause;
             bool singleQuote=Catalog.Sarkaz&&liveQuote.Detail;
-            var ticket=!pause&&!liveQuote.Detail&&!loot&&MarketDecision(active,q) is {VoucherReview:true} check?check:null;
+            var ticket=!pause&&!liveQuote.Detail&&!loot&&decision is {VoucherReview:true} check?check:null;
             var banner=verify?"购买按钮没读清，请先确认能否买入":
-                locked?"本战已经锁定，战后再核对":loot?MarketDecision(active,q).Reason:pickNow!=null?"优先看  "+pickNow.Pick.Entry.Candidate.Item.Name:
-                checking?"等待下一帧确认随身锭":ticket!=null?ticket.Reason:q.Top!=null&&!liveQuote.Detail?MarketDecision(active,q).Reason:
+                locked?"本战已经锁定，战后再核对":loot?decision!.Reason:pickNow!=null?"优先看  "+pickNow.Pick.Entry.Candidate.Item.Name:
+                checking?"等待下一帧确认随身锭":ticket!=null?ticket.Reason:q.Top!=null&&decision!=null?decision.Reason:
                 liveQuote.Short?"画面提示余额不足，先留钱":ShelfReadNotice(liveQuote,q.Lines.Length) is {} coverage?coverage:
                 liveQuote.Trading&&liveQuote.Rows.All(r=>r.Sold||r.Price==null)?"标价尚未读清，请露出完整价签后再读":
                 cash==null?"先核对余额":q.Lines.All(l=>l.Pick.Entry.Price==null)?(Catalog.Sui?"先核对标价和币种":"先核对标价"):
@@ -725,7 +777,9 @@ public sealed partial class Shell {
                 q.Lines.All(l=>l.Pick.Entry.Price>cash-hold)?(hold>0?"先留钱，保住预留":"本页商品超出余额"):
                 "本页先留钱，核对下一战缺口";
             var gate=locked?null:GateOnShelf(active,q);
-            if(gate is {Saves:true})banner="重构可少一项负面，先比安玛的爱";
+            var comparisonGate=gate!=null&&decision!=null?ShopGate(q,gate,decision):null;
+            if(comparisonGate is {Prefer:true})banner=comparisonGate.Lead;
+            else if(gate is {Saves:true}&&liveQuote.Detail)banner="重构可少一项负面，先比安玛的爱";
             var bar=Pair(WrapText(banner,19,Skin.Accent),T("余额 "+(cash?.ToString()??"待核")+
                 "   ·   预留 "+hold+"   ·   可用 "+(cash.HasValue?Math.Max(0,cash.Value-hold).ToString():"待核"),15,Ink,true));
             var head=V(Pair(title,Named(Pill("返回藏品",()=>{if(Visible())Exit();},false,true,32),"关闭购物建议")),Gap(8),bar,Gap(8),
@@ -749,17 +803,21 @@ public sealed partial class Shell {
                 list.Children.Add(Pair(WrapText(loot?"确认坎诺特离开后，规划路线时把后续行商当作空店。":"已打赢行商且商品全免，才按战后价格比较。",13,Skin.Second),key));
                 list.Children.Add(Gap(6));
             }
-            if(ticket!=null&&gate is not {Saves:true}){
+            if(ticket!=null){
                 var route=WrapText(ticket.Detail+" "+ticket.Switch,14,Skin.Second,M(0,0,0,8));
                 route.Uid="商店 · 同店券";list.Children.Add(route);
             }
-            if(loot&&MarketDecision(active,q) is {First:not null} order){
+            if(loot&&decision is {First:not null} order){
                 var guide=WrapText(order.Detail+" "+order.Switch,14,Skin.Second,M(0,0,0,8));
                 guide.Uid="降价 · 领用顺序";list.Children.Add(guide);
             }
             if(gate!=null){
-                var note=WrapText("四结局    /    "+gate.Advice+"  不含其他购物与途中支出。",14,gate.Saves?Skin.Accent:Skin.Second,M(0,0,0,6));
+                var note=WrapText("四结局    /    "+gate.Advice+"  不含其他购物与途中支出。",14,comparisonGate?.Prefer==true?Skin.Accent:Skin.Second,M(0,0,0,6));
                 note.Uid="重构 · 单买";list.Children.Add(note);
+                if(comparisonGate is {Detail.Length:>0}){
+                    var both=WrapText(comparisonGate.Detail+" 只按现钱，不预支收入。",14,Skin.Second,M(0,0,0,6));
+                    both.Uid="重构 · 合付";list.Children.Add(both);
+                }
             }
             host.CaptureEntry=null;
             host.ResumeEntry=draft=>{
@@ -803,7 +861,7 @@ public sealed partial class Shell {
                 var pick=line.Pick;var offer=pick.Entry;var item=offer.Candidate.Item;
                 int index=Array.FindIndex(liveQuote.Rows,x=>x.Item.id==item.Id);
                 bool focus=line==pickNow;
-                string sign=verify?"待核":focus&&loot?"领用顺序":focus?(gate is {Saves:true}?"常规比较 · ":"优先 · ")+line.Label:pause?"暂缓":line.Label;
+                string sign=verify?"待核":focus&&loot?"领用顺序":focus?(comparisonGate?.Prefer==true?"常规比较 · ":"优先 · ")+line.Label:pause?"暂缓":line.Label;
                 var color=focus?Skin.Accent:pause||line.Grade is RelicLadder.Band.Blocked or RelicLadder.Band.Risk?Amber:Ink;
                 var names=pick.People.Where(z=>z.Contributes).Select(z=>z.Name).Distinct().Take(5).ToArray();
                 var notes=names.Where(n=>!line.Reason.Contains(" · "+n+" ")).ToArray();

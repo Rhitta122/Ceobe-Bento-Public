@@ -141,8 +141,9 @@ public sealed partial class Shell
         return n==0?"已读全图，种类数量吻合。":"未明 "+n+" 格合计    "+string.Join("、",left)+"。不指定格位。";
     }
     void GardenAdvice(StackPanel side,Board b,bool game,Dictionary<int,Border> stops){
-        bool sky=b.floor>8;var g=b.Garden!;
-        var choices=GardenPlan.Best(run,b,LunchCoach.ForMap(run,b));
+        bool sky=b.floor>8;
+        var advice=GardenPlan.Compare(run,b,LunchCoach.ForMap(run,b));
+        var choices=advice.Choices;
         int selected=gardenNode>=0&&gardenNode<b.nodes.Count?gardenNode:-1;
         bool liveView=live!=null&&GardenFlow.SameView(live,b);
         string caption=example?"独立演示":liveView?"当前画面":gardenHold?"已锁定截图":"上次读图";
@@ -157,7 +158,6 @@ public sealed partial class Shell
         side.Children.Add(meter);
         side.Children.Add(GardenBandMenu(game));
         if(!sky)side.Children.Add(GardenTickets(game));
-        else if(GardenData.Candle(run,b)==null)side.Children.Add(WrapText("烛火未读清，先在本局资源里核对。",13,Amber,M(0,5)));
         if(GardenBand.Outline(run,b) is {Length:>0} info)side.Children.Add(WrapText(info,12,Skin.Second,M(0,5)));
         if(sky&&b.floor==10)side.Children.Add(WrapText(DeepRemainder(b),12,Skin.Second,M(0,7)));
         if(selected>=0){
@@ -199,9 +199,7 @@ public sealed partial class Shell
             }
         }
         side.Children.Add(Rule(10));
-        string? guard=run.Done?"结算后仅回看。":g.Notice||b.rewrite?"有改写提示，等待地图稳定。":!sky&&b.Here==null?"未定位当前格，先等画面停稳。":sky&&GardenData.Candle(run,b) is not >0?"需要确认剩余烛火。":null;
-        if(guard!=null)side.Children.Add(WrapText(guard,14,Amber));
-        else if(choices.Count==0)side.Children.Add(WrapText("还没有同时满足连线、费用和阵容条件的已知节点。",13,Sub));
+        if(choices.Count==0)side.Children.Add(WrapText(advice.Notice,13,Amber));
         else{
             if(Garden.Aim==GardenBand.Seek&&!sky){
                 string msg=GardenBand.Tier(run,b,choices[0]) switch{
@@ -229,7 +227,8 @@ public sealed partial class Shell
             }
         }
         side.Children.Add(Gap(7));
-        if(!sky&&b.Here is {} here){
+        if(choices.Count>0&&advice.Caution)side.Children.Add(WrapText(advice.Notice,13,Amber,M(0,5)));
+        if(!sky&&(choices.Count>0||advice.Caution)&&b.Here is {} here){
             int at=b.nodes.IndexOf(here);
             foreach(var edge in b.edges.Where(e=>e.Contains(at)&&GardenPlan.Side(b,e[0],e[1]))){
                 int i=edge[0]+edge[1]-at;

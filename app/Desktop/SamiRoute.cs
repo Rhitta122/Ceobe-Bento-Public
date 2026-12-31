@@ -101,10 +101,34 @@ internal static class SamiRoute {
             return new(start,legs,Value,Fog,Cost,depth,Targets,Risk);
         }
     }
+    internal sealed record Reading(Path Route,string Label,string Scope,string Explanation);
     internal record Result(Aim Goal,int? Budget,Path? Main,Path? Alternate,string Note,bool Tied,bool Depends,string AlternateNote=""){
         public bool Has=>Main!=null;
         internal SamiReach.Way? ToVisible{get;init;}
         internal string ToVisibleNote{get;init;}="";
+        internal bool LeadWithTarget(int option)=>ToVisible!=null&&option is >=2 and <=5;
+        internal string Scope(bool direct)=>direct?"只算到已见目标，后续连线另核。":
+            ToVisible!=null?"全段比较到最远可达列，可能绕过已见目标。":"";
+        internal string Explanation(bool direct,bool other){
+            string text=direct?ToVisibleNote:other&&Alternate!=null?AlternateNote:Note;
+            return ToVisible==null?text:text.Replace(NoTarget,"");
+        }
+        // Keep routes sharing a first move if the later branch or the hedge
+        // entry differs. Do not compare scores across different horizons.
+        internal Reading[] Readings(int option){
+            var rows=new List<Reading>();
+            void Add(Path? path,string label,bool direct=false,bool other=false){
+                if(path==null||rows.Any(x=>x.Route.From==path.From&&x.Route.Steps.Select(s=>(s.To,s.EnterTree))
+                    .SequenceEqual(path.Steps.Select(s=>(s.To,s.EnterTree)))))return;
+                rows.Add(new(path,label,Scope(direct),Explanation(direct,other)));
+            }
+            bool first=LeadWithTarget(option);
+            if(first)Add(ToVisible!.Route,"去目标",true);
+            Add(Main,ToVisible!=null?"全段参考":Tied?"同分 A":"主线");
+            Add(Alternate,Tied?"同分 B":"全段备选",other:true);
+            if(!first&&ToVisible!=null)Add(ToVisible.Route,"去目标",true);
+            return rows.ToArray();
+        }
     }
     internal static int? Budget(Run r){
         return int.TryParse(r.Balance("抗干扰指数"),out var value)&&value is >=0 and <=99?value:null;
@@ -418,7 +442,16 @@ internal static class SamiRoute {
         Path[] Rank(bool conservative)=>same.OrderByDescending(Gate).ThenByDescending(p=>p.Value-(conservative?24*p.Uncertain+p.Steps.Sum(s=>2*s.Options+s.SearchBonus):0))
             .ThenBy(p=>p.Risk).ThenBy(p=>p.Cost).ThenBy(p=>p.Uncertain).ThenByDescending(Forward)
             .ThenBy(p=>p.Steps.Length).ThenBy(p=>p.First).ToArray();
-        var rank=Rank(false);var best=rank[0];var sure=Rank(true)[0];
+        var rank=Rank(false);
+        if(Bento.Strategy.DecisionReview.On(3,Bento.Strategy.DecisionReview.Task.Route)){
+            var original=rank[0];
+            Bento.Strategy.DecisionReview.Path(3,rank,
+                p=>!low&&p.Uncertain==0&&p.Risk<=original.Risk&&Gate(p)==Gate(original)&&p.Targets>=original.Targets
+                    &&(p.Cost==0||budget.HasValue),
+                p=>new(string.Join("/",p.Ids)+(p.Entries>0?"/tree":""),"walk",p.Cost,p.Value,budget.HasValue?p.Balance(budget.Value):null,
+                    Risk:p.Risk,Detail:string.Join("/",p.Steps.Select(x=>x.Name))),goal.Label,b.floor);
+        }
+        var best=rank[0];var sure=Rank(true)[0];
         var alternate=rank.FirstOrDefault(p=>p.First!=best.First);
         // The current run may need one particular event, not just any
         // Fate. Never spend signal to leave its branch on a changing frame.

@@ -148,6 +148,7 @@
 !/app/Desktop/CrosspathChecks.cs
 !/app/Desktop/Crossroads.cs
 !/app/Desktop/DecisionChecks.cs
+!/app/Desktop/DecisionChecks13.cs
 !/app/Desktop/DecisionSheet.cs
 !/app/Desktop/DecisionView.cs
 !/app/Desktop/DeepChecks.cs
@@ -441,6 +442,8 @@
 !/app/Desktop/PantryPanel.cs
 !/app/Desktop/PassagePanel.cs
 !/app/Desktop/PickArt.cs
+!/app/Desktop/PickDecision13.cs
+!/app/Desktop/PickDecision13Checks.cs
 !/app/Desktop/PlayerReview.cs
 !/app/Desktop/PortableChecks.cs
 !/app/Desktop/PortablePanel.cs
@@ -493,6 +496,7 @@
 !/app/Desktop/RosterReader.cs
 !/app/Desktop/RouteChanges.cs
 !/app/Desktop/RouteChecks.cs
+!/app/Desktop/RouteDecisionChecks13.cs
 !/app/Desktop/RouteInspector.cs
 !/app/Desktop/RouteMetal.cs
 !/app/Desktop/RouteRead.cs
@@ -551,6 +555,7 @@
 !/app/Desktop/SettlementVision.cs
 !/app/Desktop/Shell.cs
 !/app/Desktop/ShopChecks.cs
+!/app/Desktop/ShopFixChecks13.cs
 !/app/Desktop/ShopOpening.cs
 !/app/Desktop/ShopProbe.cs
 !/app/Desktop/ShopView.cs
@@ -595,6 +600,7 @@
 !/app/Desktop/Strategy/ChainBudget.cs
 !/app/Desktop/Strategy/ChoiceEvidence.cs
 !/app/Desktop/Strategy/CounterLine.cs
+!/app/Desktop/Strategy/DecisionReview.cs
 !/app/Desktop/Strategy/DistanceRank.cs
 !/app/Desktop/Strategy/FieldLinks.cs
 !/app/Desktop/Strategy/FieldTriggers.cs
@@ -685,8 +691,12 @@
 !/app/Desktop/VoucherBalance.cs
 !/app/Desktop/VoucherChecks.cs
 !/app/Desktop/VoucherChoice.cs
+!/app/Desktop/VoucherDraft.cs
+!/app/Desktop/VoucherLevels.cs
 !/app/Desktop/VoucherPrep.cs
 !/app/Desktop/VoucherPreview.cs
+!/app/Desktop/VoucherReview.cs
+!/app/Desktop/VoucherTemplates.cs
 !/app/Desktop/WaveBrief.cs
 !/app/Desktop/WaveChecks.cs
 !/app/Desktop/WaveIndex.cs

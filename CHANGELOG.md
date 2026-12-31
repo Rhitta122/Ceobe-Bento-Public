@@ -1,5 +1,69 @@
 # 版本记录 · Release notes
 
+## v0.37.1
+
+[GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.1)
+
+黑流树海招募券翻页后，可以保留原名单，再补进下一屏的人。打开「本局参谋 → 招募」，先核对名字、等级和实价。新手指南第 41、42 页有主窗和 Tab 示例，第 61 页可查四主题的预算与路线提醒。
+
+**新增功能**
+
+- 黑流普通券可用「核对补人」保留已填名单。想单独核对临招、进阶或缺的等级，点「逐个核」。确认补入只改变比较栏。
+
+**体验改进**
+
+- 黑流券面可以多核对一批原先漏掉的人名和数字等级。疑似免费会提醒核价，符合条件时可对照能补同一缺口的免费人选。等级本身不改排名。
+- 界园兑换时会核对票数和预留，纵移可达但收益偏低时会提醒。萨卡兹分支太多时提示先查第一步。
+
+**问题修复**
+
+- 黑流黄商店修改刷新费后，单件和整店按本页费用重算。萨米购买「安玛的爱」时，可以一起核算重构和其他商品的花费。
+- 比较藏品和购物时，区分多带几人和能否同时多部署一人。名单或券面变化后，过期的补人确认不能再写回旧选择。
+
+**升级与存档**
+
+- 从 v0.37.0 升级时请先备份便携目录，在「设置 → 08 版本更新」里选择增量或完整包。更新后仍从原目录的中文启动器进入。请勿手工覆盖解压增量包。
+- 完整包请解压到新文件夹，从中文启动器打开。先保留旧文件夹和存档，核实本局记录后再整理。
+
+**已知限制**
+
+- 窄卡、遮挡和翻页仍可能漏人。读到等级不代表已核实精英阶段、技能或模组。仍沿用上版 18 份模型文件，本次改动没有替换抓位或藏品模型。
+
+### English
+
+On a Blackflow Forest recruitment voucher, keep the first page and add candidates from the next. Check names, levels and actual costs under 本局参谋 → 招募. See pages 41–42 of the Chinese guide for the main window and Tab, and page 61 for budget and route checks.
+
+**New features**
+
+- On a standard Blackflow voucher, use 核对补人 to extend your list or 逐个核 to check temporary recruits, promotions and missing levels individually. Confirmation only changes the comparison.
+
+**Improvements**
+
+- More names and numeric levels can be reviewed in Blackflow. Verify suspected zero prices. When eligible, a free alternative can be compared for the same role. Level alone does not change the ranking.
+- Sui exchanges check tokens and reserves. The planner flags reachable but low-value vertical moves in Sui and warns when there are too many branches to compare every route in Sarkaz.
+
+**Fixes**
+
+- Changing the refresh fee in a Blackflow parts shop now updates item and basket comparisons together. In Sami, check reconstruction costs alongside other purchases when considering 安玛的爱.
+- Shop and collectible comparisons distinguish squad size from simultaneous deployment capacity. After an edit or a voucher change, stale confirmation controls cannot restore an older selection.
+
+**Upgrading and saves**
+
+- From v0.37.0, back up the portable folder and use Settings → 08 版本更新 to apply the delta or full package. Reopen the Chinese launcher in the same folder. Never extract a delta manually.
+- Extract the full package to a new folder and use the Chinese launcher. Keep the previous folder and saves until you have checked your run records.
+
+**Known limitations**
+
+- Narrow cards, overlays and scrolling can still hide names. A level does not confirm promotion, skills or modules. All 18 model files from v0.37.0 are retained, including recruitment and collectible ranking.
+
+### 桌面附件 · Release assets
+
+| ZIP | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Ceobe-Bento-v0.37.1-source.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.1-source.zip) | 139,542,797 | `3798fd238a77b0b76dbe8eea970edfe17bddf93be607acf811c6e987b9baf157` |
+| [Ceobe-Bento-v0.37.1-win-x64.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.1-win-x64.zip) | 264,668,804 | `491356b320e0576e8ec298caa598bc9a4e9c86b2d388ac75490bb4d81ef135c2` |
+| [Ceobe-Bento-v0.37.0-to-v0.37.1-win-x64.delta.zip](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/download/v0.37.1/Ceobe-Bento-v0.37.0-to-v0.37.1-win-x64.delta.zip) | 24,684,777 | `bc65fe564aa209acb9116cf62e500ef3cb427ffe334fe1f7a3bca3fde5c4a9db` |
+
 ## v0.37.0
 
 [GitHub Release](https://github.com/Rhitta122/Ceobe-Bento-Public/releases/tag/v0.37.0)
